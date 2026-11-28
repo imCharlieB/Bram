@@ -126,9 +126,7 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 |---|---|
 | Unlocked at night; open or unlocked while away; left open; offline | ✅ |
 | Motion while away | ✅ 0.35 |
-| Motion at night while away | ⬜ |
 | Open at night; open while heating or cooling | ✅ 0.35 |
-| Several things open at once | ⬜ |
 | Alarm off when everyone left, or not matching who is home | ⬜ |
 | Too hot, too cold, humid, near freezing | ✅ 0.35 |
 | Poor air | ⬜ |
@@ -326,6 +324,8 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 
 | Not doing | Instead |
 |---|---|
+| Several things open at once | Messages that come together are already sent as one list |
+| Motion at night while away, from motion sensors | Pets set them off; a person on a camera at night or while away is already told |
 | A PIN for ordinary things | Tap; PIN optional for locks and garages |
 | Active network scanning | Reads what Home Assistant and the router already report |
 | A model that decides safety alerts | Plain rules and fixed words |
