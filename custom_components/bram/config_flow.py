@@ -57,6 +57,7 @@ from .feed import kind_of
 from .house_rules import limits
 from .names import name_of
 from .notifier import PREFIX, phones
+from .places import CONF_LOCATE, CONF_MAP
 from .shared import of_devices
 
 
@@ -279,10 +280,15 @@ class BramOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         options = dict(self.config_entry.options)
         if user_input is not None:
+            options.pop(CONF_LOCATE, None)  # an emptied list arrives as none
             return self.async_create_entry(data={**options, **user_input})
         return self.async_show_form(step_id="chat", data_schema=vol.Schema({
-            vol.Required(key, default=options.get(key, False)): bool
-            for key in (CONF_HISTORY, CONF_PROBLEMS, CONF_SECURITY)}))
+            **{vol.Required(key, default=options.get(key, False)): bool
+               for key in (CONF_HISTORY, CONF_PROBLEMS, CONF_SECURITY)},
+            vol.Optional(CONF_LOCATE, description={"suggested_value": options.get(
+                CONF_LOCATE, [])}): selector.EntitySelector(selector.EntitySelectorConfig(
+                    domain="person", multiple=True)),
+            vol.Required(CONF_MAP, default=options.get(CONF_MAP, False)): bool}))
 
     async def async_step_rooms(
         self, user_input: dict[str, Any] | None = None,

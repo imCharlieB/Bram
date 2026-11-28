@@ -55,6 +55,8 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | Privacy | History of shared devices | Off; on in Quick setup |
 | | Home Assistant problems | Off |
 | | Security check | Off |
+| | Where these people are | None |
+| | Look places up on OpenStreetMap | Off |
 | Learning | Learning is on | Off |
 | | Undo the last change I approved, erase what BRAM has learned | |
 | | Nightly checks you approved, each to keep or remove | None |

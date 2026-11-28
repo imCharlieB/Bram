@@ -12,6 +12,15 @@ HISTORY = re.compile(
 PROBLEMS = re.compile(
     r"\b(errors?|logs?|problems?|issues?|repairs?|broken|failing|failed|wrong|batter(y|ies)|"
     r"updates?|unavailable|health)\b", re.I)
+# Where someone is, or whether they passed a place on the way.
+WHERE = re.compile(r"\b(where\s+(?:is|are|'s)|how\s+far|on\s+(?:his|her|their|the)\s+way|"
+                   r"passed|pass(?:ing)?\s+by|gone\s+by|near|close\s+to|almost\s+home|"
+                   r"left\s+(?:work|school)|still\s+at)\b", re.I)
+# The place in "passed the Walmart yet", "near Target", "close to the gas station".
+PLACE = re.compile(r"\b(?:passed|past|pass(?:ing)?\s+by|gone\s+by|near|close\s+to|at|to)\s+"
+                   r"(?:the\s+|a\s+|an\s+)?([A-Za-z0-9'&.\- ]{2,40}?)(?:\s+(?:yet|already|"
+                   r"on|now|today)\b|[?.!,]|$)", re.I)
+NOT_PLACES = {"home", "work", "school", "here", "there", "him", "her", "them", "it", "us", "me"}
 SECURITY = re.compile(r"\b(secur\w*|hack\w*|exposed|intru\w*|safe|vulnerab\w*)\b", re.I)
 CLIMATE = re.compile(
     r"\b(a/?c|hvac|air ?con\w*|heat(ing|er|ed)?|cool(ing|ed)?|furnace|thermostats?|climate|"
@@ -141,3 +150,60 @@ def climate_lines(days: list[dict], pairs: list[dict]) -> list[str]:
     return ["Heating and cooling, from BRAM's own history. Use these lengths; do not work out your "
             "own. A day that is missing had no run BRAM saw:",
             *(climate_text(d) for d in days[:30]), *(compare_text(p) for p in pairs[:10])]
+
+
+def place_in(text: str) -> str:
+    """The place a question names, if any, as the owner said it."""
+    for found in PLACE.finditer(text):
+        name = " ".join(found.group(1).split())
+        if name.lower() not in NOT_PLACES:
+            return name
+    return ""
+
+
+def where_lines(result: dict | None) -> list[str]:
+    if not result or result.get("error") == "off":
+        return ["Where people are: turned off; the owner can choose people under Privacy in "
+                "Home Assistant"]
+    if result.get("error"):
+        return ["Where people are: could not be read"]
+    lines = []
+    for person in _list(result.get("people"), 10):
+        if not isinstance(person, dict):
+            continue
+        name, at = _text(person.get("name"), 60), _text(person.get("at"), 60)
+        if at == "home":
+            lines.append(f"{name}: home")
+            continue
+        parts = [f"{name}: {'away' if at in ('not_home', '') else 'at ' + at}"]
+        if person.get("from_home"):
+            parts.append(f"{_text(person['from_home'], 20)} from home in a straight line")
+        if person.get("heading"):
+            parts.append(_text(person["heading"], 30))
+        lines.append(", ".join(parts))
+    return lines or ["Where people are: nobody chosen can be found"]
+
+
+def place_lines(asked: str, result: dict | None) -> list[str]:
+    if not result or result.get("error") == "off":
+        return [f"Finding {asked}: looking places up is turned off; the owner can turn on "
+                "OpenStreetMap under Privacy in Home Assistant"]
+    if result.get("error"):
+        return [f"Finding {asked}: the map could not be reached"]
+    lines = []
+    for place in _list(result.get("places"), 5):
+        if not isinstance(place, dict):
+            continue
+        where = (f"{_text(place.get('name'), 120)}: {_text(place.get('from_home'), 20)} from "
+                 f"home, {_text(place.get('from_them'), 20)} from "
+                 f"{_text(place.get('person'), 60)}")
+        if not place.get("on_the_way"):
+            where += ", off to the side of the way home"
+        elif place.get("behind"):
+            where += ", farther from home than them: most likely already passed"
+        else:
+            where += ", between them and home: most likely still ahead"
+        lines.append(where)
+    if not lines:
+        return [f"Finding {asked}: none found between them and home"]
+    return [*lines, "These are straight-line estimates, not roads. Say they are guesses."]

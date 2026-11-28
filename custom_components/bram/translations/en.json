@@ -147,12 +147,16 @@
         "data": {
           "share_history": "History of shared devices",
           "share_problems": "Home Assistant problems",
-          "share_security": "Security check"
+          "share_security": "Security check",
+          "locate": "Where these people are",
+          "map_lookup": "Look places up on OpenStreetMap"
         },
         "data_description": {
           "share_history": "On: answers such as when a door last opened, and past temperatures brought into BRAM's history. 10 days of shared devices only.",
           "share_problems": "On: answers such as which integrations are failing.",
-          "share_security": "On: you can ask whether your home is secure."
+          "share_security": "On: you can ask whether your home is secure.",
+          "locate": "On: chat can answer where they are, how far from home, and whether they are heading home, such as \"Is Mom almost home?\". Exact positions stay in Home Assistant; BRAM gets distances, a direction, and zone names. Their phones need location in the Home Assistant app.",
+          "map_lookup": "On: chat can find a place by name, such as \"Has Mom passed Walmart?\", without making a zone for it. Home Assistant sends the place's name and a rounded area around the person and home to OpenStreetMap, a free outside map service. Answers are straight-line guesses, not roads."
         }
       },
       "learn": {

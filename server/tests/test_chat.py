@@ -473,3 +473,19 @@ async def test_a_question_about_a_camera_sees_its_picture(env):
     await env.chat.ask("k", "And the kitchen light?")
     asked = env.seen[-1][0]
     assert not asked[-1].images and not any(m.images for m in asked)  # the picture is not kept
+
+
+async def test_where_someone_is_and_a_place_on_the_way(env):
+    env.results["where"] = {"people": [
+        {"name": "Mom", "at": "not_home", "from_home": "2.1 miles", "heading": "toward home"}]}
+    env.results["place"] = {"places": [
+        {"name": "Walmart, North Road", "person": "Mom", "from_home": "3.4 miles",
+         "from_them": "1.4 miles", "on_the_way": True, "behind": True}]}
+    reply = await env.chat.ask("k", "has mom passed walmart yet?")
+    assert (env.house, "place", "walmart") in env.asked
+    assert "Mom: away, 2.1 miles from home in a straight line, toward home" in env.system
+    assert "most likely already passed" in env.system and "guesses" in env.system
+    assert reply.facts[0].startswith("Mom: away")
+    env.results["where"] = {"error": "off"}
+    await env.chat.ask("k2", "where is mom")
+    assert "choose people under Privacy" in env.system

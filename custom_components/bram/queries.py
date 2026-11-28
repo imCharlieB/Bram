@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_ENTITIES, CONF_HISTORY, CONF_PROBLEMS, CONF_SECURITY, MEANING, READINGS
 from .details import picture
+from .places import near, where
 from .security import check
 
 DAYS = 10
@@ -70,6 +71,12 @@ async def answer(hass: HomeAssistant, entry: ConfigEntry, kinds: dict[str, str],
         return {"findings": [{"level": f["level"], "text": f["text"][:200]}
                              for f in found["findings"]][:MAX_FINDINGS],
                 "not_checked": found["not_checked"]}
+    if what == "where":
+        return await where(hass, entry)
+    if what == "place":
+        if not isinstance(entity_id, str) or not 1 < len(entity_id) <= 80:
+            return {"error": "refused"}
+        return await near(hass, entry, entity_id)
     if what == "picture":
         # Only of a device the owner chose to share.
         if entity_id not in entry.options.get(CONF_ENTITIES, []):

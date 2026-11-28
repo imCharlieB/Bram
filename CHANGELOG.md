@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.67.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- Chat knows where people are, for the people you pick under **Privacy > Where these people are**: "Where is Mom?", "Is she almost home?" It answers with home or the zone, how far from home in a straight line, and whether they are heading home. Exact positions stay in Home Assistant.
+- **Look places up on OpenStreetMap**, under **Privacy**, off by default: "Has Mom passed Walmart yet?" finds the place by name, with no zone, and says whether it is most likely behind her or still ahead. Straight-line guesses, not roads.
+
 ## 0.66.0
 
 Update BRAM in HACS, then restart Home Assistant. The server needs no update.

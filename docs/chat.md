@@ -22,6 +22,8 @@ Type to BRAM on its home page. It uses the model and personality from **Settings
 | **History of shared devices** | "When was the back door last opened?" "How often did the garage open this week?" | 10 days of one to three devices named in the question, only devices BRAM can see |
 | **Cameras** | "Is anyone on the porch?" "What's in the driveway?" | The camera's picture now, for cameras with Describe on. See [Cameras](cameras.md#ask-a-camera) |
 | **Home Assistant problems** | "Any errors in Home Assistant?" "Any low batteries?" | Grouped errors and warnings, failed integrations, open repairs, low batteries, updates |
+| **Where these people are**: pick people | "Where is Mom?" "Is Mom almost home?" | For each person you picked: home, or the zone they are in, or how far from home in a straight line and whether they are heading home. Exact positions stay in Home Assistant |
+| **Look places up on OpenStreetMap** | "Has Mom passed Walmart yet?" "Is she near the gas station?" | The place, found by name between them and home, with no zone needed, and whether it is most likely behind them or still ahead. Home Assistant sends the place's name and a rounded area to OpenStreetMap |
 | **Security check** | "Is my home secure?" "Is anything exposed?" | See [Security check](watching.md#security-check) |
 
   [BRAM's own history](guide.md#history-and-trends) is separate: press **Start keeping history** on BRAM's **History** page. Then you can ask "How long did the AC run each day?" and it reads heating and cooling runs, and thermostats against room sensors, for 7 days.
@@ -44,6 +46,8 @@ Type to BRAM on its home page. It uses the model and personality from **Settings
 | "Any errors in Home Assistant?" "Low batteries?" | **Home Assistant problems**, under **Privacy** |
 | "How is the print going?" | **Watch 3D printers** on, and the printer switched on, under **Watching > 3D printers** |
 | "Is my home secure?" | **Security check**, under **Privacy** |
+| "Where is Mom?" "Is she almost home?" | **Where these people are**, under **Privacy**, and location on their phone in the Home Assistant app |
+| "Has Mom passed Walmart yet?" | Also **Look places up on OpenStreetMap**, under **Privacy** |
 | "How long did the AC run each day?" "Is the bedroom thermostat reading right?" | **Keep history** on, on BRAM's History page |
 | "Delete hall motion readings older than 90 days" | **Keep history** on. You confirm the list on the page |
 

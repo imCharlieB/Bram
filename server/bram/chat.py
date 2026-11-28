@@ -25,14 +25,18 @@ from .lookup import (
     MAX_LOOKUPS,
     PROBLEMS,
     SECURITY,
+    WHERE,
     climate_lines,
     climate_text,
     compare_text,
     history_facts,
     history_lines,
+    place_in,
+    place_lines,
     problem_lines,
     security_facts,
     security_lines,
+    where_lines,
 )
 from .memory import Memory, words
 from .models.base import Image, Message, ModelError
@@ -410,6 +414,13 @@ class Chat:
         if PROBLEMS.search(text):
             for home, name in homes[:MAX_LOOKUPS]:
                 lines += problem_lines(name, await self._look_up(home, "problems", ""))
+        if WHERE.search(text):
+            for home, _ in homes[:MAX_LOOKUPS]:
+                found = where_lines(await self._look_up(home, "where", ""))
+                lines += found
+                facts += [f for f in found if ": " in f and "turned off" not in f]
+                if place := place_in(text):
+                    lines += place_lines(place, await self._look_up(home, "place", place))
         return lines, facts[:MAX_FACTS]
 
     def _states(self, house: str | None) -> list[tuple[str, str, str]]:

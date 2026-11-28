@@ -282,6 +282,10 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Feature | Status |
 |---|---|
 | Safety-only phones | ✅ |
+| Where people are, in chat: how far from home and heading which way, for people the owner picks | ✅ 0.67, [Chat](chat.md#chat) |
+| Places by name without zones, behind or ahead on the way home, through OpenStreetMap when turned on | ✅ 0.67 |
+| Tell me when someone gets near a place | ⬜ |
+| Driving distance and time, not a straight line | ⬜ |
 | Person linked to phone; who gets which kind of message | ⬜ |
 | Room-aware delivery; escalate to someone else | ⬜ |
 | Opt-in face and voice, for personalization only | ⬜ |

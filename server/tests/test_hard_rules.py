@@ -131,6 +131,7 @@ def test_one_persons_conversation_is_never_anothers(tmp_path):
 KNOWN = {
     "api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.com",  # cloud models
     "api.telegram.org", "t.me",  # Telegram, if the owner links it
+    "nominatim.openstreetmap.org",  # places by name, only with its own switch on
     "github.com", "frigate.video",  # links shown on the page, never fetched
     "api.example.com", "www.w3.org",  # an example in a hint, and the SVG namespace
 }
