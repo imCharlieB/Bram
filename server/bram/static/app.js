@@ -2273,9 +2273,3 @@ onClick("logout-others", "session-message", async () => {
 });
 
 start().catch((error) => { show("login"); say("login-message", error.message, "bad"); });
-
-// Brain on Home: a choice for this device only.
-for (const choice of document.querySelectorAll('input[name="brain-look"]')) {
-  choice.checked = choice.value === deck.look();
-  choice.addEventListener("change", () => deck.setLook(choice.value));
-}

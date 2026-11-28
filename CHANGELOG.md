@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.70.2
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- The Particles look for the brain on Home is removed; Home is back to the threads of light.
+
 ## 0.70.1
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

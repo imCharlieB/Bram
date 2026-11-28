@@ -83,7 +83,6 @@ Quiet hours here affect only Home Assistant's messages.
 | Settings > Homes | Connected Home Assistants | None |
 | Settings > Model | Ollama address, model, context size | None, 8192 |
 | Settings > Personality | Mode, custom style | Professional |
-| | Brain on Home: threads of light or particles, for this device | Threads of light |
 | Settings > Voice | Hearing, speaking, voice name | Off |
 | Settings > Memory | On or off; what BRAM remembers, each with Change and Delete; Forget everything | Off |
 | Settings > Router | OPNsense address, API key and secret | None |
