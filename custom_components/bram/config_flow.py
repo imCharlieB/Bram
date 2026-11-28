@@ -92,7 +92,7 @@ class BramConfigFlow(ConfigFlow, domain=DOMAIN):
 class BramOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(step_id="init", menu_options=[
-            "basic", "devices", "alerts", "watching", "chat", "learn"])
+            "basic", "devices", "alerts", "watching", "learn", "chat"])
 
     async def async_step_devices(self, user_input: dict[str, Any] | None = None,
                                  ) -> ConfigFlowResult:
@@ -322,9 +322,6 @@ class BramOptionsFlow(OptionsFlowWithReload):
         """Grouped so each switch sits with what it needs. Saved flat, as before."""
         options = dict(self.config_entry.options)
         if user_input is not None:
-            options.pop(CONF_WEEKEND_FROM, None)
-            options.pop(CONF_WEEKEND_TO, None)
-            options.pop("asleep", None)
             flat = {k: v for part in user_input.values() if isinstance(part, dict)
                     for k, v in part.items()}
             return self.async_create_entry(data={**options, **flat})
@@ -343,17 +340,6 @@ class BramOptionsFlow(OptionsFlowWithReload):
                 **switch("open_night"), **switch("open_climate")}), {"collapsed": False}),
             vol.Required("away"): section(vol.Schema({
                 **switch("away"), **switch("motion_away")}), {"collapsed": False}),
-            vol.Required("hours"): section(vol.Schema({
-                vol.Required("night_from", default=options.get(
-                    "night_from", DEFAULT_NIGHT_FROM)): selector.TimeSelector(),
-                vol.Required("night_to", default=options.get(
-                    "night_to", DEFAULT_NIGHT_TO)): selector.TimeSelector(),
-                **{vol.Optional(key, description={"suggested_value": options.get(key)}):
-                   selector.TimeSelector() for key in (CONF_WEEKEND_FROM, CONF_WEEKEND_TO)},
-                vol.Optional("asleep", description={"suggested_value": options.get(
-                    "asleep", [])}): selector.EntitySelector(selector.EntitySelectorConfig(
-                        domain=["input_boolean", "binary_sensor", "switch"], multiple=True)),
-            }), {"collapsed": False}),
         }))
 
     async def async_step_comfort(self, user_input: dict[str, Any] | None = None,
@@ -456,27 +442,42 @@ class BramOptionsFlow(OptionsFlowWithReload):
         return kinds.get(entity_id) or kind_of(entity_id, known or None) or "other"
 
     async def async_step_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """People and times: who is told, and when. Every page uses these hours."""
         options = dict(self.config_entry.options)
         if user_input is not None:
-            # Emptied quiet hours are turned off.
-            options.pop(CONF_QUIET_FROM, None)
-            options.pop(CONF_QUIET_TO, None)
-            options.pop(CONF_DIGEST, None)
-            options.pop(CONF_SAFETY_PHONES, None)
-            return self.async_create_entry(data={**options, **user_input})
+            # Emptied times and lists are turned off.
+            for key in (CONF_QUIET_FROM, CONF_QUIET_TO, CONF_DIGEST, CONF_SAFETY_PHONES,
+                        CONF_WEEKEND_FROM, CONF_WEEKEND_TO, "asleep"):
+                options.pop(key, None)
+            flat = {k: v for part in user_input.values() if isinstance(part, dict)
+                    for k, v in part.items()}
+            return self.async_create_entry(data={**options, **flat})
         only = options.get(CONF_SAFETY_PHONES, [])
         # A phone that is missing right now stays chosen.
         saved = options.get(CONF_PHONES, [])
         listed = sorted({*phones(self.hass), *saved})
+        def time(key: str) -> dict:
+            return {vol.Optional(key, description={"suggested_value": options.get(key)}):
+                    selector.TimeSelector()}
+
         return self.async_show_form(step_id="alerts", data_schema=vol.Schema({
-            vol.Required(CONF_PHONES, default=saved): self._phone_list(listed),
-            vol.Optional(CONF_SAFETY_PHONES, description={
-                "suggested_value": only}): self._phone_list(sorted({*listed, *only})),
-            vol.Optional(CONF_QUIET_FROM, description={
-                "suggested_value": options.get(CONF_QUIET_FROM)}): selector.TimeSelector(),
-            vol.Optional(CONF_QUIET_TO, description={
-                "suggested_value": options.get(CONF_QUIET_TO)}): selector.TimeSelector(),
-            vol.Optional(CONF_DIGEST, description={
-                "suggested_value": options.get(CONF_DIGEST)}): selector.TimeSelector(),
-            vol.Required(CONF_ESCALATE, default=options.get(CONF_ESCALATE, False)): bool,
+            vol.Required("who"): section(vol.Schema({
+                vol.Required(CONF_PHONES, default=saved): self._phone_list(listed),
+                vol.Optional(CONF_SAFETY_PHONES, description={
+                    "suggested_value": only}): self._phone_list(sorted({*listed, *only})),
+                vol.Required(CONF_ESCALATE, default=options.get(CONF_ESCALATE, False)): bool,
+            }), {"collapsed": False}),
+            vol.Required("hours"): section(vol.Schema({
+                vol.Required("night_from", default=options.get(
+                    "night_from", DEFAULT_NIGHT_FROM)): selector.TimeSelector(),
+                vol.Required("night_to", default=options.get(
+                    "night_to", DEFAULT_NIGHT_TO)): selector.TimeSelector(),
+                **time(CONF_WEEKEND_FROM), **time(CONF_WEEKEND_TO),
+                vol.Optional("asleep", description={"suggested_value": options.get(
+                    "asleep", [])}): selector.EntitySelector(selector.EntitySelectorConfig(
+                        domain=["input_boolean", "binary_sensor", "switch"], multiple=True)),
+            }), {"collapsed": False}),
+            vol.Required("quiet"): section(vol.Schema({
+                **time(CONF_QUIET_FROM), **time(CONF_QUIET_TO), **time(CONF_DIGEST),
+            }), {"collapsed": False}),
         }))

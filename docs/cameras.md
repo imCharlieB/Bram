@@ -25,13 +25,13 @@ The decision is code, not the model. The one exception is what you teach: once y
 
 ## What it tells you
 
-Turn these on in Home Assistant: **Settings > Devices & services > BRAM > Configure > Watching > Cameras > What to tell me**. They cover the cameras you turned on under **Settings > Cameras** on BRAM's page.
+Turn these on in Home Assistant: **Settings > Devices & services > BRAM > Configure > What BRAM watches > Cameras > What to tell me**. They cover the cameras you turned on under **Settings > Cameras** on BRAM's page.
 
 | Rule | When | Default |
 |---|---|---|
 | A person while everyone is away | Frigate sees a person, and everyone BRAM can see is away. Ignores quiet hours | Off |
 | A person at a door that is open or unlocked | A person on a camera, while a door or lock linked to that camera is open or unlocked. Ignores quiet hours | Off |
-| A person at night | A person in your night hours, set under **Locks, doors, and windows**, or while your asleep helper is on. Ignores quiet hours | Off |
+| A person at night | A person in your night hours, set under **Configure > People and times**, or while your bedtime helper is on. Ignores quiet hours | Off |
 | A person Frigate does not know | A person Frigate did not name. Only useful with face recognition on in Frigate; without it, every person is unknown | Off |
 | A package | Frigate sees a package | Off |
 | A car | A car that stays at least 30 seconds, in the zones you choose for that camera, such as the driveway. A car driving past is never told | Off |
@@ -41,7 +41,7 @@ A person Frigate knows is named in the message, such as "Alex at front door, and
 
 ### Set up one camera
 
-**Configure > Watching > Cameras > Set up one camera**, then choose the camera:
+**Configure > What BRAM watches > Cameras > Set up one camera**, then choose the camera:
 
 | Setting | Does |
 |---|---|
@@ -186,8 +186,8 @@ On BRAM's page, **Settings > Cameras**:
 |---|---|---|
 | Frigate address | Such as `http://HOST:5000`, or the login port `https://HOST:8971` with a Frigate user that can only view | None |
 | Each camera | Watch events | Off |
-| In Home Assistant, Configure > Watching > Cameras > What to tell me | Each rule above, and **Not again on the same camera for** | Off; 30 minutes |
-| In Home Assistant, Configure > Watching > Cameras > Set up one camera | Its doors and locks, the Frigate zones that count, and its messages | None; whole picture; all |
+| In Home Assistant, Configure > What BRAM watches > Cameras > What to tell me | Each rule above, and **Not again on the same camera for** | Off; 30 minutes |
+| In Home Assistant, Configure > What BRAM watches > Cameras > Set up one camera | Its doors and locks, the Frigate zones that count, and its messages | None; whole picture; all |
 | Describe | For each watched camera: the event's picture goes to your own model to be put into words | Off |
 | Cloud model may see pictures | Only if you also use a cloud model | Off |
 | Keep pictures | The latest event per camera, or the last 7 days | Latest only |

@@ -104,7 +104,7 @@ If you run a reverse proxy with a trusted certificate, point it at `https://SERV
 | Logo is missing in Home Assistant | Refresh with Ctrl+F5 |
 | HACS shows no icon | Not something BRAM can fix; the icon shows in Home Assistant |
 | Configure pages are blank after an update | Refresh the browser with Ctrl+F5 |
-| No test message | Choose a phone in **Configure > Messages**; allow notifications for the Home Assistant app |
+| No test message | Choose a phone in **Configure > People and times**; allow notifications for the Home Assistant app |
 | An AC has no run times | It must report what it is doing, such as *cooling*, not only its mode |
 | Anything else | [Open an issue](https://github.com/imCharlieB/Bram/issues) with both version numbers. Remove addresses, tokens, and names first |
 

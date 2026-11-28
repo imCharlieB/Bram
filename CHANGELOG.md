@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.60.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- BRAM's settings in Home Assistant are reorganized: **Quick setup**, **What BRAM can see**, **People and times**, **What BRAM watches**, **Learning**, and **Privacy**. **People and times** has everything about who is told and when on one page: phones, night hours with your bedtime helper, quiet hours, and the daily summary. Night hours moved there from the locks page, and **Messages** and **Server access** were renamed. Nothing you set changes.
+- Both sides now say where the other side's settings are.
+
 ## 0.59.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

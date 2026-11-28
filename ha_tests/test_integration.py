@@ -159,6 +159,9 @@ async def test_device_page_shows_what_bram_believes(hass, server):
     await until(lambda: not server[0][SOCKETS])
 
 
+NIGHT = {"night_from": "23:00:00", "night_to": "05:00:00"}
+
+
 async def test_option_pages_keep_each_other(hass, server):
     async_mock_service(hass, "notify", "mobile_app_phone")
     hass.states.async_set(LEAK, "off", {"device_class": "moisture"})
@@ -168,9 +171,10 @@ async def test_option_pages_keep_each_other(hass, server):
     alerts = {"phones": ["mobile_app_phone"], "escalate": True}
     async_mock_service(hass, "notify", "mobile_app_other")
     await options(hass, entry, "alerts", {
-        **alerts, "safety_phones": ["mobile_app_other"],
-        "quiet_from": "22:00:00", "quiet_to": "07:00:00"})
+        "who": {**alerts, "safety_phones": ["mobile_app_other"]}, "hours": NIGHT,
+        "quiet": {"quiet_from": "22:00:00", "quiet_to": "07:00:00"}})
     assert entry.options["safety_phones"] == ["mobile_app_other"]
+    assert entry.options["night_from"] == "23:00:00"  # saved flat, as every page reads it
     assert entry.options["entities"] == [LOCK, LEAK] and entry.options["quiet_from"]
     # A missing sensor is kept when the page is saved unchanged.
     hass.states.async_remove(LEAK)
@@ -185,7 +189,7 @@ async def test_option_pages_keep_each_other(hass, server):
     await options(hass, entry, "see", {"other": [LEAK]})
     assert entry.options["entities"] == [LEAK]
     assert entry.options["phones"] == ["mobile_app_phone"] and entry.options["escalate"]
-    await options(hass, entry, "alerts", alerts)
+    await options(hass, entry, "alerts", {"who": alerts, "hours": NIGHT, "quiet": {}})
     assert "quiet_from" not in entry.options and "safety_phones" not in entry.options
     await hass.config_entries.async_unload(entry.entry_id)
     await until(lambda: not server[0][SOCKETS])
@@ -450,8 +454,7 @@ async def test_watch_page(hass, server):
     entry = await start(hass, server)
     watch = {"locks": {"night": True, "offline": False},
              "doors": {"left_open": True, "open_minutes": 15},
-             "away": {"away": False},
-             "hours": {"night_from": "23:00:00", "night_to": "05:00:00"}}
+             "away": {"away": False}}
     await options(hass, entry, "watch", watch)
     flat = {k: v for part in watch.values() for k, v in part.items()}
     assert flat.items() <= entry.options.items() and entry.options["entities"] == []
@@ -529,8 +532,8 @@ async def test_test_button(hass, server):
     calls = async_mock_service(hass, "notify", "mobile_app_phone")
     entry = await start(hass, server)
     await options(hass, entry, "alerts", {
-        "phones": ["mobile_app_phone"], "escalate": False,
-        "quiet_from": "22:00:00", "quiet_to": "07:00:00"})
+        "who": {"phones": ["mobile_app_phone"], "escalate": False}, "hours": NIGHT,
+        "quiet": {"quiet_from": "22:00:00", "quiet_to": "07:00:00"}})
     button = "button.bram_send_test_message"
     await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
     assert calls[0].data["message"] == "This is a test message."

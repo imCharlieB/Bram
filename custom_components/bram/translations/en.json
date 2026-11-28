@@ -65,22 +65,22 @@
     "step": {
       "init": {
         "title": "BRAM",
-        "description": "Choose what to set up. BRAM watches and tells you; it cannot control anything.",
+        "description": "Choose what to set up. BRAM watches and tells you; it cannot control anything. Everything that decides your alerts is here, so alerts keep working when the BRAM Server is down. Your model, chat, Telegram, cameras, memory, and monitors are on BRAM's own page.",
         "menu_options": {
           "basic": "Quick setup",
-          "devices": "Devices",
-          "alerts": "Messages",
-          "watching": "Watching",
-          "chat": "Server access",
-          "learn": "Learning"
+          "devices": "What BRAM can see",
+          "alerts": "People and times",
+          "watching": "What BRAM watches",
+          "learn": "Learning",
+          "chat": "Privacy"
         },
         "menu_option_descriptions": {
           "basic": "Your phone and the main switches, on one page. Start here.",
-          "devices": "What BRAM can see: suggestions, by type and room, or one by one.",
-          "alerts": "Which phones get messages, quiet hours, and the daily summary.",
-          "watching": "Home Assistant problems and security, locks, doors, and windows, temperature, cameras, and 3D printers.",
-          "chat": "What the BRAM Server may read beyond live state: history, errors, security.",
-          "learn": "Let BRAM suggest night hours, nightly checks, and things to watch while you are away, from how your home is used."
+          "devices": "The devices BRAM may see: suggestions, by type and room, or one by one.",
+          "alerts": "Who gets messages, night hours, your bedtime helper, quiet hours, and the daily summary.",
+          "watching": "Home Assistant and security, locks, doors, and windows, temperature, cameras, and 3D printers.",
+          "learn": "Let BRAM suggest night hours, nightly checks, and things to watch while you are away, from how your home is used.",
+          "chat": "What the BRAM Server may read beyond live state: history, problems, and the security check."
         }
       },
       "basic": {
@@ -141,7 +141,7 @@
         "description": "You usually do not need this: BRAM finds these by itself. Change one only if a person shows the wrong room. Each is the sensor that says which room they are in."
       },
       "chat": {
-        "title": "Server access",
+        "title": "Privacy",
         "description": "Lets the BRAM Server read more than live state, to answer your questions and fill its history. Nothing here changes what BRAM watches. Problems sends short summaries with passwords, tokens, and addresses removed; removal cannot catch everything. The security check sends findings and device names, never account names.",
         "data": {
           "share_history": "History of shared devices",
@@ -183,7 +183,7 @@
               "offline": "A lock or door sensor goes offline"
             },
             "data_description": {
-              "night": "Uses your night hours below. Ignores quiet hours."
+              "night": "Uses your night hours, set under People and times. Ignores quiet hours."
             }
           },
           "doors": {
@@ -216,6 +216,20 @@
               "away": "Every door and window counts here, whatever you chose above.",
               "motion_away": "Told once per sensor until someone is home again. Pets can set this off."
             }
+          }
+        }
+      },
+      "alerts": {
+        "title": "People and times",
+        "description": "Who is told, and when. Every page uses these hours. Safety alerts come from Home Assistant itself and ignore quiet hours. They do not replace certified alarms.",
+        "sections": {
+          "who": {
+            "name": "Who is told",
+            "data": {
+              "phones": "Phones that get everything",
+              "safety_phones": "Phones that get safety alerts only",
+              "escalate": "Also use Telegram and ntfy if nobody answers a safety alert in 5 minutes"
+            }
           },
           "hours": {
             "name": "Night hours",
@@ -228,20 +242,18 @@
             },
             "data_description": {
               "asleep": "Optional. A helper or sensor that is on while someone is asleep, such as a bedtime switch. Night then starts when it turns on, even before your hours. If it is unavailable, only the hours count."
+            },
+            "description": "Used for locks and doors at night, cameras at night, and Learning."
+          },
+          "quiet": {
+            "name": "Quiet hours and summary",
+            "description": "Routine messages wait for quiet hours to end. Safety alerts and anything urgent never wait.",
+            "data": {
+              "quiet_from": "Quiet from",
+              "quiet_to": "Quiet until",
+              "digest": "Daily summary at (empty means none)"
             }
           }
-        }
-      },
-      "alerts": {
-        "title": "Messages",
-        "description": "Safety alerts come from Home Assistant itself and ignore quiet hours. They do not replace certified alarms.",
-        "data": {
-          "phones": "Phones that get everything",
-          "safety_phones": "Phones that get safety alerts only",
-          "quiet_from": "Quiet from",
-          "quiet_to": "Quiet until",
-          "digest": "Daily summary at (empty means none)",
-          "escalate": "Also use Telegram and ntfy if nobody answers a safety alert in 5 minutes"
         }
       },
       "printers": {
@@ -255,7 +267,7 @@
         }
       },
       "devices": {
-        "title": "Devices",
+        "title": "What BRAM can see",
         "description": "Only what you share is seen by BRAM, and it cannot control any of it.",
         "menu_options": {
           "suggest": "Suggestions",
@@ -273,7 +285,7 @@
         }
       },
       "watching": {
-        "title": "Watching",
+        "title": "What BRAM watches",
         "description": "Each is off until you turn it on. Safety alerts for leak, smoke, and gas sensors you share are always on.",
         "menu_options": {
           "watch_ha": "Home Assistant and security",

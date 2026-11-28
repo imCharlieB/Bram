@@ -8,6 +8,8 @@ On this page: [Every setting](#every-setting) · [Configuration](#configuration)
 
 ### In Home Assistant
 
+Anything that decides your alerts is set here, so alerts keep working when the BRAM Server is down. Your model, chat, Telegram, cameras, memory, and monitors are on BRAM's own page, under [On BRAM's page](#on-brams-page).
+
 **Settings > Devices & services > BRAM > Configure**
 
 | Page | Setting | Default |
@@ -16,21 +18,24 @@ On this page: [Every setting](#every-setting) · [Configuration](#configuration)
 | | Leave these out: suggested devices not to share | None |
 | | Unlocked at night, left open, offline, problems with Home Assistant, history of what it can see, daily summary at 8 AM | All on, if you submit it |
 | | Tell me about 3D printers, if any are found | On, if you submit it. Each printer still starts off |
-| Devices > Suggestions | What it would add, and what to leave out | |
-| Devices > Add by type and room | Look for: types; only in these areas | People, locks and doors, safety, motion; everywhere |
-| Devices > Choose one by one | People, locks and doors, safety sensors, motion and presence, lights, switches and fans, media players and speakers, voice assistants, thermostats, temperature, humidity, and weather, water heaters, valves, and appliances, anything else | None |
-| Devices > People's rooms | Override the sensor BRAM found | Usually not needed |
-| Messages | Phones that get everything | None |
+| What BRAM can see > Suggestions | What it would add, and what to leave out | |
+| What BRAM can see > Add by type and room | Look for: types; only in these areas | People, locks and doors, safety, motion; everywhere |
+| What BRAM can see > Choose one by one | People, locks and doors, safety sensors, motion and presence, lights, switches and fans, media players and speakers, voice assistants, thermostats, temperature, humidity, and weather, water heaters, valves, and appliances, anything else | None |
+| What BRAM can see > People's rooms | Override the sensor BRAM found | Usually not needed |
+| People and times: Who is told | Phones that get everything | None |
 | | Phones that get safety alerts only | None |
-| | Quiet from, quiet until | Off |
-| | Daily summary at | Off |
 | | Also use Telegram and ntfy if nobody answers a safety alert in 5 minutes | Off |
-| Watching > Home Assistant and security | Watch Home Assistant for problems | Off; on in Quick setup |
+| Night hours | Night starts, night ends | 10 PM, 6 AM |
+| | Friday and Saturday night starts, ends | Empty: same as other nights |
+| | Also night while any of these is on: helpers or sensors that are on while someone is asleep | None |
+| Quiet hours and summary | Quiet from, quiet until | Off |
+| | Daily summary at | Off |
+| What BRAM watches > Home Assistant and security | Watch Home Assistant for problems | Off; on in Quick setup |
 | | Run the security check every hour | Off |
-| Watching > Cameras > What to tell me | A person while everyone is away, at an open or unlocked door, or at night; a person Frigate does not know; a package; a car | Off |
+| What BRAM watches > Cameras > What to tell me | A person while everyone is away, at an open or unlocked door, or at night; a person Frigate does not know; a package; a car | Off |
 | | Not again on the same camera for | 30 minutes |
-| Watching > Cameras > Set up one camera | Doors and locks it looks at; Frigate zones that count; its messages | None; whole picture; all |
-| Watching > Locks, doors, and windows: Locks | Unlocked at night | Off; on in Quick setup |
+| What BRAM watches > Cameras > Set up one camera | Doors and locks it looks at; Frigate zones that count; its messages | None; whole picture; all |
+| What BRAM watches > Locks, doors, and windows: Locks | Unlocked at night | Off; on in Quick setup |
 | | A lock or door sensor goes offline | Off; on in Quick setup |
 | Doors and windows | Left open | Off; on in Quick setup |
 | | Left open means this many minutes | 10 |
@@ -39,16 +44,13 @@ On this page: [Every setting](#every-setting) · [Configuration](#configuration)
 | | Open while heating or cooling | Off |
 | While everyone is away | A lock unlocked, or a door or window open | Off |
 | | Motion | Off |
-| Night hours | Night starts, night ends | 10 PM, 6 AM |
-| | Friday and Saturday night starts, ends | Empty: same as other nights |
-| | Also night while any of these is on: helpers or sensors that are on while someone is asleep | None |
-| Watching > Temperature and humidity | Too hot, too cold, near freezing, humid | Off |
+| What BRAM watches > Temperature and humidity | Too hot, too cold, near freezing, humid | Off |
 | | Too hot above, too cold below, near freezing below | 85, 55, 38 °F (29, 13, 3 °C) |
 | | Humid above | 70% |
 | | Leave out these sensors | None |
-| Watching > 3D printers | Watch 3D printers | Off; on in Quick setup if any are found |
+| What BRAM watches > 3D printers | Watch 3D printers | Off; on in Quick setup if any are found |
 | | One switch for each printer | Off: only printers you switch on are watched or shown |
-| Server access | History of shared devices | Off; on in Quick setup |
+| Privacy | History of shared devices | Off; on in Quick setup |
 | | Home Assistant problems | Off |
 | | Security check | Off |
 | Learning | Learning is on | Off |
@@ -150,10 +152,10 @@ Any local Ollama chat model can be tried. Bigger models usually follow instructi
 | Page | Has |
 |---|---|
 | Quick setup | Your phone and the main switches, on one page. Start here |
-| Devices | **Suggestions**, **Add by type and room**, **Choose one by one**, **People's rooms**, and **Back** |
-| Messages | Phones, quiet hours, daily summary, and the Telegram and ntfy fallback for safety alerts |
-| Watching | **Home Assistant and security** ([problems](watching.md#problems-with-home-assistant) and the [security check](watching.md#security-check)), **Locks, doors, and windows** with night hours ([rules](watching.md#how-bram-watches-your-home)), **Temperature and humidity**, **3D printers** ([printers](watching.md#3d-printers)), and **Back** |
-| Server access | What the BRAM Server may read: history, problems, and the security check |
+| What BRAM can see | **Suggestions**, **Add by type and room**, **Choose one by one**, **People's rooms**, and **Back** |
+| People and times | Phones, the Telegram and ntfy fallback for safety alerts, night hours and your bedtime helper, quiet hours, and the daily summary |
+| What BRAM watches | **Home Assistant and security** ([problems](watching.md#problems-with-home-assistant) and the [security check](watching.md#security-check)), **Locks, doors, and windows** ([rules](watching.md#how-bram-watches-your-home)), **Temperature and humidity**, **3D printers** ([printers](watching.md#3d-printers)), and **Back** |
+| Privacy | What the BRAM Server may read: history, problems, and the security check |
 | Learning | [Suggested hours](watching.md#learning), undo, or start over |
 
 On the device page: **Mood**, **Visit**, **Send test message**, and **Allow stopped messages**.
@@ -221,11 +223,11 @@ BRAM uses Home Assistant's names everywhere: messages, the daily summary, BRAM's
 
 ### Devices > Suggestions
 
-**Configure > Devices > Suggestions** lists what matters most and BRAM cannot see yet: people, locks and doors, safety sensors, and a motion sensor for each area without one. Put anything you do not want under **Leave these out**, and **Submit**. Nothing is shared until you do. These come from simple rules, not a model.
+**Configure > What BRAM can see > Suggestions** lists what matters most and BRAM cannot see yet: people, locks and doors, safety sensors, and a motion sensor for each area without one. Put anything you do not want under **Leave these out**, and **Submit**. Nothing is shared until you do. These come from simple rules, not a model.
 
 ### Devices > Add by type and room
 
-**Settings > Devices & services > BRAM > Configure > Devices > Add by type and room**
+**Settings > Devices & services > BRAM > Configure > What BRAM can see > Add by type and room**
 
 1. Under **Look for**, choose types, such as locks and doors. People, locks and doors, safety sensors, and motion are chosen to start.
 2. Under **Only in these areas**, choose areas, or leave empty for the whole home.
@@ -235,7 +237,7 @@ It adds to what you already chose. It skips hidden devices, settings and health 
 
 ### Choose one by one
 
-**Configure > Devices > Choose one by one** lists every choice by type. Remove one there to stop sharing it; its line disappears from BRAM's device page.
+**Configure > What BRAM can see > Choose one by one** lists every choice by type. Remove one there to stop sharing it; its line disappears from BRAM's device page.
 
 The **Devices** menu ends with **Back**, which returns to BRAM's main settings.
 
@@ -266,7 +268,7 @@ Asking chat about the past, with **History of shared devices** on, covers everyt
 |---|---|
 | A device's room and floor | Its area in Home Assistant; set areas and floors there |
 | Whether a room is occupied | The motion and presence sensors in that area. Clear only if all of them say so |
-| The room a person is in | Found by itself: room sensors on their devices, or a sensor with their name whose value is one of your areas, such as *Alex Room*. **Configure > Devices > People's rooms** overrides it |
+| The room a person is in | Found by itself: room sensors on their devices, or a sensor with their name whose value is one of your areas, such as *Alex Room*. **Configure > What BRAM can see > People's rooms** overrides it |
 | A named place, such as Work | The person's zone in Home Assistant |
 
 Coordinates are never shared. If a room is not known, BRAM says only home or away. On Home, the **House** screen shows your rooms from Home Assistant's areas.

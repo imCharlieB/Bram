@@ -15,7 +15,7 @@ Type to BRAM on its home page. It uses the model and personality from **Settings
 | Keep up with the current conversation | Remember it later |
 
 - BRAM [finds problems](watching.md#problems-with-home-assistant) by itself; chat is for asking about them.
-- **It can look things up if you let it.** In **BRAM > Configure > Server access**:
+- **It can look things up if you let it.** In **BRAM > Configure > Privacy**:
 
 | Turn on | Ask | It reads |
 |---|---|---|
@@ -40,10 +40,10 @@ Type to BRAM on its home page. It uses the model and personality from **Settings
 | Ask | Needs |
 |---|---|
 | "Is the back door locked?" "Who is home?" "What's on?" | The device shared |
-| "When was the garage last opened?" | **History of shared devices**, under **Server access** |
-| "Any errors in Home Assistant?" "Low batteries?" | **Home Assistant problems**, under **Server access** |
+| "When was the garage last opened?" | **History of shared devices**, under **Privacy** |
+| "Any errors in Home Assistant?" "Low batteries?" | **Home Assistant problems**, under **Privacy** |
 | "How is the print going?" | **Watch 3D printers** on, and the printer switched on, under **Watching > 3D printers** |
-| "Is my home secure?" | **Security check**, under **Server access** |
+| "Is my home secure?" | **Security check**, under **Privacy** |
 | "How long did the AC run each day?" "Is the bedroom thermostat reading right?" | **Keep history** on, on BRAM's History page |
 | "Delete hall motion readings older than 90 days" | **Keep history** on. You confirm the list on the page |
 

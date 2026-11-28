@@ -81,8 +81,8 @@ BRAM has two halves. HACS installs the integration; the server runs in Docker.
 
 **[Using BRAM day to day](https://github.com/imCharlieB/Bram/blob/main/docs/guide.md#using-bram-day-to-day)** walks you through the rest, in order:
 
-- Choose devices in **Configure > Devices**. Share a weather entity for the outside temperature.
-- Turn on watches in **Configure > Watching**: Home Assistant and security, locks, doors, and windows, temperature and humidity, and 3D printers. Printers start switched off.
+- Choose devices in **Configure > What BRAM can see**. Share a weather entity for the outside temperature.
+- Turn on watches in **Configure > What BRAM watches**: Home Assistant and security, locks, doors, and windows, temperature and humidity, and 3D printers. Printers start switched off.
 - Use the buttons on phone messages, and see what BRAM is doing on its Home page.
 - Press **Start keeping history** on BRAM's History page, so it has trends and something to learn from.
 - Choose a model under **Settings > Model** to chat.
@@ -128,7 +128,7 @@ Update both and keep them on the same version; BRAM warns you when they differ. 
 | Setup is closed | Restart the container and reload |
 | Configure pages are blank after an update | Refresh the browser with Ctrl+F5 |
 | Not connected | Check the address, and that both halves are updated |
-| No test message | Choose a phone in **Messages**; check the app's notification permission |
+| No test message | Choose a phone in **Configure > People and times**; check the app's notification permission |
 | Anything else | See [more problems](https://github.com/imCharlieB/Bram/blob/main/docs/installation.md#problems), or [open an issue](https://github.com/imCharlieB/Bram/issues) with both version numbers. Remove addresses, tokens, and names first |
 
 ## Documentation

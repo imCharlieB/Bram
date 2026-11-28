@@ -65,7 +65,7 @@ You set when night starts and ends, separately from quiet hours. Night decides w
 
 Friday and Saturday nights can have their own hours. BRAM can [suggest better hours](watching.md#learning); nothing changes until you approve it.
 
-If you have a helper or sensor that is on while someone is asleep, such as an `input_boolean` you turn on at bedtime, choose it under **Also night while any of these is on**. It is night while any of them is on, even before your hours start, as well as during your hours. If one is unavailable, only the hours count. This also covers a person at night on a [camera](cameras.md).
+If you have a helper or sensor that is on while someone is asleep, such as an `input_boolean` you turn on at bedtime, choose it under **Configure > People and times > Also night while any of these is on**. It is night while any of them is on, even before your hours start, as well as during your hours. If one is unavailable, only the hours count. This also covers a person at night on a [camera](cameras.md).
 
 ### What it does not do
 
@@ -73,7 +73,7 @@ It does not watch cameras, tell people apart, lock or close anything, or call an
 
 ### Turning it on
 
-Safety alerts are on for every safety sensor you share. Everything else is off until you turn it on in **BRAM > Configure > Watching**:
+Safety alerts are on for every safety sensor you share. Everything else is off until you turn it on in **BRAM > Configure > What BRAM watches**:
 
 | Page | Rules |
 |---|---|
@@ -104,7 +104,7 @@ Home Assistant and each of Telegram and ntfy send at most 10 routine messages a 
 ### Home Assistant app
 
 1. Install the Home Assistant app on your phone and allow notifications.
-2. **Settings > Devices & services > BRAM > Configure > Messages**. Choose your phones.
+2. **Settings > Devices & services > BRAM > Configure > People and times**. Choose your phones.
 3. Set quiet hours if you want them. They apply only to Home Assistant's messages and never to safety alerts.
 4. On BRAM's device page, press **Send test message**.
 
@@ -125,11 +125,11 @@ Sharing a **person** with BRAM sends that person nothing. Anyone who gets a safe
 
 ### Daily summary
 
-In **Messages**, set **Daily summary at**. Once a day it lists what is open, not locked, or cannot be seen, who is home, and low batteries. It is sent at that time even in quiet hours, uses fixed wording, and needs no server. Leave it empty for none.
+In **Configure > People and times**, set **Daily summary at**. Once a day it lists what is open, not locked, or cannot be seen, who is home, and low batteries. It is sent at that time even in quiet hours, uses fixed wording, and needs no server. Leave it empty for none.
 
 ### Watching locks and doors
 
-**BRAM > Configure > Watching > Locks, doors, and windows.** For problems with Home Assistant, see [Problems](watching.md#problems-with-home-assistant); for temperature and humidity, see [How BRAM watches your home](watching.md#how-bram-watches-your-home). The lock and door rules are off until you turn them on, and cover only the locks, doors, windows, garage doors, and motion sensors BRAM can see.
+**BRAM > Configure > What BRAM watches > Locks, doors, and windows.** For problems with Home Assistant, see [Problems](watching.md#problems-with-home-assistant); for temperature and humidity, see [How BRAM watches your home](watching.md#how-bram-watches-your-home). The lock and door rules are off until you turn them on, and cover only the locks, doors, windows, garage doors, and motion sensors BRAM can see.
 
 | Group | Choice | Tells you when | In quiet hours |
 |---|---|---|---|
@@ -285,7 +285,7 @@ Everything held back is still in [Findings](guide.md#findings), with its story.
 
 ## Problems with Home Assistant
 
-BRAM checks Home Assistant itself every 10 minutes, without being asked. Turn it on in **BRAM > Configure > Watching > Home Assistant and security** with **Watch Home Assistant for problems**, or in **Quick setup**. To ask chat about problems, also turn on **Home Assistant problems** under **Server access**. It reads only and fixes nothing yet.
+BRAM checks Home Assistant itself every 10 minutes, without being asked. Turn it on in **BRAM > Configure > What BRAM watches > Home Assistant and security** with **Watch Home Assistant for problems**, or in **Quick setup**. To ask chat about problems, also turn on **Home Assistant problems** under **Privacy**. It reads only and fixes nothing yet.
 
 | Finds | When |
 |---|---|
@@ -318,7 +318,7 @@ Error text has passwords, tokens, accounts, and addresses removed before it leav
 
 ## 3D printers
 
-BRAM finds your printers by itself from the integration each one uses: Bambu Lab, Moonraker (Klipper), OctoPrint, PrusaLink, and others where they use the same names. Turn it on in **BRAM > Configure > Watching > 3D printers** with **Watch 3D printers**, or in **Quick setup**. The same **3D printers** page has a switch for each printer found. Only the printers you switch on there are watched, shown on Home, or mentioned; every printer starts off, even after Quick setup.
+BRAM finds your printers by itself from the integration each one uses: Bambu Lab, Moonraker (Klipper), OctoPrint, PrusaLink, and others where they use the same names. Turn it on in **BRAM > Configure > What BRAM watches > 3D printers** with **Watch 3D printers**, or in **Quick setup**. The same **3D printers** page has a switch for each printer found. Only the printers you switch on there are watched, shown on Home, or mentioned; every printer starts off, even after Quick setup.
 
 **BRAM only watches.** It cannot start, pause, stop, or heat anything. It is not a fire alarm.
 
@@ -342,7 +342,7 @@ The **3D printers** screen appears only while a print is running or paused: stat
 - Off while idle is normal and never a message. Cooling down after a print is not a heater left on.
 - Quiet hours hold messages until they end. **Stop these** stops one kind for one printer; undo it with **Allow stopped messages**.
 - Some printers do not say how a print ended. Then 99% or more counts as finished, and less as stopped.
-- The same printer connected through two integrations appears twice. Turn one off in **BRAM > Configure > Watching > 3D printers**, or remove or disable it in Home Assistant.
+- The same printer connected through two integrations appears twice. Turn one off in **BRAM > Configure > What BRAM watches > 3D printers**, or remove or disable it in Home Assistant.
 
 ### Remembered
 
@@ -395,7 +395,7 @@ In **Settings > Devices & services > BRAM > Configure**:
 
 | Where | Setting | Does |
 |---|---|---|
-| Server access | Security check | Lets you ask "Is my home secure?" |
+| Privacy | Security check | Lets you ask "Is my home secure?" |
 | Watching > Home Assistant and security | Run the security check every 10 minutes | Checks every 10 minutes and messages your phones once about anything new |
 
 Both are off by default. The check first learns what is already there, so only later changes are messages. Quiet hours hold everything except new accounts, new tokens, and an unencrypted outside address.

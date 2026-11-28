@@ -27,7 +27,7 @@ Home Assistant's settings windows close when you save. Open **Configure** again 
 
 ### 2. Choose your devices
 
-BRAM sees only what you share with it. **Configure > Devices** has four choices:
+BRAM sees only what you share with it. **Configure > What BRAM can see** has four choices:
 
 | Choice | Use it to |
 |---|---|
@@ -44,7 +44,7 @@ See [Devices](settings.md#devices) for what each group covers.
 
 ### 3. Turn on what BRAM watches
 
-Leak, smoke, CO, gas, and heat alerts are always on for the safety sensors you share. Everything else is off until you turn it on, under **Configure > Watching**:
+Leak, smoke, CO, gas, and heat alerts are always on for the safety sensors you share. Everything else is off until you turn it on, under **Configure > What BRAM watches**:
 
 | Page | What it watches |
 |---|---|
@@ -56,14 +56,13 @@ Leak, smoke, CO, gas, and heat alerts are always on for the safety sensors you s
 
 ![The Watching menu in Home Assistant, with its five pages and Back](images/watching-menu.png)
 
-The locks and doors page, titled **Locks, doors, windows, and motion**, is in four groups:
+The locks and doors page, titled **Locks, doors, windows, and motion**, is in three groups. Night hours are under **People and times** (step 4):
 
 | Group | Settings |
 |---|---|
 | **Locks** | **Unlocked at night**, and **A lock or door sensor goes offline** |
 | **Doors and windows** | **Left open**, and how many minutes that means. Which kinds count: doors, windows, garage doors and gates. **Open at night**, and **Open while heating or cooling** |
 | **While everyone is away** | **A lock unlocked, or a door or window open**, and **Motion**. Every door and window counts here. Pets can set off motion |
-| **Night hours** | When night starts and ends, with separate Friday and Saturday hours if you want them. **Also night while any of these is on**: a helper you turn on at bedtime, such as `input_boolean.asleep`, makes it night while it is on |
 
 Turn off **Count windows** if you sleep with windows open.
 
@@ -77,8 +76,8 @@ BRAM watches cameras through [Frigate](https://frigate.video). Only BRAM's serve
 
 1. On BRAM's page, **Settings > Cameras**: enter Frigate's address, such as `http://HOST:5000`, or its login port `https://HOST:8971` with a Frigate user that can only view. Select **Connect**.
 2. Under **Which cameras BRAM watches**, turn on **Watch** for each camera. Their latest events show in **Looking at** on Home, and new ones open a window over the brain.
-3. In Home Assistant, **Configure > Watching > Cameras > What to tell me**: turn on the messages you want.
-4. **Configure > Watching > Cameras > Set up one camera**, for each camera that needs it: the doors and locks it looks at, which of Frigate's zones count, such as **driveway** or **porch**, and which messages it sends. Choose zones for a camera that sees the street or the neighbors, so passing people and cars are left out. Draw the zones in Frigate first; see [Your own driveway](cameras.md#your-own-driveway-not-the-neighbors).
+3. In Home Assistant, **Configure > What BRAM watches > Cameras > What to tell me**: turn on the messages you want.
+4. **Configure > What BRAM watches > Cameras > Set up one camera**, for each camera that needs it: the doors and locks it looks at, which of Frigate's zones count, such as **driveway** or **porch**, and which messages it sends. Choose zones for a camera that sees the street or the neighbors, so passing people and cars are left out. Draw the zones in Frigate first; see [Your own driveway](cameras.md#your-own-driveway-not-the-neighbors).
 5. Teach it: describe what each camera sees, and answer **Does it matter?** on camera windows and messages. See [Teach BRAM a camera](cameras.md#teach-bram-a-camera).
 
 To have your own model describe what happened, turn on **Describe** for a camera under **Settings > Cameras**; see [Descriptions](cameras.md#descriptions-from-your-model). Then you can also ask it in chat, such as "Is anyone on the porch?", and add the [BRAM camera card](cameras.md#the-bram-camera-card) to a dashboard.
@@ -87,11 +86,19 @@ For a picture in each phone message, install the [Frigate integration](https://d
 
 #### Getting back
 
-The **Devices** and **Watching** menus each end with **Back**. Choose it to return to BRAM's main settings.
+The **What BRAM can see** and **What BRAM watches** menus each end with **Back**. Choose it to return to BRAM's main settings.
 
-### 4. Messages on your phone
+### 4. People and times
 
-**Configure > Messages** sets which phones get everything, which get safety alerts only, quiet hours, and the daily summary. Quiet hours hold routine messages. Safety alerts, and locks and doors at night or while everyone is away, are never held.
+**Configure > People and times** is everything about who is told, and when, on one page. Every other page uses these hours.
+
+| Group | Settings |
+|---|---|
+| **Who is told** | Phones that get everything, phones that get safety alerts only, and **Also use Telegram and ntfy** if nobody answers a safety alert in 5 minutes |
+| **Night hours** | When night starts and ends, with separate Friday and Saturday hours if you want them. **Also night while any of these is on**: a helper you turn on at bedtime, such as `input_boolean.asleep`, makes it night while it is on |
+| **Quiet hours and summary** | Quiet from and until, and the daily summary time |
+
+Quiet hours hold routine messages. Safety alerts, and locks and doors at night or while everyone is away, are never held.
 
 Some messages have buttons. To see them, expand the message: drag it down on Android, or press and hold it on iPhone.
 
@@ -134,7 +141,7 @@ BRAM's history is off until you turn it on. Go to **History** on BRAM's page and
 
 From then on, BRAM saves each reading every minute, and every door, lock, motion, and presence change. It stays on the server. Without it, BRAM has no trends, no climate graph on Home, and nothing to learn from. With it you can ask "How long did the AC run each day?" and see each print under **History > 3D prints**.
 
-This is not the same as **History of shared devices** under **Configure > Server access**. That one lets BRAM read Home Assistant's own history, to answer questions such as when a door last opened and to bring in past temperatures.
+This is not the same as **History of shared devices** under **Configure > Privacy**. That one lets BRAM read Home Assistant's own history, to answer questions such as when a door last opened and to bring in past temperatures.
 
 See [History and trends](guide.md#history-and-trends).
 
@@ -313,7 +320,7 @@ Without it, BRAM has no trends, no climate graph on Home, and nothing to learn f
 
 ### Past readings
 
-If **History of shared devices** is on in Home Assistant, under **BRAM > Configure > Server access**, BRAM brings in the hourly averages Home Assistant already keeps for those sensors. Heating and cooling runs have no past to bring in.
+If **History of shared devices** is on in Home Assistant, under **BRAM > Configure > Privacy**, BRAM brings in the hourly averages Home Assistant already keeps for those sensors. Heating and cooling runs have no past to bring in.
 
 ### Two sensors in one room
 
