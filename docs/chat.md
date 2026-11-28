@@ -223,23 +223,25 @@ Camera blueprints come with cameras; see the [plan](roadmap.md).
 
 ## Control
 
-BRAM can turn on, turn off, and dim the lights you pick, when you ask. Nothing else: it never unlocks, opens, or disarms anything. Each further kind of device is a separate step, approved by the owner.
+BRAM can turn on and off the lights and switches it can see, and dim the lights, when you ask. Nothing else: it never unlocks, opens, heats, or disarms anything. Each further kind of device is a separate step, approved by the owner.
 
 ### Turn it on
 
-1. In Home Assistant: **Settings > Devices & services > BRAM > Configure > Control**. Turn on **Let BRAM turn the lights below on and off**, pick the lights, and **Submit**. A light that can run other things, such as a template light, cannot be picked.
-2. On BRAM's device page in Home Assistant, turn on **Let BRAM control**. This is the off switch: turn it off to stop all control at once. It works with the server or the model down.
-3. To control from BRAM's own page or Telegram, turn on the second factor under **Profile** on BRAM's page. Assist needs nothing more: Home Assistant already knows who you are.
+In Home Assistant: **Settings > Devices & services > BRAM > Configure > Control**, turn on **Let BRAM control the lights and switches it can see**, and **Submit**. That is all. It covers every light and switch you shared under **What BRAM can see**.
+
+- **Let BRAM control**, on BRAM's device page, turns on by itself. It is the off switch: turn it off to stop all control at once, even with the server or the model down.
+- From BRAM's own page or Telegram, control needs the second factor, under **Profile** on BRAM's page. Assist needs nothing more: Home Assistant already knows who you are.
 
 ### Ask
 
 | Say | Does |
 |---|---|
-| "Turn off the porch light" "Turn the porch on" | On or off |
-| "Dim the kitchen to 30%" "Set the den lamp to 80" | On at that brightness. 0 turns it off |
+| "Turn off the porch light" "Turn the fan plug on" | On or off |
+| "Dim the kitchen to 30%" "Set the den lamp to 80" | A light on at that brightness. 0 turns it off |
 
 - Commands are read by fixed patterns, not by the model, so the model can never ask for an action or be talked into one.
-- If two lights match, BRAM asks which one. A light you did not pick is refused, with the list of lights it may control.
-- BRAM says a light changed only once Home Assistant reads it back changed. Otherwise it says it asked, but the light did not report the change.
-- Home Assistant decides every request: the light must be picked, control and the off switch on, the request less than 20 seconds old and used once, brightness 1 to 100, and no more than 6 changes to one light a minute or 10 in five minutes.
+- If two match, BRAM asks which one. Anything it may not control is refused, with the list of what it may.
+- Always refused: a light that can run other things, such as a template light; and a switch that may open, unlock, or heat something. A switch counts as that when its name, or its device's, says garage, gate, door, lock, alarm, siren, camera, valve, water, pump, heat, oven, stove, boiler, furnace, or fireplace, or when its device also has a lock, cover, alarm, valve, siren, water heater, or thermostat.
+- BRAM says it changed only once Home Assistant reads it back changed. Otherwise it says it asked, but the device did not report the change.
+- Home Assistant decides every request: shared, control and the off switch on, the request less than 20 seconds old and used once, brightness 1 to 100, and no more than 6 changes to one device a minute or 10 in five minutes.
 - Every request is recorded on BRAM's **Log**: who asked, what, the reason, and the result.

@@ -1,7 +1,7 @@
 """Commands to control, read from the owner's own words by fixed patterns. No model is
 involved: it cannot request an action, so it cannot be talked into one (A1, D4, F7).
 
-Only the lights Home Assistant says may be asked about. Home Assistant's gate decides anyway.
+Only the lights and switches Home Assistant says may be asked about, and its gate decides.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ NAME_ON_OFF = re.compile(_LEAD + r"(?:turn|switch|shut)\s+(?:the\s+)?(.+?)\s+(on
                          re.I)
 LEVEL = re.compile(_LEAD + r"(?:dim|set|turn|bring)\s+(?:the\s+)?(.+?)\s+(?:to|at|down\s+to|"
                    r"up\s+to)\s+(\d{1,3})\s*(?:%|percent)?" + _END, re.I)
-_STOP = {"the", "light", "lights", "lamp", "in", "on", "my", "a", "of"}
+_STOP = {"the", "light", "lights", "lamp", "switch", "plug", "in", "on", "my", "a", "of"}
 
 
 def command(text: str) -> tuple[str, str, int | None] | None:
@@ -37,7 +37,7 @@ def _words(text: str) -> set[str]:
 
 
 def which(named: str, lights: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The lights whose names match best. More than one means ask which."""
+    """The ones whose names match best. More than one means ask which."""
     wanted = _words(named)
     if not wanted:
         return []

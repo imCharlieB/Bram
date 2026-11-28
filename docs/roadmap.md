@@ -207,7 +207,7 @@ Needs the owner's go-ahead and the second factor on. Everything not on the list 
 |---|---|---|
 | 4.1 | Off switch in Home Assistant; limits; every action logged; results confirmed; "lock" can never become "unlock" | ✅ 0.68, [Control](chat.md#control) |
 | 4.2 | Safety test the chosen model must pass, again whenever it changes | Not needed yet: commands are read by code, and the model cannot ask for an action |
-| 4.3 | Lights you pick | ✅ 0.68 |
+| 4.3 | Lights and switches you share; switches that may open, unlock, or heat refused | ✅ 0.69 |
 | 4.4 | Fixes with one tap: reload an integration, turn an automation back on, dismiss a solved repair | ⬜ |
 | 4.5 | Fans, climate, media, scenes you pick | ⬜ |
 | 4.6 | Fixes you allow without a tap, one kind at a time | ⬜ |

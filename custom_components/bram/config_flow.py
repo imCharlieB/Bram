@@ -1,6 +1,7 @@
 """Pairing and entity selection."""
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import voluptuous as vol
@@ -54,7 +55,7 @@ from .const import (
 from .details import room_sensors
 from .discover import find, picked_as, suggest
 from .feed import kind_of
-from .gate import CONF_LIGHTS, CONF_STAGE, SIDE_DOORS
+from .gate import CONF_STAGE, CONF_TURNED_ON
 from .house_rules import limits
 from .names import name_of
 from .notifier import PREFIX, phones
@@ -102,23 +103,13 @@ class BramOptionsFlow(OptionsFlowWithReload):
         """One stage at a time (F6), chosen only here, never by the server (A10). Lights only:
         nothing that runs other things, such as template lights, can be picked (A3, A7)."""
         options = dict(self.config_entry.options)
-        errors: dict[str, str] = {}
         if user_input is not None:
-            lights = user_input.get(CONF_LIGHTS, [])
-            registry = er.async_get(self.hass)
-            if any((e := registry.async_get(x)) is not None and e.platform in SIDE_DOORS
-                   for x in lights):
-                errors[CONF_LIGHTS] = "side_door"
-            else:
-                stage = "lights" if user_input.get("lights_on") else "messages"
-                options.pop(CONF_LIGHTS, None)
-                return self.async_create_entry(data={**options, CONF_STAGE: stage,
-                                                     CONF_LIGHTS: lights})
-        return self.async_show_form(step_id="control", errors=errors, data_schema=vol.Schema({
+            stage = "lights" if user_input.get("lights_on") else "messages"
+            if stage == "lights" and options.get(CONF_STAGE) != "lights":
+                options[CONF_TURNED_ON] = time.time()  # the off switch starts on, once
+            return self.async_create_entry(data={**options, CONF_STAGE: stage})
+        return self.async_show_form(step_id="control", data_schema=vol.Schema({
             vol.Required("lights_on", default=options.get(CONF_STAGE) == "lights"): bool,
-            vol.Optional(CONF_LIGHTS, description={"suggested_value": options.get(
-                CONF_LIGHTS, [])}): selector.EntitySelector(selector.EntitySelectorConfig(
-                    domain="light", multiple=True)),
         }))
 
     async def async_step_devices(self, user_input: dict[str, Any] | None = None,

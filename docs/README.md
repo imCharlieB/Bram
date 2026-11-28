@@ -6,7 +6,7 @@
 | [Using BRAM](guide.md) | Day to day: the Home page, Findings, History |
 | [What BRAM tells you](watching.md) | Watching, messages, how often, problems, 3D printers, monitors, the security check, learning |
 | [Cameras](cameras.md) | Frigate, camera messages, teaching a camera, the dashboard card |
-| [Chat and voice](chat.md) | Chat, control of the lights you pick, memory, voice, personality, blueprints |
+| [Chat and voice](chat.md) | Chat, control of lights and switches, memory, voice, personality, blueprints |
 | [Settings](settings.md) | Every setting, configuration, devices |
 | [How BRAM works](how-it-works.md) | Architecture, security, what BRAM stores, testing your model, development |
 | [Plan](roadmap.md) | What is built and what comes next |

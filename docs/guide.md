@@ -8,7 +8,7 @@ On this page: [Using BRAM day to day](#using-bram-day-to-day) · [BRAM's Home pa
 
 You have installed both halves of BRAM: the integration in Home Assistant and the server in Docker. This page walks you through the first days, in the order most people need. Each part links to a page with the full detail. If you have not installed BRAM yet, start with [Installing](installation.md#installing-1).
 
-BRAM watches, tells, and talks. It controls only the lights you pick, when you ask, and it does not replace certified smoke, CO, or security alarms.
+BRAM watches, tells, and talks. It controls only lights and switches, when you ask, and it does not replace certified smoke, CO, or security alarms.
 
 ### 1. Pair and run Quick setup
 
@@ -171,7 +171,7 @@ See [Blueprints](chat.md#blueprints).
 - **In Telegram:** set up Telegram on BRAM's **Messages** page and check **Let me chat with BRAM here**.
 - **Voice:** under **Settings > Voice**, press **Set up voice**. Then hold **Hold to talk** on Home, and turn on **Speak answers** to hear the reply. See [Voice](chat.md#voice).
 
-Chat answers from what you shared. It lists the readings it used under each answer, so check important ones. It controls only the lights you pick under **Control**; see [Control](chat.md#control).
+Chat answers from what you shared. It lists the readings it used under each answer, so check important ones. It controls only lights and switches, when you turn on **Control**; see [Control](chat.md#control).
 
 To have BRAM remember things, such as who the neighbors are, turn on **Settings > Memory**, then say "Remember that...". See [Memory](chat.md#memory).
 

@@ -265,7 +265,8 @@ async def _feed(request: web.Request) -> web.WebSocketResponse:
                     request.app[CONTROLS][house_id] = [
                         {"entity_id": i["entity_id"][:255], "name": str(i.get("name", ""))[:100]}
                         for i in lights if isinstance(i, dict) and isinstance(
-                            i.get("entity_id"), str) and i["entity_id"].startswith("light.")]
+                            i.get("entity_id"), str)
+                        and i["entity_id"].startswith(("light.", "switch."))]
                 elif kind == "acted" and ready:
                     waiting = request.app[ASKED].get((house_id, data.get("id")))
                     if waiting is not None and not waiting.done():

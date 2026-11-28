@@ -594,9 +594,10 @@ def test_only_the_notifier_calls_a_service_and_only_to_notify():
 
 
 @pytest.mark.rule("A1")
-def test_only_the_gate_acts_and_only_on_lights():
+def test_only_the_gate_acts_and_only_on_lights_and_switches():
     text = (ROOT / "custom_components/bram/gate.py").read_text(encoding="utf-8")
-    assert re.findall(r"async_call\((\S+)", text) == ['"light",']
+    assert re.findall(r"async_call\((\S+)", text) == ["domain,"]
+    assert 'DOMAINS = ("light", "switch")' in text
     assert "async_fire" not in text and "states.async_set" not in text
 
 

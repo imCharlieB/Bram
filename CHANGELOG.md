@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.69.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- Control is one step: **Configure > Control > Let BRAM control the lights and switches it can see**. No list to pick: it covers what you already shared. The **Let BRAM control** off switch turns on by itself.
+- Switches too: "turn the fan plug on". A switch that may open, unlock, or heat something, by its name or the device it is on, is always refused.
+
 ## 0.68.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

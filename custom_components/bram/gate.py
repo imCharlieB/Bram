@@ -1,28 +1,38 @@
 """The only place an action request is decided, and the only code that may run one.
 
-Stage one of control (F6): lights the owner picked, on and off and brightness, nothing else.
-Denied by default (A2): a light must be picked, the stage chosen, and the owner's off switch on
-(A13), all in Home Assistant, which the server cannot change (A10). Every request carries the
-person and their words (D1), expires in seconds and is never replayed (F2), stays within limits
-(A12), and is confirmed by reading the light again before it is called done (B1).
+Stage one of control (F6): the lights and switches the owner shared with BRAM, on and off,
+and a light's brightness, nothing else. Denied by default (A2): it must be shared, the stage
+chosen, and the owner's off switch on (A13), all in Home Assistant, which the server cannot
+change (A10). A device new to Home Assistant is not shared, so it starts blocked. Every request
+carries the person and their words (D1), expires in seconds and is never replayed (F2), stays
+within limits (A12), and is confirmed by reading it again before it is called done (B1).
 """
 from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+
+from .shared import shared
 
 _LOGGER = logging.getLogger(__name__)
 CONF_STAGE = "stage"
-CONF_LIGHTS = "control_lights"
+CONF_TURNED_ON = "control_turned_on"  # when the owner turned control on
 STAGES = ("messages", "lights")  # in order; each needs the owner, one at a time (F6)
-DOMAINS = ("light",)  # the floor (A3): nothing else, whatever is picked
+DOMAINS = ("light", "switch")  # the floor (A3): nothing else, whatever is shared
+# A switch may be a garage or gate relay, a lock, or a heater: never at this stage (A3).
+RISKY = re.compile(r"garage|gate|door|lock|alarm|siren|camera|valve|water|pump|heat|oven|"
+                   r"stove|boiler|furnace|fireplace", re.I)
+RISKY_NEIGHBORS = ("lock", "cover", "alarm_control_panel", "valve", "siren", "water_heater",
+                   "climate")
 SIDE_DOORS = ("template", "script", "universal")  # may reach anything (A7)
 ACTIONS = ("turn_on", "turn_off")
 EXPIRES = 30  # seconds a request may wait
@@ -62,12 +72,15 @@ def decide(request: object, context: Mapping[str, Any] | None = None) -> Decisio
     if not context["switch"]:
         return Decision(False, "the off switch is off")
     if entity_id.split(".", 1)[0] not in DOMAINS or entity_id not in context["allowed"]:
-        return Decision(False, "not a light you picked")
+        return Decision(False, "not a light you shared")
     if context["platform"] in SIDE_DOORS:
         return Decision(False, "it can reach other devices")
+    if entity_id.startswith("switch.") and context["risky"]:
+        return Decision(False, "it may open, unlock, or heat something")
     if action not in ACTIONS:
         return Decision(False, "not an action BRAM may take")
-    if brightness is not None and (action != "turn_on" or isinstance(brightness, bool)
+    if brightness is not None and (action != "turn_on" or not entity_id.startswith("light.")
+                                   or isinstance(brightness, bool)
                                    or not isinstance(brightness, int)
                                    or not 1 <= brightness <= 100):
         return Decision(False, "brightness out of range")
@@ -76,7 +89,7 @@ def decide(request: object, context: Mapping[str, Any] | None = None) -> Decisio
         return Decision(False, "too many in a minute")
     if len(times) >= LOOP[0]:
         return Decision(False, "it keeps being changed")
-    return Decision(True, "a light you picked")
+    return Decision(True, "a light you shared")
 
 
 def _done(state: Any, action: str, brightness: int | None) -> bool:
@@ -96,7 +109,10 @@ class Gate:
                  clock: Callable[[], float] = time.time) -> None:
         self._hass, self._clock = hass, clock
         self.stage: str = options.get(CONF_STAGE, "messages")
-        self.allowed: list[str] = list(options.get(CONF_LIGHTS, []))
+        # Every light the owner shared, less what is turned off in Home Assistant.
+        self.allowed: list[str] = [e for e in shared(hass, options)
+                                   if e.split(".", 1)[0] in DOMAINS]
+        self.turned_on: float = options.get(CONF_TURNED_ON, 0)
         self.switch = False  # the owner's off switch; restored by its entity
         self._seen: dict[str, float] = {}
         self._times: dict[str, list[float]] = {}
@@ -111,6 +127,20 @@ class Gate:
         self.switch = on
         self.changed()
 
+    def _risky(self, entity_id: object, entry: Any) -> bool:
+        """What a switch's name, or the device it is on, says it may open, unlock, or heat."""
+        if not isinstance(entity_id, str):
+            return True
+        state = self._hass.states.get(entity_id)
+        names = [entity_id, state.name if state else ""]
+        if entry is not None and entry.device_id:
+            device = dr.async_get(self._hass).async_get(entry.device_id)
+            names += [device.name or "", device.name_by_user or ""] if device else []
+            siblings = er.async_entries_for_device(er.async_get(self._hass), entry.device_id)
+            if any(s.domain in RISKY_NEIGHBORS for s in siblings):
+                return True
+        return any(RISKY.search(n) for n in names if n)
+
     def check(self, request: object) -> Decision:
         now = self._clock()
         self._seen = {k: t for k, t in self._seen.items() if now - t < 600}
@@ -120,6 +150,7 @@ class Gate:
         return decide(request, {
             "now": now, "seen": self._seen, "stage": self.stage, "switch": self.switch,
             "allowed": self.allowed, "platform": entry.platform if entry else "",
+            "risky": self._risky(entity_id, entry),
             "times": self._times.get(entity_id, []) if isinstance(entity_id, str) else []})
 
     async def run(self, request: object) -> dict[str, str]:
@@ -140,7 +171,10 @@ class Gate:
             data["brightness_pct"] = request["brightness"]
         _LOGGER.info("%s asked: %s %s", request["person"], action, entity_id)
         try:
-            await self._hass.services.async_call("light", action, data, blocking=True,
+            domain = entity_id.split(".", 1)[0]
+            if domain not in DOMAINS:  # checked above; never anything else
+                raise ValueError(domain)
+            await self._hass.services.async_call(domain, action, data, blocking=True,
                                                  context=Context())
         except Exception as err:  # noqa: BLE001 - any failure is reported, never hidden
             return {"result": "failed", "reason": type(err).__name__}

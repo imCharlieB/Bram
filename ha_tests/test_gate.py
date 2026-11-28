@@ -12,7 +12,7 @@ from custom_components.bram.gate import EXPIRES, PER_MINUTE, Gate
 
 pytestmark = pytest.mark.usefixtures("custom")
 ROOT = Path(__file__).resolve().parents[1]
-ON = {"stage": "lights", "control_lights": ["light.kitchen"]}
+ON = {"stage": "lights", "entities": ["light.kitchen"]}
 
 
 class Clock:
@@ -56,7 +56,7 @@ def gate(hass, options=ON, switch=True):
 @pytest.mark.rule("B1")
 async def test_a_picked_light_is_changed_and_confirmed(hass, lights):
     g, clock = gate(hass)
-    assert await g.run(ask(clock=clock)) == {"result": "done", "reason": "a light you picked"}
+    assert await g.run(ask(clock=clock)) == {"result": "done", "reason": "a light you shared"}
     assert hass.states.get("light.kitchen").state == "off"
     assert (await g.run(ask(action="turn_on", brightness=30, rid="r2", clock=clock)))[
         "result"] == "done"
@@ -77,13 +77,13 @@ async def test_a_light_that_ignores_the_command_is_unconfirmed(hass):
 @pytest.mark.rule("A2")
 @pytest.mark.rule("A3")
 @pytest.mark.parametrize("request_", [
-    ask(entity="light.porch"),  # not picked
+    ask(entity="light.porch"),  # not shared
     ask(entity="lock.front", action="unlock"),  # never at this stage, whatever is picked
     ask(entity="cover.garage", action="open_cover"),
     ask(action="toggle"),  # not an action BRAM may take
     ask(entity="script.anything"), ask(entity="automation.x", action="trigger")])
 async def test_denied_unless_picked_and_a_light(hass, lights, request_):
-    g, _ = gate(hass, {**ON, "control_lights": ["light.kitchen", "lock.front", "cover.garage"]})
+    g, _ = gate(hass, {**ON, "entities": ["light.kitchen", "lock.front", "cover.garage"]})
     assert (await g.run(request_))["result"] == "refused" and lights == []
 
 
@@ -91,7 +91,7 @@ async def test_denied_unless_picked_and_a_light(hass, lights, request_):
 async def test_a_light_that_can_run_other_things_is_refused(hass, lights):
     er.async_get(hass).async_get_or_create("light", "template", "d", suggested_object_id="desk")
     hass.states.async_set("light.desk", "on")
-    g, clock = gate(hass, {**ON, "control_lights": ["light.desk"]})
+    g, clock = gate(hass, {**ON, "entities": ["light.desk"]})
     assert await g.run(ask(entity="light.desk", clock=clock)) == {"result": "refused",
                                              "reason": "it can reach other devices"}
 
@@ -150,7 +150,35 @@ async def test_the_server_cannot_turn_control_on(hass, lights):
 
 
 @pytest.mark.rule("A8")
-def test_the_gate_can_call_only_light_services():
+def test_the_gate_can_call_only_light_and_switch_services():
     text = (ROOT / "custom_components/bram/gate.py").read_text(encoding="utf-8")
-    assert re.findall(r"async_call\((\S+)", text) == ['"light",']
-    assert re.search(r'DOMAINS = \("light",\)', text)
+    assert re.findall(r"async_call\((\S+)", text) == ["domain,"]
+    assert re.search(r'DOMAINS = \("light", "switch"\)', text)
+
+
+@pytest.mark.rule("A3")
+async def test_a_switch_that_may_open_or_heat_is_refused(hass, lights):
+    from homeassistant.helpers import device_registry as dr
+    for service in ("turn_on", "turn_off"):
+        hass.services.async_register("switch", service, lambda call: lights.append(call))
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    relay = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id,
+                                                   identifiers={("t", "relay")}, name="Relay 1")
+    er.async_get(hass).async_get_or_create("switch", "t", "r", device_id=relay.id,
+                                           suggested_object_id="relay_1")
+    er.async_get(hass).async_get_or_create("cover", "t", "c", device_id=relay.id,
+                                           suggested_object_id="relay_1_cover")
+    for name in ("switch.relay_1", "switch.garage_opener", "switch.space_heater"):
+        hass.states.async_set(name, "off")
+    g, clock = gate(hass, {**ON, "entities": [
+        "switch.relay_1", "switch.garage_opener", "switch.space_heater", "switch.tv"]})
+    for i, name in enumerate(("switch.relay_1", "switch.garage_opener", "switch.space_heater")):
+        assert (await g.run(ask(entity=name, action="turn_on", rid=f"s{i}", clock=clock)))[
+            "reason"] == "it may open, unlock, or heat something"
+    assert lights == []
+    hass.states.async_set("switch.tv", "off")
+    hass.services.async_register(
+        "switch", "turn_on", lambda call: hass.states.async_set("switch.tv", "on"))
+    assert (await g.run(ask(entity="switch.tv", action="turn_on", rid="tv", clock=clock)))[
+        "result"] == "done"

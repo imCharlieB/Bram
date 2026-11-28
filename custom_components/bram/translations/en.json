@@ -54,8 +54,7 @@
   },
   "options": {
     "error": {
-      "nothing_found": "Nothing new was found there.",
-      "side_door": "A template light can run other things, so BRAM may not control it. Remove it."
+      "nothing_found": "Nothing new was found there."
     },
     "abort": {
       "no_people": "Share a person with BRAM first.",
@@ -66,7 +65,7 @@
     "step": {
       "init": {
         "title": "BRAM",
-        "description": "Choose what to set up. BRAM watches and tells you. It controls only the lights you pick under Control. Everything that decides your alerts is here, so alerts keep working when the BRAM Server is down. Your model, chat, Telegram, cameras, memory, and monitors are on BRAM's own page.",
+        "description": "Choose what to set up. BRAM watches and tells you. It controls only lights, and only if you turn on Control. Everything that decides your alerts is here, so alerts keep working when the BRAM Server is down. Your model, chat, Telegram, cameras, memory, and monitors are on BRAM's own page.",
         "menu_options": {
           "basic": "Quick setup",
           "devices": "What BRAM can see",
@@ -82,7 +81,7 @@
           "alerts": "Who gets messages, night hours, your bedtime helper, quiet hours, and the daily summary.",
           "watching": "Home Assistant and security, locks, doors, and windows, temperature, cameras, and 3D printers.",
           "learn": "Let BRAM suggest night hours, nightly checks, and things to watch while you are away, from how your home is used.",
-          "control": "Let BRAM turn on and off the lights you pick, when you ask it.",
+          "control": "Let BRAM turn on and off the lights and switches it can see, when you ask.",
           "chat": "What the BRAM Server may read beyond live state: history, problems, and the security check."
         }
       },
@@ -422,13 +421,12 @@
       },
       "control": {
         "title": "Control",
-        "description": "BRAM controls one kind of thing at a time, as you allow it. For now: the lights you pick, turned on, off, or dimmed when you ask in chat, Assist, or Telegram. It never unlocks, opens, or disarms anything. Also turn on the switch Let BRAM control on BRAM's device page; turn that off to stop all control at once, even with the server down. BRAM's own page needs its second factor turned on before it can be used to control.",
+        "description": "BRAM can turn on and off the lights and switches it can see, and dim the lights, when you ask in chat, Assist, or Telegram. It never unlocks, opens, heats, or disarms anything. To stop all control at once, even with the server down, turn off Let BRAM control on BRAM's device page.",
         "data": {
-          "lights_on": "Let BRAM turn the lights below on and off",
-          "control_lights": "Lights BRAM may control"
+          "lights_on": "Let BRAM control the lights and switches it can see"
         },
         "data_description": {
-          "control_lights": "Only these. A light that runs scripts or other devices, such as a template light, cannot be picked."
+          "lights_on": "Everything you shared under What BRAM can see. Always refused: a light that can run other things, such as a template light, and a switch that may open, unlock, or heat something, by its name or the device it is on, such as a garage relay or a heater plug."
         }
       }
     }

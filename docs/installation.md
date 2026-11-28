@@ -6,7 +6,7 @@ On this page: [Installing](#installing-1) · [BRAM Server](#bram-server)
 
 ## Installing
 
-BRAM is in early development. It watches and sends alerts, and controls only the lights you pick; it does not replace certified alarms.
+BRAM is in early development. It watches and sends alerts, and controls only lights and switches you share; it does not replace certified alarms.
 
 ### What you need
 
@@ -110,7 +110,7 @@ If you run a reverse proxy with a trusted certificate, point it at `https://SERV
 
 ## BRAM Server
 
-The server watches and, if you turn it on, sends messages. It can only ask Home Assistant to change the lights you picked, and Home Assistant decides. It does not replace certified alarms.
+The server watches and, if you turn it on, sends messages. It can only ask Home Assistant to change the lights and switches you shared, and Home Assistant decides. It does not replace certified alarms.
 
 Everyday setup happens on the config page. These commands are for running the server and for rescue.
 
@@ -149,7 +149,7 @@ To set it up, see [Installing](installation.md#installing-1) and [Alerts and mes
 | Log | Everything BRAM recorded, with filters |
 | Profile | Username, password, second factor, and signed-in devices |
 
-The page cannot change what BRAM may do or approve actions. Its chat can ask for the lights you picked, with the second factor on. **Try it** sends your model one invented sentence and nothing about your home.
+The page cannot change what BRAM may do or approve actions. Its chat can ask for lights and switches, with the second factor on. **Try it** sends your model one invented sentence and nothing about your home.
 
 - Only models on your own network are accepted, and models that Ollama runs in the cloud are refused.
 - If the model is already loaded, BRAM keeps its context size and unload time so other users are not affected.

@@ -205,15 +205,15 @@ class Chat:
         homes = [h for h, _ in self._pairing.houses() if house in (None, h)]
         lights = [(h, light) for h in homes for light in self.controls(h)]
         if self.act is None or not lights:
-            return Reply("I can't control anything yet. In Home Assistant, choose lights under "
-                         "BRAM > Configure > Control, and turn on Let BRAM control.", [])
+            return Reply("I can't control anything yet. In Home Assistant, turn it on under "
+                         "BRAM > Configure > Control.", [])
         if house is None and not self.factor_on():
             return Reply("Control from BRAM's page needs its second factor. Turn it on under "
                          "Profile first.", [])
         matches = which(named, [light for _, light in lights])
         if not matches:
             names = ", ".join(light["name"] for _, light in lights[:8])
-            return Reply(f"I can only control these lights: {names}.", [])
+            return Reply(f"I can only control these: {names}.", [])
         if len(matches) > 1:
             names = " or ".join(m["name"] for m in matches[:4])
             return Reply(f"Which one: {names}?", [])

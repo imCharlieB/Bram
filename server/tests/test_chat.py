@@ -521,7 +521,7 @@ async def test_control_goes_to_the_gate_and_the_model_never_sees_it(env):
     reply = await env.chat.ask("k", "turn on the kitchen", house=env.house)
     assert reply.text == "Which one: Kitchen island or Kitchen ceiling?"
     reply = await env.chat.ask("k", "turn off the front door lock", house=env.house)
-    assert reply.text.startswith("I can only control these lights") and len(acted) == 1
+    assert reply.text.startswith("I can only control these:") and len(acted) == 1
     # From BRAM's own page, control needs its second factor.
     reply = await env.chat.ask("k", "turn off the porch")
     assert "second factor" in reply.text and len(acted) == 1

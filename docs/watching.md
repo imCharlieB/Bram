@@ -183,7 +183,7 @@ See [Monitors](watching.md#monitors-1).
 
 ### What buttons and replies can do
 
-Buttons can acknowledge, snooze, or stop a routine message. Safety alerts can only be acknowledged. Typed text is never a command, except asking for the lights you picked in chat (see [Control](chat.md#control)), and nothing here can approve anything. Undo **Stop these** from Telegram or ntfy on the **Messages** page. Undo **Stop these** from the HA app with **Allow stopped messages** on BRAM's device page.
+Buttons can acknowledge, snooze, or stop a routine message. Safety alerts can only be acknowledged. Typed text is never a command, except asking for lights and switches in chat (see [Control](chat.md#control)), and nothing here can approve anything. Undo **Stop these** from Telegram or ntfy on the **Messages** page. Undo **Stop these** from the HA app with **Allow stopped messages** on BRAM's device page.
 
 ### Try it
 

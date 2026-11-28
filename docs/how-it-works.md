@@ -72,7 +72,7 @@ The rules BRAM must follow are in [Hard rules](../HARD_RULES.md), with what enfo
 
 ### What BRAM can do
 
-It can read the devices you chose, send messages, and talk. **It controls only the lights you pick, when you ask.** The integration calls services in two places only: sending a notification to phones you chose, and the gate, which can only turn lights on, off, or dim them. The gate runs in Home Assistant and decides every request; the server and the model cannot change what it allows, and the off switch **Let BRAM control** stops it with the server down. See [Control](chat.md#control).
+It can read the devices you chose, send messages, and talk. **It controls only lights and switches, when you ask.** The integration calls services in two places only: sending a notification to phones you chose, and the gate, which can only turn lights and switches on or off and dim lights. The gate runs in Home Assistant and decides every request; the server and the model cannot change what it allows, and the off switch **Let BRAM control** stops it with the server down. See [Control](chat.md#control).
 
 ### Protections
 

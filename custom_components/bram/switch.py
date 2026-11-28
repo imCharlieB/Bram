@@ -25,7 +25,10 @@ class ControlSwitch(BramEntity, SwitchEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
-        self._feed.gate.set_switch(last is not None and last.state == "on")
+        gate = self._feed.gate
+        # On by itself when the owner turns control on; after that, as they left it.
+        fresh = last is None or last.last_changed.timestamp() < gate.turned_on
+        gate.set_switch(gate.stage == "lights" if fresh else last.state == "on")
 
     @property
     def is_on(self) -> bool:

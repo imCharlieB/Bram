@@ -276,7 +276,7 @@ class Feed:
 
     @callback
     def send_control(self) -> None:
-        """Which lights BRAM may be asked to change now, by name. None while control is off."""
+        """What BRAM may be asked to change now, by name. None while control is off."""
         self.send({"type": "control", "lights": [
             {"entity_id": e, "name": entity_name(self._hass, s)}
             for e in self.gate.lights if (s := self._hass.states.get(e)) is not None]})
