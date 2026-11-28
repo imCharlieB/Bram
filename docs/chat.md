@@ -84,7 +84,7 @@ With Telegram chat on and [hearing](chat.md#voice) set up, send a voice note of 
 - It answers only about that home, and not about monitors or other homes.
 - **Anyone who can use that assistant can ask** who is home and what is locked.
 - It uses the personality you set in BRAM.
-- BRAM controls only the lights you pick, as below. If the assistant has **Prefer handling commands locally** on, Home Assistant itself may handle commands such as turning on a light first.
+- BRAM controls only lights and switches, as below. If the assistant has **Prefer handling commands locally** on, Home Assistant itself may handle commands such as turning on a light first.
 
 ### Problems
 
