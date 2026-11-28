@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.61.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- Learning counts your nights from your bedtime helper, if you chose one under **People and times**: from when it turns on to when it turns off, whatever the motion sensors do. Its on and off are sent to the BRAM Server for this.
+
 ## 0.60.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

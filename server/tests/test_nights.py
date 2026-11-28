@@ -155,3 +155,16 @@ def test_a_sensor_busy_all_night_is_left_out_by_itself():
     found = summarize([c for c in changes if c[0] == 2] + [(3, "motion", NIGHT, "no")],
                       seen, UTC, NOW, why)
     assert why["ignored"] == [2]
+
+
+def test_the_bedtime_helper_says_when_the_night_is():
+    """On at bedtime, off on waking: the night, whatever the motion sensors did."""
+    changes = [(5, "asleep", at(0), "no"), (5, "asleep", at(290), "yes"),
+               (5, "asleep", at(760), "no")]
+    for m in range(0, 18 * 60, 20):  # a busy house all night
+        changes += [(1, "motion", at(m), "yes"), (1, "motion", at(m + 1), "no")]
+    changes.sort(key=lambda c: (c[0], c[2]))
+    assert summarize(changes, ALL, UTC, NOW)["nights"] == {"2026-01-04": [290, 760]}
+    # Left on for a day: not a night, and the motion sensors decide as before.
+    stuck = [(5, "asleep", at(0), "no"), (5, "asleep", at(10), "yes")]
+    assert summarize(stuck, ALL, UTC, NOW)["nights"] == {}

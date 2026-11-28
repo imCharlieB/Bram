@@ -19,6 +19,7 @@ from .patterns import evening_checks, left_on_away
 from .world import MEANING, UNUSABLE, Event, World
 
 SLOT, HOUR = 300, 3600
+KIND_MARKS = ", ".join("?" * len(LEARN_KINDS))  # placeholders only
 GAP = 180  # a longer silence means we cannot say what happened in between
 RUNNING = ("heating", "cooling", "drying", "fan", "preheating", "defrosting")
 SETTINGS = ("action", "mode", "preset", "fan", "target", "low", "high")
@@ -408,11 +409,12 @@ class History:
         if cached is not None and cached[0] == (hour, str(zone)):
             return cached[1]
         since = self._clock() - (KEEP_DAYS + 2) * 86400
-        changes = [(r[0], r[1], r[2], r[3]) for r in self._db.execute(
-            "SELECT change.device, device.kind, change.at, change.state FROM change "
-            "JOIN device ON device.id = change.device WHERE device.house_id = ? "
-            "AND device.kind IN (?, ?, ?) AND change.at >= ? "
-            "ORDER BY change.device, change.at", (house_id, *LEARN_KINDS, since))]
+        query = ("SELECT change.device, device.kind, change.at, change.state FROM change "  # noqa: S608
+                 "JOIN device ON device.id = change.device WHERE device.house_id = ? "
+                 f"AND device.kind IN ({KIND_MARKS}) AND change.at >= ? "  # noqa: S608
+                 "ORDER BY change.device, change.at")
+        changes = [(r[0], r[1], r[2], r[3])
+                   for r in self._db.execute(query, (house_id, *LEARN_KINDS, since))]
         seen = [r[0] for r in self._db.execute(
             "SELECT slot FROM seen WHERE house_id = ? AND slot >= ?", (house_id, since))]
         why: dict = {}

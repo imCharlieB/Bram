@@ -65,7 +65,7 @@ You set when night starts and ends, separately from quiet hours. Night decides w
 
 Friday and Saturday nights can have their own hours. BRAM can [suggest better hours](watching.md#learning); nothing changes until you approve it.
 
-If you have a helper or sensor that is on while someone is asleep, such as an `input_boolean` you turn on at bedtime, choose it under **Configure > People and times > Also night while any of these is on**. It is night while any of them is on, even before your hours start, as well as during your hours. If one is unavailable, only the hours count. This also covers a person at night on a [camera](cameras.md).
+If you have a helper or sensor that is on while someone is asleep, such as an `input_boolean` you turn on at bedtime, choose it under **Configure > People and times > Also night while any of these is on**. Its on and off are also sent to the BRAM Server, so [Learning](#learning) counts each night from when you went to bed to when you got up. It is night while any of them is on, even before your hours start, as well as during your hours. If one is unavailable, only the hours count. This also covers a person at night on a [camera](cameras.md).
 
 ### What it does not do
 
@@ -476,7 +476,7 @@ Learning reads BRAM's history, the one record of what happened in your home. It 
 
 | Step | Detail |
 |---|---|
-| Reads | From history, each night from 6 PM to noon: the longest quiet stretch, 3 to 12 hours. Each day: how long doors stayed open. The last 60 days |
+| Reads | From history, each night from 6 PM to noon: when your bedtime helper turned on and off, if you chose one under **People and times**; otherwise the longest quiet stretch, 3 to 12 hours. Each day: how long doors stayed open. The last 60 days |
 | Skips | Nights the server was not recording for at least nine tenths of, and nights with no clear quiet stretch |
 | Leaves out | By itself: a sensor busy in 4 or more of the hours from midnight to 6 AM on most nights, such as a presence sensor that sees someone breathe in bed. Otherwise no night would ever be quiet |
 | Waits | 14 nights, or 14 days and 20 openings |

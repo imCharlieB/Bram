@@ -25,6 +25,7 @@ MEANING = {
               "paused": False, "standby": False},
     "satellite": {"listening": True, "processing": True, "responding": True, "idle": False},
     "lock": {"unlocked": True, "locked": False},
+    "asleep": {"on": True, "off": False},  # the owner's bedtime helper
     "valve": {"open": True, "opening": True, "closed": False, "closing": False},
 }
 

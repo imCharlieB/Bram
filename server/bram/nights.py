@@ -17,7 +17,7 @@ MIN_QUIET, MAX_QUIET = 180, 720
 KEEP_DAYS = 60
 BUSY_UNTIL, BUSY_HOURS = 6, 4  # busy in 4 of the hours from midnight to 6 AM
 MAX_OPENS = 200
-KINDS = ("motion", "opening", "lock")
+KINDS = ("motion", "opening", "lock", "asleep")
 KNOWN = ("yes", "no")
 
 
@@ -40,7 +40,7 @@ def restless(changes: Iterable[tuple[int, str, float, str]], zone: ZoneInfo) -> 
     for device, kind, at, state in changes:
         before, last[device] = last.get(device), state
         if before not in KNOWN or state not in KNOWN or before == state or (
-                kind == "motion" and state == "no"):
+                kind == "motion" and state == "no") or kind == "asleep":
             continue
         when = datetime.datetime.fromtimestamp(at, zone)
         if when.hour < BUSY_UNTIL:
@@ -66,7 +66,18 @@ def summarize(changes: Iterable[tuple[int, str, float, str]], seen: Iterable[int
     opens: dict[str, list[int]] = {}
     last: dict[int, str] = {}
     opened: dict[int, float] = {}
+    beds: list[tuple[float, float]] = []  # bedtime helper on, then off
+    bed_on: dict[int, float] = {}
     for device, kind, at, state in changes:
+        if kind == "asleep":
+            before, last[device] = last.get(device), state
+            if state == "yes" and before != "yes":
+                bed_on[device] = at
+            elif state == "no" and (began := bed_on.pop(device, None)) is not None:
+                beds.append((began, at))
+            elif state not in KNOWN:
+                bed_on.pop(device, None)  # unknown is never waking up (B2)
+            continue
         before, last[device] = last.get(device), state
         if before not in KNOWN or state not in KNOWN or before == state:
             if state not in KNOWN:
@@ -97,6 +108,13 @@ def summarize(changes: Iterable[tuple[int, str, float, str]], seen: Iterable[int
         watched = sum(1 for s in range(int(start // 300) * 300, int(end), 300) if s in slots)
         if watched < MIN_SEEN:
             unwatched += 1 if watched else 0
+            continue
+        # The owner's bedtime helper says it best: on at bedtime, off on waking.
+        slept = [(a, b) for a, b in beds if start <= a and b <= end
+                 and MIN_QUIET <= (b - a) / 60 <= MAX_QUIET]
+        if slept:
+            began, woke = min(a for a, _ in slept), max(b for _, b in slept)
+            nights[day.isoformat()] = [round((began - start) / 60), round((woke - start) / 60)]
             continue
         steps = [int((t - start) // (STEP * 60)) for t in active if start <= t < end]
         if gap := quiet_gap(steps):

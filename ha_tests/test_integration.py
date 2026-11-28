@@ -711,3 +711,13 @@ async def test_deleted_in_home_assistant_is_dropped(hass, server):
     assert entry.options["entities"] == []
     await hass.config_entries.async_unload(entry.entry_id)
     await until(lambda: not server[0][SOCKETS])
+
+
+async def test_the_bedtime_helper_goes_to_the_server_for_learning(hass):
+    hass.states.async_set("input_boolean.asleep", "on", {"friendly_name": "Asleep"})
+    feed = Feed(hass, MockConfigEntry(domain="bram", options={
+        "entities": [], "asleep": ["input_boolean.asleep"]}))
+    (state,) = feed._snapshot([*feed.entities, *feed._asleep])["states"]
+    assert state == {"entity_id": "input_boolean.asleep", "kind": "asleep", "state": "on",
+                     "name": "Asleep", "detail": {}}
+    assert feed.entities == []  # still not shared as a device

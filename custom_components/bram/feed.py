@@ -110,6 +110,9 @@ class Feed:
         self._hass = hass
         self._entry = entry
         self._entities: list[str] = shared(hass, entry.options)
+        # The bedtime helper chosen under People and times: its on and off, for Learning.
+        self._asleep: list[str] = [e for e in entry.options.get("asleep", [])
+                                   if e not in self._entities]
         self._kinds: dict[str, str] = {}
         self._rooms: dict[str, str] = entry.options.get(CONF_ROOMS, {})
         self._listeners: list[Callable[[], None]] = []
@@ -406,6 +409,11 @@ class Feed:
             if kind and not (kind == "other" and entity_id in self._kinds):
                 self._kinds[entity_id] = kind
         # A missing entity is reported as unavailable, never left out (B2).
+        if entity_id in self._asleep:
+            return {"entity_id": entity_id, "kind": "asleep",
+                    "state": state.state[:60] if state is not None else "unavailable",
+                    "name": entity_name(self._hass, state) if state is not None else "",
+                    "detail": {}}
         return {"entity_id": entity_id, "kind": self._kinds.get(entity_id, "unsupported"),
                 "state": say(state) if state is not None else "unavailable",
                 "name": entity_name(self._hass, state) if state is not None else "",
@@ -452,7 +460,8 @@ class Feed:
                 overflow.set()  # reconnect with a fresh snapshot rather than lose a change
 
         # Nothing can change between these two lines: neither one awaits.
-        unsubscribe = async_track_state_change_event(self._hass, self._entities, changed)
+        unsubscribe = async_track_state_change_event(
+            self._hass, [*self._entities, *self._asleep], changed)
         # A person's room changes without the person changing.
         rooms: dict[str, list[str]] = {}
         for person in (e for e in self._entities if e.startswith("person.")):
@@ -471,7 +480,7 @@ class Feed:
             for part in siblings(self._hass, owner):
                 rooms.setdefault(part, []).append(owner)
         stop_rooms = async_track_state_change_event(self._hass, list(rooms), moved)
-        snapshot = self._snapshot(self._entities)
+        snapshot = self._snapshot([*self._entities, *self._asleep])
         self._queue = queue
 
         async def send() -> None:
