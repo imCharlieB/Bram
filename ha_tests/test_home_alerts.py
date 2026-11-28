@@ -72,6 +72,7 @@ def action(call):
 
 @pytest.mark.rule("C1")
 @pytest.mark.rule("C2")
+@pytest.mark.rule("G3")
 async def test_leak_is_sent_at_once_without_the_server(env):
     await env.start()
     env.feed.connected = False

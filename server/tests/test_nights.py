@@ -132,3 +132,26 @@ async def test_habits_go_to_home_assistant_once_and_only_when_it_understands():
     await tell_habits(app, "h1")
     await tell_habits(app, "h1")
     assert ws.sent == [{"type": "suggest", "key": "rules:k", "why": "You hid it 3 times."}]
+
+
+def test_a_sensor_busy_all_night_is_left_out_by_itself():
+    """A presence sensor that sees someone breathe in bed must not hide every quiet night."""
+    changes, nights = [], 4
+    for n in range(nights):
+        base = NIGHT + n * 86400
+        changes += [(1, "motion", base, "no"), (1, "motion", base + 5 * 60, "yes"),
+                    (1, "motion", base + 345 * 60, "no"), (1, "motion", base + 346 * 60, "yes"),
+                    (1, "motion", base + 780 * 60, "no"), (1, "motion", base + 781 * 60, "yes")]
+        for m in range(0, 18 * 60, 20):  # the bedroom presence sensor, all night long
+            changes += [(2, "motion", base + m * 60, "yes"),
+                        (2, "motion", base + m * 60 + 60, "no")]
+    changes.sort(key=lambda c: (c[0], c[2]))
+    seen = range(int(NIGHT), int(NIGHT + nights * 86400), 300)
+    why = {}
+    found = summarize(changes, seen, UTC, NOW + (nights - 1) * 86400, why)
+    assert len(found["nights"]) == nights and why["ignored"] == [2] and why["no_quiet"] == 0
+    # With only the busy sensor, nights are not quiet, and the page can say so.
+    why = {}
+    found = summarize([c for c in changes if c[0] == 2] + [(3, "motion", NIGHT, "no")],
+                      seen, UTC, NOW, why)
+    assert why["ignored"] == [2]

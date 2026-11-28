@@ -630,6 +630,7 @@ class ConfigPage:
             "nights": max((len(history.learning(h, zone)["nights"]) for h, _ in houses),
                           default=0) if history else 0,
             "history": history is not None,
+            "nights_why": history.learning_why(houses[0][0], zone) if history and houses else {},
             "series": history.series(houses[0][0]) if history and houses else [],
             "climate": history.climate_days(houses[0][0], 1, zone) if history and houses else [],
             # each thermostat against the room's own sensor, for "I noticed"
@@ -695,6 +696,7 @@ class ConfigPage:
                   "prints": self.findings.prints(house) if self.findings is not None else [],
                   "nights": len(self.history.learning(house, zone)["nights"])
                   if self.history.on else 0,
+                  "why": self.history.learning_why(house, zone) if self.history.on else {},
                   "suggestion": self._suggestion(house)}
                  for house, name in self._pairing.houses()]
         return _json({**self.history.summary(), "homes": homes})

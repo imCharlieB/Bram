@@ -1523,9 +1523,19 @@ const FOCUS = {
   },
   Learning: () => {
     const nights = world.brain?.nights || 0;
-    return [`${nights} of 14 nights learned. After 14, BRAM suggests your night hours from when the house really goes quiet. See Learning in Home Assistant.`, []];
+    return [`${nights} of 14 nights learned. After 14, BRAM suggests your night hours from when the house really goes quiet. See Learning in Home Assistant.${nightsWhy(world.brain?.nights_why)}`, []];
   },
 };
+
+// Why nights did not count, in plain words.
+function nightsWhy(why) {
+  if (!why) return "";
+  const parts = [];
+  if (why.no_quiet) parts.push(`${why.no_quiet} night${why.no_quiet === 1 ? " was" : "s were"} never quiet for 3 hours`);
+  if (why.unwatched) parts.push(`${why.unwatched} night${why.unwatched === 1 ? " was" : "s were"} not fully recorded, such as while the server or Home Assistant was restarting`);
+  const ignored = (why.ignored || []).length ? ` Left out, because ${why.ignored.length === 1 ? "it is" : "they are"} busy all night, such as presence sensors: ${why.ignored.join(", ")}.` : "";
+  return (parts.length ? ` Not counted: ${parts.join("; ")}.` : "") + ignored;
+}
 
 function showFocus() {
   if (!focused) return;
@@ -1649,8 +1659,9 @@ async function loadHistory() {
     pair.area, `${pair.climate}: ${pair.climate_avg}${pair.unit}`, `${pair.sensor}: ${pair.sensor_avg}${pair.unit}`,
     `${pair.apart > 0 ? "+" : ""}${pair.apart}${pair.unit}`, `${pair.most}${pair.unit}`])));
   const nights = Math.max(0, ...data.homes.map((home) => home.nights)), waiting = data.homes.map((home) => home.suggestion).filter(Boolean);
-  $("learning-card").hidden = !nights && !waiting.length;
-  $("learning-state").textContent = waiting.length ? `Waiting for you: ${waiting.join(" ")}` : nights >= 14 ? `${nights} nights noted. Nothing worth changing yet.` : `${nights} of 14 nights noted before the first suggestion.`;
+  const why = data.homes[0]?.why;
+  $("learning-card").hidden = !nights && !waiting.length && !why?.no_quiet && !why?.unwatched;
+  $("learning-state").textContent = waiting.length ? `Waiting for you: ${waiting.join(" ")}` : nights >= 14 ? `${nights} nights noted. Nothing worth changing yet.` : `${nights} of 14 nights noted before the first suggestion.${nightsWhy(why)}`;
   const prints = data.homes.flatMap((home) => home.prints);
   $("prints-card").hidden = !prints.length;
   $("history-prints").replaceChildren(...prints.map((print) => cells([new Date(print.end * 1000).toLocaleString(), print.printer, print.file || "unknown",

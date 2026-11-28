@@ -87,6 +87,7 @@ class History:
         self._ids: dict[tuple[str, str, str], tuple[int, tuple]] = {}
         self._slots: dict[tuple[int, int], list[float]] = {}
         self._learning: dict[str, tuple[tuple[int, str], dict]] = {}
+        self._why: dict[str, dict] = {}
         self._checks: dict[str, tuple] = {}
         self._last: dict[int, str] = {}
         self._rolled = 0
@@ -414,9 +415,19 @@ class History:
             "ORDER BY change.device, change.at", (house_id, *LEARN_KINDS, since))]
         seen = [r[0] for r in self._db.execute(
             "SELECT slot FROM seen WHERE house_id = ? AND slot >= ?", (house_id, since))]
-        found = summarize(changes, seen, zone, self._clock())
+        why: dict = {}
+        found = summarize(changes, seen, zone, self._clock(), why)
+        names = dict(self._db.execute("SELECT id, name FROM device WHERE house_id = ?",
+                                      (house_id,)).fetchall())
+        why["ignored"] = [names.get(d) or "a sensor" for d in why["ignored"]]
+        self._why[house_id] = why
         self._learning[house_id] = ((hour, str(zone)), found)
         return found
+
+    def learning_why(self, house_id: str, zone: ZoneInfo) -> dict:
+        """Why nights did not count: not watched, no quiet stretch, and sensors left out."""
+        self.learning(house_id, zone)
+        return self._why.get(house_id, {"unwatched": 0, "no_quiet": 0, "ignored": []})
 
     def checks(self, house_id: str, zone: ZoneInfo) -> list[dict]:
         """Doors, windows, and locks often still open late, for suggested checks. Hourly."""

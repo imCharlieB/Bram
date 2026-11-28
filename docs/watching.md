@@ -478,6 +478,7 @@ Learning reads BRAM's history, the one record of what happened in your home. It 
 |---|---|
 | Reads | From history, each night from 6 PM to noon: the longest quiet stretch, 3 to 12 hours. Each day: how long doors stayed open. The last 60 days |
 | Skips | Nights the server was not recording for at least nine tenths of, and nights with no clear quiet stretch |
+| Leaves out | By itself: a sensor busy in 4 or more of the hours from midnight to 6 AM on most nights, such as a presence sensor that sees someone breathe in bed. Otherwise no night would ever be quiet |
 | Waits | 14 nights, or 14 days and 20 openings |
 | Suggests | Only a change of 30 minutes or more, or 10 minutes for left open, at most once every 30 days |
 
@@ -505,7 +506,7 @@ The same review page also asks about fewer messages, when you keep hiding someth
 
 ### On BRAM's page
 
-**History > Learning**, and **Learned** on Home, show how many nights history has and any suggestion waiting. Approving stays in Home Assistant, because a suggestion changes when lock and door alerts apply, and those settings never depend on the server.
+**History > Learning**, and **Learning** on Home, show how many nights history has and any suggestion waiting. If nights are not counting, they say why: nights never quiet for 3 hours, nights not fully recorded, and the sensors left out for being busy all night. Approving stays in Home Assistant, because a suggestion changes when lock and door alerts apply, and those settings never depend on the server.
 
 If the server is down, your alerts and night hours keep working in Home Assistant. Those nights are not recorded, so a suggestion comes a little later.
 

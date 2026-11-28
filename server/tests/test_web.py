@@ -2,6 +2,7 @@ import asyncio
 import base64
 import json
 import re
+from pathlib import Path
 
 import aiohttp
 import pytest
@@ -548,6 +549,7 @@ async def test_sample_uses_only_the_invented_fact(page, monkeypatch):
     "http://8.8.8.8:11434", "http://[2606:4700::1]:11434", "http://169.254.169.254",
     "http://0.0.0.0:1", "http://[::ffff:8.8.8.8]:1", "ftp://127.0.0.1", "file:///etc/passwd",
     "http://user:pw@127.0.0.1", "http://127.0.0.1/path", "http://127.0.0.1:99999", "", "junk"])
+@pytest.mark.rule("G2")
 async def test_only_local_addresses(url):
     with pytest.raises(ModelError):
         await check_local(url)
@@ -690,3 +692,10 @@ async def test_memory_page(page):
     view = await (await page.post("memory-on", {"on": False, "forget": True,
                                                 "confirm": PASSWORD})).json()
     assert view["on"] is False and view["items"] == []
+
+
+@pytest.mark.rule("G2")
+def test_setup_warns_that_ollama_has_no_login():
+    page = (Path(__file__).resolve().parents[1] / "bram/static/index.html").read_text(
+        encoding="utf-8")
+    assert "Ollama has no login" in page and "Never forward Ollama's port" in page

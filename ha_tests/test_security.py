@@ -53,6 +53,7 @@ async def test_findings(hass):
     assert result["findings"][0]["level"] == "high"
 
 
+@pytest.mark.rule("B4")
 async def test_a_check_that_breaks_is_listed_as_not_run(hass):
     with patch.object(hass.auth, "async_get_users", side_effect=RuntimeError):
         assert "Accounts and tokens" in (await check(hass))["not_checked"]

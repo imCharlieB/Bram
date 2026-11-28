@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.59.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Learning counts nights again in homes with presence sensors: a sensor busy through most nights, such as one that sees someone breathe in bed, is now left out by BRAM itself, instead of keeping every night from being quiet.
+- When nights are not counting, History > Learning and Learning on Home say why: never quiet for 3 hours, not fully recorded, and which sensors were left out.
+- Settings > Model warns that Ollama has no login, and never to forward its port.
+- 14 more hard rules have tests proving them: 30 of 54. The rest are for features not built yet.
+
 ## 0.58.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
