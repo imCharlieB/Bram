@@ -734,20 +734,39 @@ async def test_the_bedtime_helper_goes_to_the_server_for_learning(hass):
 
 async def test_a_whole_device_brings_every_reading(hass, server):
     entry = await start(hass, server)
+    hass.states.async_set(LOCK, "locked")
+    await choose(hass, entry, [LOCK])  # picked alone, and kept
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={("test", "box")}, name="Washer")
     for name, category in (("status", None), ("visits", None), ("wifi", EntityCategory.DIAGNOSTIC),
                            ("auto_clean", EntityCategory.CONFIG)):
         add_entity(hass, f"sensor.box_{name}", device=device, entity_category=category)
-    await options(hass, entry, "see", {"devices": [device.id]})
-    assert entry.options["entities"] == ["sensor.box_status", "sensor.box_visits"]
-    assert entry.options["devices"] == [device.id]
+    add_entity(hass, "button.box_clean", device=device)  # BRAM cannot use a button
+    add_entity(hass, "device_tracker.box", device=device)  # nor where it is
+
+    async def pick(devices, keep=None):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        flow = await go(hass, flow["flow_id"], "add_devices")
+        flow = await hass.config_entries.options.async_configure(
+            flow["flow_id"], {"devices": devices})
+        if flow["type"] is FlowResultType.FORM:  # the readings, all checked
+            listed = {str(k): k.default() for k in flow["data_schema"].schema}
+            flow = await hass.config_entries.options.async_configure(
+                flow["flow_id"], {"readings": listed["readings"] if keep is None else keep})
+        assert flow["type"] is FlowResultType.CREATE_ENTRY
+        await reconnected(hass, entry)
+
+    await pick([device.id])
+    assert entry.options["entities"] == [LOCK, "sensor.box_status", "sensor.box_visits"]
+    await pick([device.id], keep=["sensor.box_status"])  # one unchecked
+    assert entry.options["entities"] == [LOCK, "sensor.box_status"]
+    assert entry.options["left_out"] == ["sensor.box_visits"]
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     flow = await go(hass, flow["flow_id"], "see")
     shown = {str(k): k.description["suggested_value"] for k in flow["data_schema"].schema}
-    assert shown["devices"] == [device.id] and shown["other"] == []  # not listed twice
+    assert shown["other"] == [] and shown["doors"] == [LOCK]  # the device's are not listed
     hass.config_entries.options.async_abort(flow["flow_id"])
-    await options(hass, entry, "see", {})  # the device taken away takes its readings
-    assert entry.options["entities"] == [] and entry.options["devices"] == []
+    await pick([])  # the device taken away takes its readings, not what was picked alone
+    assert entry.options["entities"] == [LOCK] and entry.options["devices"] == []
     await hass.config_entries.async_unload(entry.entry_id)
     await until(lambda: not server[0][SOCKETS])

@@ -120,10 +120,9 @@
         }
       },
       "see": {
-        "title": "Choose one by one",
+        "title": "Single sensors",
         "description": "Only what you choose here is shared with BRAM. It cannot control any of it.",
         "data": {
-          "devices": "Whole devices",
           "people": "People",
           "doors": "Locks and doors",
           "safety": "Safety sensors",
@@ -136,9 +135,7 @@
           "appliances": "Water heaters, valves, and appliances",
           "other": "Anything else"
         },
-        "data_description": {
-          "devices": "Every reading of a device at once, such as a washer or a weather station. Settings and diagnostic readings are left out. If the device gets new readings later, open this page and Submit again."
-        }
+        "data_description": {}
       },
       "rooms": {
         "title": "People's rooms",
@@ -279,17 +276,19 @@
         "description": "Only what you share is seen by BRAM, and it cannot control any of it.",
         "menu_options": {
           "suggest": "Suggestions",
+          "add_devices": "Add devices",
           "quick": "Add by type and room",
-          "see": "Choose one by one",
+          "see": "Single sensors",
           "rooms": "People's rooms",
           "init": "Back"
         },
         "menu_option_descriptions": {
           "suggest": "The important things BRAM cannot see yet, such as locks, doors, and safety sensors.",
           "quick": "Find everything of a type, such as lights or motion, in the rooms you pick.",
-          "see": "Everything BRAM can see, by group. Add or remove one at a time.",
+          "see": "Add or remove one sensor at a time, by type.",
           "rooms": "Only if a person shows the wrong room. BRAM normally finds this itself.",
-          "init": "To BRAM's main settings."
+          "init": "To BRAM's main settings.",
+          "add_devices": "Pick devices; BRAM keeps the readings it understands, and you can uncheck any."
         }
       },
       "watching": {
@@ -395,6 +394,23 @@
           "doors": "For a person at a door that is open or unlocked.",
           "zones": "Frigate's zones for this camera, such as porch or driveway. Empty: the whole picture counts. With zones, a person or car outside them is left out.",
           "rules": "Leave all chosen to use every message you turned on."
+        }
+      },
+      "add_devices": {
+        "title": "Add devices",
+        "description": "Pick the devices BRAM should see, such as a washer, a lock, or a weather station. Next, you can uncheck any reading you do not want. BRAM cannot control any of it.",
+        "data": {
+          "devices": "Devices"
+        },
+        "data_description": {
+          "devices": "BRAM keeps the readings it understands. Settings, diagnostics, buttons, and where a device is are left out. Remove a device to stop sharing all of it."
+        }
+      },
+      "readings": {
+        "title": "Readings to share",
+        "description": "Everything checked is shared with BRAM. Uncheck what you do not want. If a device gets new readings later, open Add devices and Submit again.",
+        "data": {
+          "readings": "Readings"
         }
       }
     }

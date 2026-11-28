@@ -20,7 +20,8 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Tell me about 3D printers, if any are found | On, if you submit it. Each printer still starts off |
 | What BRAM can see > Suggestions | What it would add, and what to leave out | |
 | What BRAM can see > Add by type and room | Look for: types; only in these areas | People, locks and doors, safety, motion; everywhere |
-| What BRAM can see > Choose one by one | Whole devices; people, locks and doors, safety sensors, motion and presence, lights, switches and fans, media players and speakers, voice assistants, thermostats, temperature, humidity, and weather, water heaters, valves, and appliances, anything else | None |
+| What BRAM can see > Add devices | Devices, then the readings to share | None; every reading checked |
+| What BRAM can see > Single sensors | People, locks and doors, safety sensors, motion and presence, lights, switches and fans, media players and speakers, voice assistants, thermostats, temperature, humidity, and weather, water heaters, valves, and appliances, anything else | None |
 | What BRAM can see > People's rooms | Override the sensor BRAM found | Usually not needed |
 | People and times: Who is told | Phones that get everything | None |
 | | Phones that get safety alerts only | None |
@@ -153,7 +154,7 @@ Any local Ollama chat model can be tried. Bigger models usually follow instructi
 | Page | Has |
 |---|---|
 | Quick setup | Your phone and the main switches, on one page. Start here |
-| What BRAM can see | **Suggestions**, **Add by type and room**, **Choose one by one**, **People's rooms**, and **Back** |
+| What BRAM can see | **Suggestions**, **Add devices**, **Add by type and room**, **Single sensors**, **People's rooms**, and **Back** |
 | People and times | Phones, the Telegram and ntfy fallback for safety alerts, night hours and your bedtime helper, quiet hours, and the daily summary |
 | What BRAM watches | **Home Assistant and security** ([problems](watching.md#problems-with-home-assistant) and the [security check](watching.md#security-check)), **Locks, doors, and windows** ([rules](watching.md#how-bram-watches-your-home)), **Temperature and humidity**, **3D printers** ([printers](watching.md#3d-printers)), and **Back** |
 | Privacy | What the BRAM Server may read: history, problems, and the security check |
@@ -224,7 +225,7 @@ BRAM uses Home Assistant's names everywhere: messages, the daily summary, BRAM's
 
 ### Devices > Suggestions
 
-**Configure > What BRAM can see > Suggestions** lists what matters most and BRAM cannot see yet: people, locks and doors, safety sensors, and a motion sensor for each area without one. Put anything you do not want under **Leave these out**, and **Submit**. Nothing is shared until you do. These come from simple rules, not a model. They leave out what is not part of the house: anything on a device that also reports its location, such as a car's doors and trunk; Frigate's own sensors, because BRAM reads cameras from Frigate directly; a door sensor's tilt or vibration; and accounts with nothing tracking them, such as a wall tablet's. You can still pick any of these under **Choose one by one**. **Add by type and room** follows the same rules.
+**Configure > What BRAM can see > Suggestions** lists what matters most and BRAM cannot see yet: people, locks and doors, safety sensors, and a motion sensor for each area without one. Put anything you do not want under **Leave these out**, and **Submit**. Nothing is shared until you do. These come from simple rules, not a model. They leave out what is not part of the house: anything on a device that also reports its location, such as a car's doors and trunk; Frigate's own sensors, because BRAM reads cameras from Frigate directly; a door sensor's tilt or vibration; and accounts with nothing tracking them, such as a wall tablet's. You can still pick any of these under **Add devices** or **Single sensors**. **Add by type and room** follows the same rules.
 
 ### Devices > Add by type and room
 
@@ -236,13 +237,19 @@ BRAM uses Home Assistant's names everywhere: messages, the daily summary, BRAM's
 
 It adds to what you already chose. It skips hidden devices, settings and health readings, and extra zones of the same presence sensor. Devices you add to Home Assistant later are not shared until you add them here.
 
-### Choose one by one
+### Add devices
 
-**Configure > What BRAM can see > Choose one by one** lists every choice by type. Remove one there to stop sharing it; its line disappears from BRAM's device page.
+**Configure > What BRAM can see > Add devices** is the easiest way to share. Pick devices, such as a washer, a lock, or a weather station, and **Submit**. The next page lists every reading BRAM understands from them, all checked: uncheck any you do not want, and **Submit**.
 
-At the top, **Whole devices** shares every reading of a device at once, such as a washer or a weather station, instead of picking each one. Settings and diagnostic readings are left out. Remove the device to stop sharing all of them. If the device gets new readings later, open the page and **Submit** again.
+- Left out by itself: settings, diagnostic readings, buttons, and where a device is.
+- Remove a device to stop sharing everything it brought. Sensors you added one by one stay.
+- If a device gets new readings later, open **Add devices** and **Submit** again.
 
-The **Devices** menu ends with **Back**, which returns to BRAM's main settings.
+### Single sensors
+
+**Configure > What BRAM can see > Single sensors** lists every sensor you share, by type, apart from what came with a device. Add or remove one at a time; a removed one disappears from BRAM's device page.
+
+The **What BRAM can see** menu ends with **Back**, which returns to BRAM's main settings.
 
 ### What BRAM understands
 

@@ -12,11 +12,23 @@ from .const import CONF_ENTITIES
 
 
 def of_devices(hass: HomeAssistant, devices: list[str]) -> list[str]:
-    """Every reading of the chosen devices, less settings, diagnostics, and what is off."""
+    """The readings of the chosen devices that BRAM understands: not settings, diagnostics,
+    buttons, or where the device is, and nothing turned off in Home Assistant."""
+    from .feed import kind_of  # here, so this module stays light
+
     registry = er.async_get(hass)
-    return sorted(e.entity_id for d in devices for e in er.async_entries_for_device(registry, d)
-                  if e.disabled_by is None and e.entity_category not in (
-                      EntityCategory.CONFIG, EntityCategory.DIAGNOSTIC))
+    found = []
+    for device in devices:
+        for e in er.async_entries_for_device(registry, device):
+            if e.disabled_by is not None or e.entity_category in (
+                    EntityCategory.CONFIG, EntityCategory.DIAGNOSTIC):
+                continue
+            state = hass.states.get(e.entity_id)
+            device_class = (state.attributes.get("device_class") if state else None) or (
+                e.device_class or e.original_device_class)
+            if kind_of(e.entity_id, device_class) is not None:
+                found.append(e.entity_id)
+    return sorted(found)
 
 
 def disabled(hass: HomeAssistant, options: Mapping[str, Any]) -> list[str]:

@@ -97,8 +97,43 @@ class BramOptionsFlow(OptionsFlowWithReload):
 
     async def async_step_devices(self, user_input: dict[str, Any] | None = None,
                                  ) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="devices",
-                                    menu_options=["suggest", "quick", "see", "rooms", "init"])
+        return self.async_show_menu(step_id="devices", menu_options=[
+            "suggest", "add_devices", "quick", "see", "rooms", "init"])
+
+    _devices: list[str] = []
+
+    async def async_step_add_devices(self, user_input: dict[str, Any] | None = None,
+                                     ) -> ConfigFlowResult:
+        """Devices first: BRAM keeps the readings it understands, and the owner may leave
+        any of them out on the next page."""
+        options = dict(self.config_entry.options)
+        if user_input is not None:
+            self._devices = user_input.get("devices", [])
+            return await self.async_step_readings()
+        return self.async_show_form(step_id="add_devices", data_schema=vol.Schema({
+            vol.Optional("devices", description={"suggested_value": options.get(
+                "devices", [])}): selector.DeviceSelector(
+                    selector.DeviceSelectorConfig(multiple=True))}))
+
+    async def async_step_readings(self, user_input: dict[str, Any] | None = None,
+                                  ) -> ConfigFlowResult:
+        options = dict(self.config_entry.options)
+        before = set(of_devices(self.hass, options.get("devices", [])))
+        readings = of_devices(self.hass, self._devices)
+        if user_input is not None or not readings:
+            kept = set(user_input.get("readings", []) if user_input else [])
+            left_out = sorted(set(readings) - kept)
+            # Picked one by one stays picked; what came with a device follows the device.
+            single = [e for e in options.get(CONF_ENTITIES, []) if e not in before]
+            chosen = single + [e for e in readings if e in kept and e not in single]
+            return self.async_create_entry(data={**options, CONF_ENTITIES: chosen,
+                                                 "devices": self._devices,
+                                                 "left_out": left_out})
+        was_out = set(options.get("left_out", []))
+        names = {e: name_of(self.hass, e) for e in readings}
+        return self.async_show_form(step_id="readings", data_schema=vol.Schema({
+            vol.Optional("readings", default=[e for e in readings if e not in was_out]):
+                cv.multi_select(names)}))
 
     async def async_step_watching(self, user_input: dict[str, Any] | None = None,
                                   ) -> ConfigFlowResult:
@@ -217,22 +252,18 @@ class BramOptionsFlow(OptionsFlowWithReload):
 
     async def async_step_see(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         options = dict(self.config_entry.options)
-        before = of_devices(self.hass, options.get("devices", []))
+        before = set(of_devices(self.hass, options.get("devices", [])))
+        from_devices = [e for e in options.get(CONF_ENTITIES, []) if e in before]
         if user_input is not None:
-            devices = user_input.get("devices", [])
-            whole = of_devices(self.hass, devices)
             chosen = [e for group in GROUPS for e in user_input.get(group, [])]
-            # A whole device brings every reading; one picked alone stays picked.
-            chosen += [e for e in whole if e not in chosen]
-            return self.async_create_entry(data={**options, CONF_ENTITIES: chosen,
-                                                 "devices": devices})
-        # What a whole device brought is shown under Whole devices, not again below.
+            # What came with a device stays, and is changed under Add devices.
+            chosen += [e for e in from_devices if e not in chosen]
+            return self.async_create_entry(data={**options, CONF_ENTITIES: chosen})
+        # What a device brought is under Add devices, not listed again here.
         chosen = [e for e in options.get(CONF_ENTITIES, []) if e not in before]
         kinds = {s.entity_id: picked_as(s.entity_id, kind_of(
             s.entity_id, s.attributes.get("device_class"))) for s in self.hass.states.async_all()}
-        fields = {vol.Optional("devices", description={
-            "suggested_value": options.get("devices", [])}): selector.DeviceSelector(
-                selector.DeviceSelectorConfig(multiple=True))}
+        fields = {}
         for group, wanted in GROUPS.items():
             # A chosen device that is missing right now must not be dropped by saving.
             mine = [e for e in chosen if self._kind(e, kinds) in wanted]

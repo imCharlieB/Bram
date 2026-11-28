@@ -113,7 +113,8 @@ async def test_detail_never_has_coordinates(hass):
         "latitude": 40.5, "longitude": -70.5, "entity_picture": "/api/image/serve/x/512x512"})
     found = detail(hass, hass.states.get("person.a"))
     assert "area" not in found and len(found["picture"]) == 16 and found["since"] > 0
-    assert "40.5" not in str(found) and "serve" not in str(found)
+    assert 40.5 not in found.values() and -70.5 not in found.values()
+    assert "serve" not in str(found) and not {"latitude", "longitude"} & found.keys()
     assert detail(hass, None) == {}
     hass.states.async_set("light.x", "unavailable", {"brightness": 9})
     assert "text" not in detail(hass, hass.states.get("light.x"))

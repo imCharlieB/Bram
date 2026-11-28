@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.66.0
+
+Update BRAM in HACS, then restart Home Assistant. The server needs no update.
+
+- **Add devices**, the new easiest way to share: pick devices, and BRAM keeps the readings it understands, then lists them all checked so you can uncheck any. Settings, diagnostics, buttons, and location are left out by themselves. **Choose one by one** is now **Single sensors**, for one sensor at a time.
+
 ## 0.65.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
