@@ -488,6 +488,9 @@ class BramOptionsFlow(OptionsFlowWithReload):
                         domain=["input_boolean", "binary_sensor", "switch"], multiple=True)),
             }), {"collapsed": False}),
             vol.Required("quiet"): section(vol.Schema({
-                **time(CONF_QUIET_FROM), **time(CONF_QUIET_TO), **time(CONF_DIGEST),
+                **time(CONF_QUIET_FROM), **time(CONF_QUIET_TO),
+                vol.Required("quiet_important", default=options.get(
+                    "quiet_important", False)): bool,
+                **time(CONF_DIGEST),
             }), {"collapsed": False}),
         }))

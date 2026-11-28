@@ -24,7 +24,7 @@ from .const import (
     CONF_QUIET_TO,
     DOMAIN,
 )
-from .home_alerts import within
+from .home_alerts import waits
 from .notifier import notify
 from .printers import Printer, find, read
 from .teller import EACH_TIME, UNTIL_FIXED, Teller
@@ -59,6 +59,7 @@ class PrinterWatch:
         # Only a printer the owner switched on is watched or shown.
         self._chosen: list[str] = entry.options.get(CONF_PRINTERS_CHOSEN, [])
         self._quiet = (entry.options.get(CONF_QUIET_FROM), entry.options.get(CONF_QUIET_TO))
+        self._important = entry.options.get("quiet_important", False)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.printers")
         self._jobs: dict[str, dict[str, Any]] = {}
         self._muted: list[str] = []
@@ -223,11 +224,14 @@ class PrinterWatch:
         self._waiting.append({"key": key, "text": text, "tries": 0})
 
     async def _tell(self, now: float) -> None:
-        if not self._phones or within(self._quiet, dt_util.now().time()):
+        if not self._phones or waits(self._quiet, "medium", self._important):
             return
         self._sent = [t for t in self._sent if now - t < DAY]
         waiting, self._waiting = self._waiting, []
         for item in waiting:
+            if waits(self._quiet, KINDS.get(item["key"].split(":")[0], "low"), self._important):
+                self._waiting.append(item)  # routine: after quiet hours
+                continue
             if len(self._sent) >= DAILY:
                 return
             actions = [{"action": MUTE + item["key"], "title": "Stop these"},

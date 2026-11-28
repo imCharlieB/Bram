@@ -29,6 +29,7 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Friday and Saturday night starts, ends | Empty: same as other nights |
 | | Also night while any of these is on: helpers or sensors that are on while someone is asleep | None |
 | Quiet hours and summary | Quiet from, quiet until | Off |
+| | Also tell me about important things during quiet hours | Off |
 | | Daily summary at | Off |
 | What BRAM watches > Home Assistant and security | Watch Home Assistant for problems | Off; on in Quick setup |
 | | Run the security check every hour | Off |

@@ -9,10 +9,9 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
-from homeassistant.util import dt as dt_util
 
 from .const import CONF_PHONES, CONF_QUIET_FROM, CONF_QUIET_TO, CONF_SECURITY_WATCH, DOMAIN
-from .home_alerts import within
+from .home_alerts import waits
 from .notifier import notify
 from .security import check
 
@@ -34,6 +33,7 @@ class SecurityWatch:
         self._on: bool = entry.options.get(CONF_SECURITY_WATCH, False)
         self._phones: list[str] = entry.options.get(CONF_PHONES, [])
         self._quiet = (entry.options.get(CONF_QUIET_FROM), entry.options.get(CONF_QUIET_TO))
+        self._important = entry.options.get("quiet_important", False)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.security")
         self._known: dict[str, list[str]] | None = None
         self._told: set[str] = set()
@@ -66,12 +66,13 @@ class SecurityWatch:
             f["key"] for f in new if f["level"] != "high" and not self._teller.allow(
                 f"security:{f['key']}", f["text"], finding=f"security:{f['key']}",
                 source="security", asks_again=True)}
+        # Quiet hours hold what is not urgent, or not important if the owner chose that.
+        if not first:
+            held |= {f["key"] for f in new if waits(self._quiet, f["level"], self._important)}
         new = [f for f in new if f["key"] not in held]
-        high = any(f["level"] == "high" for f in new)
         # What was there at the start is listed when asked, not announced.
         if new and not first:
-            if not self._phones or (
-                    not high and within(self._quiet, dt_util.now().time())):
+            if not self._phones:
                 return
             text = "\n".join(f["text"] for f in new[:6])
             if not await notify(self._hass, self._phones, "BRAM security check", text,

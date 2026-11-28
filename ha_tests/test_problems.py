@@ -206,7 +206,8 @@ class Watch:
         self.watch._finder = SimpleNamespace(find=self.find, not_run=[])
 
     async def find(self, night):
-        return [Problem(k, "low", f"{k} is wrong") for k in self.found]
+        return [Problem(k, "medium" if k.startswith("big") else "low", f"{k} is wrong")
+                for k in self.found]
 
     async def run(self, *found, minutes=10):
         self.found = found
@@ -270,6 +271,17 @@ async def test_stop_these_quiet_hours_and_daily_limit(hass, freezer, watch):
     quiet = Watch(hass, freezer, quiet_from="00:00:00", quiet_to="23:59:59")
     await quiet.run("a")
     assert quiet.texts() == []
+
+
+@pytest.mark.rule("E8")
+async def test_important_things_in_quiet_hours_only_when_chosen(hass, freezer):
+    hours = {"quiet_from": "00:00:00", "quiet_to": "23:59:59"}
+    held = Watch(hass, freezer, **hours)
+    await held.run("big", "small")
+    assert held.texts() == []
+    chosen = Watch(hass, freezer, quiet_important=True, **hours)
+    await chosen.run("big", "small")
+    assert chosen.texts() == ["big is wrong"]  # the routine one still waits
 
 
 async def test_a_check_that_did_not_run_fixes_nothing(watch):

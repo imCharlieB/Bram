@@ -255,7 +255,11 @@
             "data": {
               "quiet_from": "Quiet from",
               "quiet_to": "Quiet until",
+              "quiet_important": "Also tell me about important things during quiet hours",
               "digest": "Daily summary at (empty means none)"
+            },
+            "data_description": {
+              "quiet_important": "Off: only urgent things come during quiet hours. On: important ones too, such as an integration that failed, a full disk, a failed print, or someone failing to sign in. Routine ones always wait."
             }
           }
         }

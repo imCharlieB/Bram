@@ -96,9 +96,9 @@ The **What BRAM can see** and **What BRAM watches** menus each end with **Back**
 |---|---|
 | **Who is told** | Phones that get everything, phones that get safety alerts only, and **Also use Telegram and ntfy** if nobody answers a safety alert in 5 minutes |
 | **Night hours** | When night starts and ends, with separate Friday and Saturday hours if you want them. **Also night while any of these is on**: a helper you turn on at bedtime, such as `input_boolean.asleep`, makes it night while it is on, and [Learning](watching.md#learning) counts your nights from it |
-| **Quiet hours and summary** | Quiet from and until, and the daily summary time |
+| **Quiet hours and summary** | Quiet from and until; **Also tell me about important things during quiet hours**; and the daily summary time |
 
-Quiet hours hold routine messages. Safety alerts, and locks and doors at night or while everyone is away, are never held.
+Quiet hours hold routine messages. Safety alerts, and locks and doors at night or while everyone is away, are never held. Every finding has a level, shown under Findings: **Urgent**, **Important**, or **Routine**. With **Also tell me about important things during quiet hours** on, important ones also come during quiet hours, such as an integration that failed, a full disk, a failed print, or someone failing to sign in.
 
 Some messages have buttons. To see them, expand the message: drag it down on Android, or press and hold it on iPhone.
 

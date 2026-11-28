@@ -1690,6 +1690,8 @@ function explained(why) {
   return [box];
 }
 
+const LEVEL = { high: "Urgent. ", medium: "Important. ", low: "Routine. " };
+
 function findingRow(item) {
   const row = element("li", undefined, item.severity), head = element("div", undefined, "head"), side = element("span");
   const told = item.told ? `told ${ago(item.told)}` : "not told", over = item.closed && !item.is_open ? `, over ${ago(item.closed)}` : "";
@@ -1709,7 +1711,7 @@ function findingRow(item) {
   row.dataset.key = item.key || "";
   side.append(story, ...pressButtons(item, loadFindings), hide);
   head.append(element("b", item.text), side);
-  row.append(head, element("span", `${FROM[item.source] || item.source}${item.home ? ", " + item.home : ""}: ${item.times === 1 ? "once" : item.times + " times"}, first ${ago(item.first)}, last ${ago(item.last)}, ${told}${item.acked ? ", acknowledged" : ""}${item.stopped ? ", messages stopped" : ""}${over}`, "note"), list);
+  row.append(head, element("span", `${LEVEL[item.severity] || ""}${FROM[item.source] || item.source}${item.home ? ", " + item.home : ""}: ${item.times === 1 ? "once" : item.times + " times"}, first ${ago(item.first)}, last ${ago(item.last)}, ${told}${item.acked ? ", acknowledged" : ""}${item.stopped ? ", messages stopped" : ""}${over}`, "note"), list);
   return row;
 }
 

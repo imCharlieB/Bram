@@ -14,7 +14,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_PHONES, CONF_PROBLEM_WATCH, CONF_QUIET_FROM, CONF_QUIET_TO, DOMAIN
-from .home_alerts import GROUP_MAX, GROUP_MIN, within
+from .home_alerts import GROUP_MAX, GROUP_MIN, waits, within
 from .notifier import notify
 from .problems import Finder, Problem
 from .teller import Teller
@@ -42,6 +42,7 @@ class ProblemWatch:
         self._on: bool = entry.options.get(CONF_PROBLEM_WATCH, False)
         self._phones: list[str] = entry.options.get(CONF_PHONES, [])
         self._quiet = (entry.options.get(CONF_QUIET_FROM), entry.options.get(CONF_QUIET_TO))
+        self._important = entry.options.get("quiet_important", False)
         self._finder = Finder(hass, entry)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.problems")
         self._told: dict[str, list] = {}  # key: text, when told, when it went away or None
@@ -110,15 +111,17 @@ class ProblemWatch:
 
     async def _tell(self, now: float) -> None:
         self._sent = [t for t in self._sent if now - t < DAY]
-        if not self._phones or within(self._quiet, dt_util.now().time()):
+        if not self._phones or waits(self._quiet, "medium", self._important):
             return
+        quiet = within(self._quiet, dt_util.now().time())  # only important ones go now
         new = [p for p in self._open.values() if p.tell and p.key not in self._told
-               and p.key not in self._muted and self._teller.allow(
+               and p.key not in self._muted and not (quiet and p.level != "medium")
+               and self._teller.allow(
                    f"problem:{p.key}", p.text, finding=f"problems:{p.key}", source="problems",
                    asks_again=True)]
         new.sort(key=lambda p: p.level != "medium")
         # Fixed is told only for what was told, and only once it has stayed fixed a while.
-        fixed = [k for k, t in self._told.items()
+        fixed = [] if quiet else [k for k, t in self._told.items()
                  if t[2] is not None and len(t) == 3 and not k.startswith("stuck:")
                  and now - t[2] >= EVERY.total_seconds()]
         if len(new) > MANY:

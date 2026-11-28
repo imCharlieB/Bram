@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.64.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- **Also tell me about important things during quiet hours**, under **People and times**: off, only urgent things come in quiet hours; on, important ones too, such as a failed integration, a full disk, a failed print, or a failed sign-in. Routine ones always wait.
+- Findings show each one's level: Urgent, Important, or Routine.
+
 ## 0.63.0
 
 Update BRAM in HACS, then restart Home Assistant. The server needs no update.

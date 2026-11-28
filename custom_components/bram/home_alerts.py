@@ -53,6 +53,14 @@ def within(hours: tuple[str | None, str | None], now: datetime.time) -> bool:
     return start <= now < end if start < end else now >= start or now < end
 
 
+def waits(hours: tuple[str | None, str | None], level: str, important: bool) -> bool:
+    """Whether quiet hours hold a message of this level: high never waits, and medium does
+    not when the owner chose to hear about important things in quiet hours."""
+    if level == "high" or (important and level == "medium"):
+        return False
+    return within(hours, dt_util.now().time())
+
+
 class HomeAlerts:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, feed: Feed) -> None:
         self._hass, self._feed = hass, feed

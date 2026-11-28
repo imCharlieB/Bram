@@ -176,7 +176,7 @@ Read from the printer's own integration. One printer is one device with a sectio
 
 | Feature | Status |
 |---|---|
-| Severity for every finding; quiet hours by severity | ⬜ |
+| Severity for every finding; quiet hours by severity | ✅ 0.64, [People and times](guide.md#4-people-and-times) |
 | Exclude a device from one rule | 🟡 Stop these only |
 | From Home and Findings: **Less often** and **Stop these**, the same buttons the phone was given, checked by Home Assistant | ✅ 0.33.0 |
 | From Home: **Acknowledge** a safety alert, with the second factor (rule C4) | ⬜ |
