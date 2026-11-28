@@ -45,6 +45,7 @@ from .memory import Memory, words
 from .models.base import Image, Message, ModelError
 from .monitors import Monitors
 from .pairing import Pairing
+from .patterns import unusual_text
 from .personality import style
 from .settings import Settings
 from .world import READINGS, SAFETY, Answer, Event, World
@@ -567,6 +568,11 @@ class Chat:
                               f"{clean(p['printer'], 60)}: {clean(p['file'], 100)}, {p['result']}"
                               + (f", took {length(p['end'] - p['start'])}" if p["whole"] else "")
                               for p in self._findings.prints(house_id, 10)]
+        if self._past is not None and self._past.on:
+            for house_id, _ in self._pairing.houses():
+                if house in (None, house_id):
+                    lines += [f"Unusual now: {unusual_text(u)}"
+                              for u in self._past.unusual(house_id, self._zone())]
         if self._findings is not None:
             for row in self._findings.list("open", house_id=house, limit=15):
                 lines.append(f"Open finding ({row['severity']}), for "

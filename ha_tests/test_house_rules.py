@@ -357,3 +357,41 @@ async def test_everything_open_when_everyone_leaves_is_one_message(env):
     assert env.texts() == [
         "Everyone I track is away, and these are open or unlocked: My window and Mom's window."]
 
+
+
+@pytest.mark.rule("F4")
+async def test_unusual_hours_are_told_only_when_turned_on(env):
+    said = "Back door is open at 2 PM. In the last 27 days it was never open at this hour."
+    await env.start()
+    env.rules.unusual = {DOOR: said}
+    await env.set(DOOR, "on")
+    await env.wait(1)
+    assert env.texts() == []  # learned, so off until the owner turns it on
+    env.stop()
+    await env.start(unusual=True)
+    env.rules.unusual = {DOOR: said}
+    await env.wait(1)
+    assert env.texts() == [said]
+    await env.set(DOOR, "off")  # shut again: nothing more
+    env.rules.unusual = {}
+    await env.wait(1)
+    assert len(env.texts()) == 1
+
+
+async def test_leaving_out_one_reading_leaves_out_its_whole_device(hass, env):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry as Entry
+    owner = Entry(domain="test")
+    owner.add_to_hass(hass)
+    yard = dr.async_get(hass).async_get_or_create(config_entry_id=owner.entry_id,
+                                                  identifiers={("t", "yard")}, name="Yard")
+    for entity in (HEAT, HUMID):  # the outdoor sensor's temperature and its humidity
+        er.async_get(hass).async_get_or_create("sensor", "t", entity, device_id=yard.id,
+                                               suggested_object_id=entity.split(".")[1])
+    await more(env, too_hot=True, humid=True, comfort_skip=[HEAT])  # only the temperature picked
+    await temperature(env, "90")
+    hass.states.async_set(HUMID, "95", {"device_class": "humidity", "unit_of_measurement": "%"})
+    await env.wait(40)
+    assert env.calls == []
+    assert not [f for f in env.rules._facts() if f[1] in (HEAT, HUMID)]  # not watched at all

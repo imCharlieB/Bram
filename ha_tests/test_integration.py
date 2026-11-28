@@ -463,7 +463,7 @@ async def test_watch_page(hass, server):
     entry = await start(hass, server)
     watch = {"locks": {"night": True, "offline": False},
              "doors": {"left_open": True, "open_minutes": 15},
-             "away": {"away": False}}
+             "away": {"away": False}, "learned": {"unusual": False}}
     await options(hass, entry, "watch", watch)
     flat = {k: v for part in watch.values() for k, v in part.items()}
     assert flat.items() <= entry.options.items() and entry.options["entities"] == []

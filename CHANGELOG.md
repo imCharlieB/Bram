@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.72.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- **Unusual hours**: BRAM learns from 4 weeks of history when each door, window, garage door, and lock is usually open or unlocked. One open or unlocked for 10 minutes at an hour it never is shows on Home and in chat at once, and reaches your phone if you turn on **Open or unlocked at an hour it never is**, under **Locks, doors, and windows**.
+- Fixed: leaving out one reading of a sensor under **Temperature and humidity**, such as an outdoor temperature, now leaves out the device's other readings too, so its humidity no longer shows under Watching.
+
 ## 0.71.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

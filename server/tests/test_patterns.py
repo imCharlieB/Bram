@@ -53,3 +53,24 @@ def test_a_light_left_on_while_everyone_is_away():
     (found,) = left_on_away(changes, ZONE, NOW)
     assert found["entity_id"] == "light.kitchen" and found["hour"] == -1
     assert found["times"] == 14  # the porch light went off within ten minutes: not counted
+
+
+def test_open_at_an_hour_it_never_is_is_unusual():
+    from bram.patterns import unusual, unusual_text
+    changes = []
+    for back in range(1, 29):  # open every afternoon from 4 to 5, shut the rest of the day
+        changes += [("cover.garage", "Garage door", "opening", night(back, 16), "yes"),
+                    ("cover.garage", "Garage door", "opening", night(back, 17), "no")]
+    late = night(0, 2, 5)  # tonight, open at 2 AM
+    changes.append(("cover.garage", "Garage door", "opening", late, "yes"))
+    changes.sort(key=lambda c: (c[0], c[3]))
+    (found,) = unusual(changes, ZONE, late + 900)
+    assert found["entity_id"] == "cover.garage" and found["hour"] == 2 and found["days"] == 27
+    assert unusual_text(found) == ("Garage door is open at 2 AM. In the last 27 days it was "
+                                   "never open at this hour.")
+    assert unusual(changes, ZONE, late + 300) == []  # not yet ten minutes: maybe passing through
+    usual = [c for c in changes if c[3] != late]
+    usual.append(("cover.garage", "Garage door", "opening", night(0, 16, 10), "yes"))
+    usual.sort(key=lambda c: (c[0], c[3]))
+    assert unusual(usual, ZONE, night(0, 16, 30)) == []  # open when it usually is
+    assert unusual(changes[-5:], ZONE, late + 900) == []  # too little history to know

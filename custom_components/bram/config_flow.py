@@ -403,6 +403,8 @@ class BramOptionsFlow(OptionsFlowWithReload):
                 **switch("open_night"), **switch("open_climate")}), {"collapsed": False}),
             vol.Required("away"): section(vol.Schema({
                 **switch("away"), **switch("motion_away")}), {"collapsed": False}),
+            vol.Required("learned"): section(vol.Schema({
+                **switch("unusual")}), {"collapsed": False}),
         }))
 
     async def async_step_comfort(self, user_input: dict[str, Any] | None = None,

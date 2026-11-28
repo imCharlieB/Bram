@@ -35,6 +35,7 @@ from .models.cloud import PROVIDERS
 from .models.cloud import provider as cloud_provider
 from .monitors import Monitors
 from .pairing import CODE_LIFETIME, Pairing
+from .patterns import unusual_text
 from .personality import CUSTOM_LIMIT, MODES, messages
 from .router import Router, RouterError
 from .settings import Settings, login_matches, owner_name
@@ -633,6 +634,8 @@ class ConfigPage:
                           default=0) if history else 0,
             "history": history is not None,
             "nights_why": history.learning_why(houses[0][0], zone) if history and houses else {},
+            "unusual": [unusual_text(i) for h, _ in houses for i in history.unusual(h, zone)]
+            if history else [],
             "series": history.series(houses[0][0]) if history and houses else [],
             "climate": history.climate_days(houses[0][0], 1, zone) if history and houses else [],
             # each thermostat against the room's own sensor, for "I noticed"

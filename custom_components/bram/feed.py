@@ -361,6 +361,17 @@ class Feed:
                         self.camera_history[n].insert(0, e)
                 self._notify()
                 return
+        if (isinstance(data, dict) and data.keys() == {"type", "items"}
+                and data["type"] == "unusual" and self.rules is not None
+                and isinstance(data["items"], list) and len(data["items"]) <= 10):
+            # Words for a message, about devices the owner shared: data, never orders.
+            found = {i["entity_id"]: i["text"][:300] for i in data["items"]
+                     if isinstance(i, dict) and i.keys() == {"entity_id", "text"}
+                     and isinstance(i["entity_id"], str) and isinstance(i["text"], str)
+                     and i["entity_id"] in self._entities}
+            if len(found) == len(data["items"]):
+                self.rules.unusual = found
+                return
         if (isinstance(data, dict) and data.keys() == {"type", "names"}
                 and data["type"] == "camera_judged" and self.camera_watch is not None):
             found = cameras.names(data["names"])

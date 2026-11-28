@@ -266,7 +266,8 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Feature | Status |
 |---|---|
 | Suggested hours, with approval and undo | ✅ |
-| Usual values by hour and weekday, and what departs from them | ⬜ |
+| Open or unlocked at an hour it never is, from 4 weeks of history | ✅ 0.72, [Unusual hours](watching.md#unusual-hours) |
+| Usual values by hour and weekday for readings, such as temperature or power, and what departs from them | ⬜ |
 | Thermostat against room sensor over time: drift, a room that lags, and which one to trust | ⬜ |
 | Climate trends: run time against outside temperature and setting, a system working harder than it used to, what each setting costs in run time, suggested settings | ⬜ |
 | Usual arrivals, lockup, and routines | ⬜ |

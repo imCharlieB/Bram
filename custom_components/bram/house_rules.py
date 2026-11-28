@@ -10,6 +10,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import Event, HomeAssistant, State, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -41,9 +42,9 @@ DAY = 86400
 MUTE = "BRAM_QUIET_"
 UNKNOWN = ("unavailable", "unknown", "")
 RULES = ("night", "away", "left_open", "offline", "open_night", "open_climate", "motion_away",
-         "too_hot", "too_cold", "freezing", "humid", "check", "left_on")
+         "too_hot", "too_cold", "freezing", "humid", "check", "left_on", "unusual")
 # These matter at night, so they do not wait for quiet hours to end.
-URGENT = ("night", "away", "open_night", "motion_away", "freezing", "check")
+URGENT = ("night", "away", "open_night", "motion_away", "freezing", "check", "unusual")
 CHECK_FOR = 45  # minutes after its hour that a nightly check still tells
 LEFT_ON_FOR = 600  # seconds on while everyone is away before it is told
 COMFORT_WAIT = 1800  # a room must stay too hot or too cold this long
@@ -67,6 +68,7 @@ TOGETHER = {
     "offline": "I can't see these. They are offline: {names}.",
     "motion_away": "Motion while everyone I track is away: {names}.",
     "left_on": "Everyone I track is away, and these are on: {names}.",
+    "unusual": "These are open or unlocked at an hour they never are: {names}.",
 }
 
 
@@ -100,9 +102,20 @@ class HouseRules:
         self._left_on: list[str] = list(options.get("away_on", []))
         if self._left_on:
             self._on.add("left_on")
+        # Open or unlocked at an hour it never is, as BRAM's history says (F4: on only if the
+        # owner turned it on). Filled in by the server; checked against live state here.
+        self.unusual: dict[str, str] = {}
         self._unit = hass.config.units.temperature_unit
         self._limits = limits(self._unit, dict(options))
+        # Left out of temperature and humidity: the whole device, such as an outdoor sensor,
+        # not only the reading picked, so its humidity is not watched when its temperature is not.
         self._skip: set[str] = set(options.get("comfort_skip", []))
+        registry = er.async_get(hass)
+        for entity_id in list(self._skip):
+            found = registry.async_get(entity_id)
+            if found is not None and found.device_id:
+                self._skip |= {e.entity_id for e in er.async_entries_for_device(
+                    registry, found.device_id)}
         self._moved: set[str] = set()
         self._entities: list[str] = shared(hass, options)
         self._phones: list[str] = options.get(CONF_PHONES, [])
@@ -245,6 +258,12 @@ class HouseRules:
                 at = datetime.time(hour).strftime("%I %p").lstrip("0")
                 yield "check", entity_id, 0, (f"{self._name(entity_id)} is still {said}. "
                                               f"Your nightly check at {at}.")
+        if "unusual" in self._on:
+            for entity_id, text in self.unusual.items():
+                state = self._hass.states.get(entity_id)
+                if (entity_id in self._entities and state is not None
+                        and state.state in ("on", "open", "unlocked")):
+                    yield "unusual", entity_id, 0, text
         if away:
             for entity_id in self._left_on:
                 state = self._hass.states.get(entity_id)
@@ -403,7 +422,8 @@ class HouseRules:
                  "motion_away": "moved while everyone is away", "too_hot": "too hot",
                  "too_cold": "too cold", "freezing": "near freezing", "humid": "humid",
                  "check": "still open at its nightly check",
-                 "left_on": "on while everyone is away"}
+                 "left_on": "on while everyone is away",
+                 "unusual": "open at an hour it never is"}
         for key, (rule, wait, _text) in facts.items():
             if key in self._muted:
                 continue

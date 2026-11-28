@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from .nights import KEEP_DAYS, summarize
 from .nights import KINDS as LEARN_KINDS
 from .patterns import DAYS as CHECK_DAYS
-from .patterns import evening_checks, left_on_away
+from .patterns import evening_checks, left_on_away, unusual
 from .world import MEANING, UNUSABLE, Event, World
 
 SLOT, HOUR = 300, 3600
@@ -89,6 +89,7 @@ class History:
         self._slots: dict[tuple[int, int], list[float]] = {}
         self._learning: dict[str, tuple[tuple[int, str], dict]] = {}
         self._why: dict[str, dict] = {}
+        self._unusual: dict[str, tuple[tuple[int, str], list[dict]]] = {}
         self._checks: dict[str, tuple] = {}
         self._last: dict[int, str] = {}
         self._rolled = 0
@@ -430,6 +431,22 @@ class History:
         """Why nights did not count: not watched, no quiet stretch, and sensors left out."""
         self.learning(house_id, zone)
         return self._why.get(house_id, {"unwatched": 0, "no_quiet": 0, "ignored": []})
+
+    def unusual(self, house_id: str, zone: ZoneInfo) -> list[dict]:
+        """What is open or unlocked now at an hour it never is. Worked out every five minutes."""
+        slot = int(self._clock() // SLOT)
+        cached = self._unusual.get(house_id)
+        if cached is not None and cached[0] == (slot, str(zone)):
+            return cached[1]
+        since = self._clock() - 30 * 86400
+        changes = [(r[0], r[1], r[2], r[3], r[4]) for r in self._db.execute(
+            "SELECT device.entity_id, device.name, device.kind, change.at, change.state "
+            "FROM change JOIN device ON device.id = change.device WHERE device.house_id = ? "
+            "AND device.kind IN ('opening', 'lock') AND change.at >= ? "
+            "ORDER BY change.device, change.at", (house_id, since))]
+        found = unusual(changes, zone, self._clock())
+        self._unusual[house_id] = ((slot, str(zone)), found)
+        return found
 
     def checks(self, house_id: str, zone: ZoneInfo) -> list[dict]:
         """Doors, windows, and locks often still open late, for suggested checks. Hourly."""

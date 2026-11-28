@@ -223,6 +223,15 @@
               "away": "Every door and window counts here, whatever you chose above.",
               "motion_away": "Told once per sensor until someone is home again. Pets can set this off."
             }
+          },
+          "learned": {
+            "name": "Learned from your home",
+            "data": {
+              "unusual": "Open or unlocked at an hour it never is"
+            },
+            "data_description": {
+              "unusual": "Needs Keep history on BRAM's page and 2 weeks of it. When a door, window, garage door, or lock has been open or unlocked for 10 minutes at an hour it never was in the last 4 weeks, you are told, even in quiet hours."
+            }
           }
         }
       },

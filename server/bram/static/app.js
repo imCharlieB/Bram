@@ -1329,6 +1329,7 @@ function showNeeds(brain) {
 
 function showNoticed(brain) {
   const notes = [];
+  for (const text of brain.unusual || []) notes.push(["Unusual", text]);
   for (const c of brain.compare || []) {
     if (Math.abs(c.apart) < 1.5) continue;
     notes.push(["Climate", `In ${c.area}, ${c.sensor} reads ${Math.abs(c.apart)}${c.unit} ${c.apart > 0 ? "warmer" : "cooler"} than ${c.climate} on average this week.`]);

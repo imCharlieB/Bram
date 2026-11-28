@@ -46,10 +46,11 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Open while heating or cooling | Off |
 | While everyone is away | A lock unlocked, or a door or window open | Off |
 | | Motion | Off |
+| Learned from your home | Open or unlocked at an hour it never is | Off |
 | What BRAM watches > Temperature and humidity | Too hot, too cold, near freezing, humid | Off |
 | | Too hot above, too cold below, near freezing below | 85, 55, 38 °F (29, 13, 3 °C) |
 | | Humid above | 70% |
-| | Leave out these sensors | None |
+| | Leave out these sensors: each one's whole device | None |
 | What BRAM watches > 3D printers | Watch 3D printers | Off; on in Quick setup if any are found |
 | | One switch for each printer | Off: only printers you switch on are watched or shown |
 | Privacy | History of shared devices | Off; on in Quick setup |

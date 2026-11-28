@@ -91,3 +91,51 @@ def left_on_away(changes: Iterable[tuple[str, str, str, float, str]], zone: Zone
               "times": len(days[e]), "of": len(looked)}
              for e in things if len(days[e]) >= MIN_DAYS]
     return sorted(found, key=lambda f: -f["times"])[:10]
+
+
+# What is unusual right now: open or unlocked at an hour it never is.
+UNUSUAL_DAYS = 28
+MIN_KNOWN = 14  # days its state at that hour is known, before "never" means anything
+SETTLED = 600  # open this long, so passing through a door is not unusual
+LOOKS = (0, 1200, 2400)  # each hour is looked at three times
+
+
+def unusual(changes: Iterable[tuple[str, str, str, float, str]], zone: ZoneInfo,
+            now: float) -> list[dict]:
+    """Doors, windows, garage doors, and locks open or unlocked now, for at least ten minutes,
+    at an hour of the day when, in the last four weeks, they never were. Code only (B2: an
+    unknown state never counts as closed or locked, nor as open)."""
+    by_entity: dict[str, list[tuple[float, str]]] = {}
+    names: dict[str, tuple[str, str]] = {}
+    for entity_id, name, kind, at, state in changes:
+        if kind in KINDS:
+            by_entity.setdefault(entity_id, []).append((at, state))
+            names[entity_id] = (name, kind)
+    here = datetime.datetime.fromtimestamp(now, zone)
+    found = []
+    for entity_id, timeline in by_entity.items():
+        last_at, last = timeline[-1]
+        if last != OPEN or now - last_at < SETTLED:
+            continue
+        open_days = known = 0
+        for back in range(1, UNUSUAL_DAYS + 1):
+            day = (here - datetime.timedelta(days=back)).date()
+            start = datetime.datetime.combine(day, datetime.time(here.hour), zone).timestamp()
+            seen = [next((s for at, s in reversed(timeline) if at <= start + look), None)
+                    for look in LOOKS]
+            if any(s in ("yes", "no") for s in seen):
+                known += 1
+                open_days += any(s == OPEN for s in seen)
+        if known >= MIN_KNOWN and open_days == 0:
+            name, kind = names[entity_id]
+            found.append({"entity_id": entity_id, "name": name[:60], "kind": kind,
+                          "hour": here.hour, "days": known, "since": last_at})
+    return found[:10]
+
+
+def unusual_text(item: dict) -> str:
+    """Fixed words: what is open, and how BRAM knows it is unusual."""
+    what = "unlocked" if item["kind"] == "lock" else "open"
+    hour = datetime.time(item["hour"]).strftime("%I %p").lstrip("0")
+    return (f"{item['name']} is {what} at {hour}. In the last {item['days']} days it was never "
+            f"{what} at this hour.")
