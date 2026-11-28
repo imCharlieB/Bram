@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import io
 import json
 import logging
 import re
@@ -19,6 +20,8 @@ from typing import Any
 from urllib.parse import quote, urlsplit
 
 import aiohttp
+import av
+import numpy as np
 
 from .local_model import check_local
 from .models.base import ModelError
@@ -34,6 +37,11 @@ KEEP = 20  # events kept per camera
 MAX_PICTURE = 2 * 1024 * 1024
 LABELS = ("person", "car", "dog", "cat", "package", "bicycle", "motorcycle", "bird")
 NAME = 64
+# One summary per event: frames while it lasts, the unchanged ones dropped, then the model.
+MAX_FRAMES = 6
+SUMMARY_AFTER = 40  # seconds: summed up then, or when the event ends if sooner
+JPEG = bytes.fromhex("ffd8")  # how every JPEG starts
+CHANGED = 6.0  # mean difference, out of 255, for a frame to count as new
 
 
 class FrigateError(Exception):
@@ -287,6 +295,22 @@ async def _local(text: str) -> str:
         raise FrigateError(str(err).replace("HOST:11434", "HOST:5000")) from None
 
 
+def _small(jpeg: bytes) -> np.ndarray | None:
+    """A tiny grey copy of a picture, to tell whether anything changed."""
+    try:
+        with av.open(io.BytesIO(jpeg), format="mjpeg") as container:
+            frame = next(container.decode(video=0))
+            return frame.reformat(width=32, height=18, format="gray").to_ndarray().astype(
+                np.int16)
+    except (av.FFmpegError, StopIteration, ValueError):
+        return None
+
+
+def _changed(before: bytes, after: bytes) -> bool:
+    a, b = _small(before), _small(after)
+    return a is None or b is None or float(np.abs(a - b).mean()) >= CHANGED
+
+
 def for_home(event: dict[str, Any], description: str | None = None,
              not_news: bool | None = None) -> dict[str, Any]:
     """What Home Assistant is told about an event. Checked again there. The model's words
@@ -322,6 +346,8 @@ class Cameras:
         self.describer: Callable[[bytes, str], Any] | None = None
         self.descriptions: dict[str, str] = {}  # event id: the model's words
         self.not_news: set[str] = set()  # event ids the model matched to "doesn't matter"
+        self.frames: dict[str, list[bytes]] = {}  # event id: pictures while it lasted
+        self.summed: set[str] = set()  # event ids summed up from several pictures
         self.told: dict[str, None] = {}  # event ids Home Assistant told the owner about
         self.model_problem = ""
         self._describing: set[str] = set()
@@ -590,6 +616,7 @@ class Cameras:
                                     key=lambda e: e["start"]):
                     await self._seen(frigate, event)
             self._looked = now
+            await self._gather(frigate, now)
             self.reason, self._failures = "", 0
         except FrigateError as err:
             # A blip is not shown; three looks in a row, about 30 seconds, is.
@@ -615,11 +642,39 @@ class Cameras:
             found = await frigate.picture(event)
             if found:
                 self.pictures[camera] = (mark, found)
+                self.frames.setdefault(event["id"], [found])
                 self._describe_later(event, found)
         if self.on_event is not None:
             result = self.on_event(event, old is None)
             if asyncio.iscoroutine(result):
                 await result
+
+    async def _gather(self, frigate: Frigate, now: float) -> None:
+        """While an event lasts, its camera's picture every look, unless nothing changed. Once
+        it ends, or has lasted long enough, the model sums them up in one description."""
+        for camera in self.described():
+            kept = self.events.get(camera, [])
+            event = kept[0] if kept else None
+            frames = self.frames.get(event["id"]) if event else None
+            if event is None or frames is None or event["id"] in self.summed:
+                continue
+            if event["end"] is None and now - event["start"] < SUMMARY_AFTER:
+                if len(frames) < MAX_FRAMES:
+                    try:
+                        found = await frigate._get(f"/api/{quote(camera, safe='')}/latest.jpg"
+                                                   "?h=480", as_json=False, limit=MAX_PICTURE)
+                    except FrigateError:
+                        continue
+                    if (found and found[0][:2] == JPEG
+                            and _changed(frames[-1], found[0])):
+                        frames.append(found[0])
+                continue
+            self.summed.add(event["id"])
+            if len(frames) > 1:
+                self._describe_later(event, frames, again=True)
+        for old in [e for e in self.frames if e not in {
+                x["id"] for kept in self.events.values() for x in kept[:1]}]:
+            self.frames.pop(old, None)
 
     def _with_words(self, event: dict[str, Any] | None) -> dict[str, Any] | None:
         if event is None:
@@ -631,10 +686,13 @@ class Cameras:
                 "quiet": quiet["note"] or "not news" if quiet else
                 "not told: your model says it doesn't matter" if held else ""}
 
-    def _describe_later(self, event: dict[str, Any], picture: bytes) -> None:
-        """On the side: a slow model never holds anything back (C6). One at a time."""
+    def _describe_later(self, event: dict[str, Any], picture: bytes | list[bytes], *,
+                        again: bool = False) -> None:
+        """On the side: a slow model never holds anything back (C6). One at a time. again:
+        a summary of several pictures, which replaces the first quick words."""
         if (self.describer is None or event["camera"] not in self.described()
-                or event["id"] in self.descriptions or event["id"] in self._describing
+                or (event["id"] in self.descriptions and not again)
+                or event["id"] in self._describing
                 or self._clock() - event["start"] > RECENT or len(self._describing) >= 3):
             return
         self._describing.add(event["id"])
@@ -642,7 +700,7 @@ class Cameras:
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    async def _describe(self, event: dict[str, Any], picture: bytes) -> None:
+    async def _describe(self, event: dict[str, Any], picture: bytes | list[bytes]) -> None:
         try:
             async with self._model_lock, asyncio.timeout(90):
                 found = await self.describer(picture, place(event["camera"]),
@@ -659,6 +717,8 @@ class Cameras:
         if not words or event["camera"] not in self.described():
             return
         self.descriptions[event["id"]] = words
+        if isinstance(picture, list):
+            self.frames.pop(event["id"], None)
         if not_news and event["camera"] in self.judged():
             self.not_news.add(event["id"])
         while len(self.descriptions) > 200:

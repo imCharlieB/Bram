@@ -1256,7 +1256,7 @@ class ConfigPage:
         await self.tell_cameras()
         return _json(self.cameras.view())
 
-    async def _describe_picture(self, picture: bytes, camera: str,
+    async def _describe_picture(self, picture: bytes | list[bytes], camera: str,
                                 context: dict | None = None) -> str | tuple[str, bool] | None:
         """The owner's own model, on their network, puts one event's picture into words. When
         the owner said something on this camera doesn't matter, it also says whether this
@@ -1274,8 +1274,12 @@ class ConfigPage:
             reply = await model.chat([
                 Message("system", _taught(DESCRIBE_PICTURE + (JUDGE_PICTURE if judge else ""),
                                           context or {})),
-                Message("user", f"A picture from the {camera} camera.",
-                        images=(Image(picture),))],
+                Message("user", f"A picture from the {camera} camera." if isinstance(
+                    picture, bytes) else f"{len(picture)} pictures from the {camera} camera, "
+                    "in order, taken while one event lasted. Say in one or two sentences what "
+                    "happened from the first to the last, not each picture.",
+                        images=tuple(Image(p) for p in (
+                            [picture] if isinstance(picture, bytes) else picture)))],
                 schema=JUDGED if judge else None)
         finally:
             await model.close()

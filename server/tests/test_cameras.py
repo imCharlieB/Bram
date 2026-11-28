@@ -412,3 +412,36 @@ async def test_the_model_may_say_a_routine_event_does_not_matter(env):
     told = for_home(env.cameras.last("front_door"), "words", True)
     assert told["not_news"] is True and for_home(env.cameras.last("front_door"))  # older HA
     assert "not_news" not in for_home(env.cameras.last("front_door"), "words")
+
+
+async def test_one_summary_from_the_pictures_while_an_event_lasts(env, monkeypatch):
+    import asyncio
+
+    from bram import cameras as module
+    seen = []
+
+    async def describer(picture, camera, context):
+        seen.append(picture)
+        return "A person walks up." if isinstance(picture, bytes) else (
+            "A person walked to the door and left a box.")
+
+    changes = iter([True, False, True, True, True, True])  # the second frame is the same
+    monkeypatch.setattr(module, "_changed", lambda a, b: next(changes))
+    env.cameras.describer = describer
+    await env.cameras.connect(env.url)
+    env.cameras.choose("front_door", True)
+    env.cameras.set_describe("front_door", True)
+    env.now = 1005.0
+    for _ in range(4):  # the event is still going on
+        await env.cameras.tick()
+        await asyncio.sleep(0.02)
+        env.now += 10
+    assert seen == [seen[0]] and isinstance(seen[0], bytes)  # the quick words, from one
+    assert len(env.cameras.frames["1.1-a"]) == 4  # the snapshot, and three that changed
+    env.now = 1000.0 + module.SUMMARY_AFTER + 1
+    await env.cameras.tick()
+    await asyncio.sleep(0.05)
+    assert isinstance(seen[-1], list) and len(seen[-1]) == 4
+    assert env.cameras.description({"id": "1.1-a"}) == (
+        "A person walked to the door and left a box.")
+    assert "1.1-a" not in env.cameras.frames  # dropped once summed up

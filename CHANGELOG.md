@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.65.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- One summary per camera event: while an event goes on, BRAM takes the camera's picture every 10 seconds, drops the ones that barely changed, and when it ends your model says what happened from first to last. The first quick description still comes at once.
+
 ## 0.64.1
 
 Update BRAM in HACS, then restart Home Assistant. The server needs no update.

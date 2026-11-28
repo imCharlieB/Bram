@@ -246,7 +246,7 @@ Optional, for the installation and per person.
 | Picture in the message, from the Frigate integration; repeats on a camera and across cameras combined | ✅ 0.40 |
 | Camera stale, offline, or disabled | 🟡 offline in the security check; no picture in Frigate on BRAM's page |
 | Unknown person, through Frigate's face recognition | ⬜ |
-| One summary per event: frames while the event lasts, unchanged frames dropped, frames with a person always kept, then the vision model sums it up | ⬜ |
+| One summary per event: pictures while the event lasts, unchanged ones dropped, then the vision model sums it up | ✅ 0.65, [Cameras](cameras.md#descriptions-from-your-model) |
 | Tell only when unusual: the same scene (a parked car, an empty porch) is not told again, the same person not within 30 minutes; a cooldown per camera and across cameras | ⬜ |
 | A BRAM camera card for dashboards: Frigate's picture with BRAM's description. No camera entities of BRAM's own; the Frigate integration has those | ✅ 0.43 |
 | Scheduled camera checks, such as "any packages on the porch?" every hour, told only when the answer is yes | ⬜ |

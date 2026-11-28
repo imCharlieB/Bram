@@ -105,7 +105,9 @@ Your own model can describe each event in a sentence or two, such as "A delivery
 1. Choose a model that can read pictures under **Settings > Model** on BRAM's page. Many can; if yours cannot, the cameras page says so.
 2. Under **Settings > Cameras**, turn on **Describe** for each camera you want described, and enter your password. It is off for every camera until you do.
 
-Only the event's picture goes to the model, and only for those cameras. The model must be on your own network; no picture goes to a cloud model. One picture is described at a time, and only for events from the last 5 minutes.
+Only that event's pictures go to the model, and only for those cameras. Your own model is on your network; a cloud model gets camera pictures only if you turn on its own switch under **Settings > Model**. One event is described at a time, and only events from the last 5 minutes.
+
+**One summary per event.** The first picture is described at once, so a message is never held up. While the event goes on, BRAM also takes the camera's picture every 10 seconds, up to 6, and drops any that barely changed. When the event ends, or after 40 seconds, your model gets them all together and says what happened from the first to the last, such as "A person walked to the door, left a box, and walked back to the street." That summary then replaces the first words.
 
 The words appear in the event's window on Home and under **Settings > Cameras**. An urgent message goes out at once and includes them only if they are ready. A routine one waits for them only on a camera where you said something doesn't matter, as above. Turning **Watch** off for a camera also turns off **Describe** and drops its words.
 
