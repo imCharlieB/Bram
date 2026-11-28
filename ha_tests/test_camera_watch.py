@@ -231,3 +231,19 @@ async def test_a_slow_model_never_holds_a_routine_message_for_long(env):
     env.now += datetime.timedelta(seconds=50)
     await env.see("porch", event(1, "package"))  # no words came: told anyway
     assert env.texts() == ["A package at porch."]
+
+
+async def test_a_parked_car_seen_again_is_not_told_again(hass, env):
+    await env.start(camera_car=True, camera_repeat=1)
+    first = {**event(1, "car", zones=["driveway"]), "end": START.timestamp() + 60}
+    await env.see("roof", first)
+    assert len(env.texts()) == 1
+    env.now += datetime.timedelta(hours=2)  # the camera moved and came back: a new event
+    again = {**event(2, "car", zones=["driveway"], at=env.now),
+             "end": env.now.timestamp() + 60}
+    await env.see("roof", again)
+    assert len(env.texts()) == 1 and "same car" in env.notes[-1][2]
+    env.now += datetime.timedelta(hours=5)
+    later = {**event(3, "car", zones=["driveway"], at=env.now), "end": env.now.timestamp() + 60}
+    await env.see("roof", later)
+    assert len(env.texts()) == 2

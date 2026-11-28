@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.64.1
+
+Update BRAM in HACS, then restart Home Assistant. The server needs no update.
+
+- A parked car is not told again: after a car is told on a camera, another car there within 6 hours is taken as the same one, such as after a moving camera turns back, and is listed instead of sent.
+
 ## 0.64.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

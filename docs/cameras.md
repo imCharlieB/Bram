@@ -53,6 +53,10 @@ A camera you have not set up sends every message you turned on, for its whole pi
 
 ## Fewer messages
 
+### A parked car seen again
+
+A camera that moves, or Frigate losing sight of a parked car for a moment, makes the same car a new event. After BRAM tells you about a car on a camera, another car there within 6 hours is taken as the same one still parked: it is listed in the camera's story under Findings, not sent. Your own cars are better taught: answer **Doesn't matter** once, as in [Teach BRAM a camera](#teach-bram-a-camera).
+
 ### Your own driveway, not the neighbors'
 
 Frigate sees everything in the picture, so a person in the neighbors' driveway is still "a person". Two ways to fix that, best first:

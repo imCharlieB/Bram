@@ -32,6 +32,9 @@ DEFAULT_REPEAT = 30  # minutes before the same thing on the same camera is news 
 ACROSS = 120  # seconds: one person walking past several cameras is one message
 TOO_OLD = 600  # an event this old when BRAM first hears of it is not news
 STAY = 30  # seconds a car must stay: one driving past is gone sooner
+# A camera that moves, or Frigate losing a parked car, makes the same car a new event. After
+# one is told, another car on that camera within this long is most likely the same one.
+CAR_AGAIN = 6 * 3600
 JUDGE_WAIT = 45  # seconds a routine message waits for the model's words, at most
 DAILY = 30
 DAY = 86400
@@ -198,6 +201,10 @@ class CameraWatch:
             return
         # The same thing on the same camera, or the same moment on several cameras, once.
         if now - self._last.get(key, 0) < self._repeat or now - self._last.get(across, 0) < ACROSS:
+            return
+        if rule == "camera_car" and now - self._last.get(key, 0) < CAR_AGAIN:
+            self._note(f"cameras:{key}", "held", f"Likely the same car, still there: one was "
+                       f"told at {camera} in the last 6 hours", "cameras", "low")
             return
         if within(self._quiet, dt_util.now().time()) and rule not in URGENT:
             self._note(f"cameras:{key}", "held", f"Quiet hours: {text}", "cameras", "low")
