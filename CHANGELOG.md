@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.70.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- A second look for BRAM's brain on Home: **Particles**, a turning brain of particles with sparks running between them, under **Settings > Personality > Brain on Home**. **Threads of light** stays the default; the choice is kept on each device.
+
 ## 0.69.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

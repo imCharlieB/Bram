@@ -19,6 +19,67 @@ const deck = (() => {
   const name = { born: 0, last: -1e9 };
   let readings = [], shown = { i: -1, born: 0, side: 1 };
 
+  // A brain of particles: two hemispheres with a gap between, folds on the surface, the
+  // cerebellum at the back, and the stem. Made once; each frame only turns and lights it.
+  const BRAIN = (() => {
+    let seed = 7;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(TAU * rand());
+    const points = [];
+    const shell = (count, cx, cy, cz, rx, ry, rz, fold, inside) => {
+      for (let i = 0; i < count; i += 1) {
+        let x = gauss(), y = gauss(), z = gauss();
+        const l = Math.hypot(x, y, z) || 1;
+        x /= l; y /= l; z /= l;
+        const theta = Math.atan2(z, x), phi = Math.acos(y);
+        // folds: ridges and grooves over the surface, as on a real brain
+        const wrinkle = 1 + fold * (Math.sin(theta * 9 + phi * 4) * .6 + Math.sin(phi * 13 - theta * 5) * .4);
+        const depth = rand() < inside ? .35 + rand() * .55 : .92 + rand() * .08;
+        let px = cx + x * rx * wrinkle * depth, py = cy + y * ry * wrinkle * depth, pz = cz + z * rz * wrinkle * depth;
+        if (py > .28) py = .28 + (py - .28) * .4;  // a flatter underside
+        points.push({ x: px, y: py, z: pz, nx: x, ny: y, nz: z, ph: rand() * TAU, big: rand() < .08 });
+      }
+    };
+    for (const side of [-1, 1]) {
+      const before = points.length;
+      shell(900, side * .27, -.12, .02, .4, .56, 1, .05, .04);  // cerebrum, long front to back
+      shell(260, side * .34, .2, .12, .3, .26, .55, .06, .04);  // temporal lobe, low on each side
+      for (let i = before; i < points.length; i += 1) {
+        const q = points[i];
+        if (q.x * side < .07) q.x = side * (.07 + Math.random() * .015);  // the gap between halves
+      }
+    }
+    shell(300, 0, .42, -.68, .38, .18, .26, .1, .04);  // cerebellum, low at the back
+    for (let i = 0; i < 40; i += 1) {  // the stem
+      const k = rand();
+      points.push({ x: (rand() - .5) * .1, y: .4 + k * .45, z: -.32 - k * .12 + (rand() - .5) * .08, nx: 0, ny: 0, nz: 0, ph: rand() * TAU, big: false });
+    }
+    // Each particle linked to its two nearest neighbors, for the threads and the sparks.
+    const links = [];
+    // Links among a share of them only, so it stays light to draw.
+    const linked = Math.min(points.length, 1200), step = points.length / linked;
+    for (let n = 0; n < linked; n += 1) {
+      const i = Math.floor(n * step), a = points[i], near = [];
+      for (let m = 0; m < linked; m += 1) {
+        const j = Math.floor(m * step);
+        if (i === j) continue;
+        const b = points[j], d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
+        if (d < .05) near.push([d, j]);
+      }
+      near.sort((m, n) => m[0] - n[0]);
+      for (const [, j] of near.slice(0, 2)) if (i < j) links.push([i, j]);
+    }
+    return { points, links };
+  })();
+  let sparks = [];
+  let look = "threads";
+  try { look = localStorage.getItem("bram-brain") === "particles" ? "particles" : "threads"; } catch { /* private window */ }
+  function setLook(which) {
+    look = which === "particles" ? "particles" : "threads";
+    try { localStorage.setItem("bram-brain", look); } catch { /* kept for this visit */ }
+    wake();
+  }
+
   // A geodesic sphere: an icosahedron with each face split in four, on the unit sphere.
   const GEO = (() => {
     const p = (1 + Math.sqrt(5)) / 2;
@@ -240,6 +301,129 @@ const deck = (() => {
     return { x: o.x + Math.cos(a) * rx, y: o.y + Math.sin(a) * o.r * 1.5, depth: (Math.sin(a) + 1) / 2 };
   }
 
+  // The first look: threads of light from a glowing core.
+  function threadBrain(g, o, r, t, now, lit, hush, base) {
+    g.globalCompositeOperation = "lighter";
+    const energy = .45 + talking * .55;
+    for (const th of threads) {
+      const sway = Math.sin(t * th.sp + th.ph) * .35, a = th.a + sway * .25;
+      const L = r * 1.6 * th.len * (1 + talking * .15 * Math.sin(t * 8 + th.ph));
+      const ex = o.x + Math.cos(a) * L, ey = o.y + Math.sin(a) * L * .9;
+      const cx = o.x + Math.cos(a + th.bend + sway) * L * .55, cy = o.y + Math.sin(a + th.bend + sway) * L * .5;
+      // A share of the threads take the color of what just happened, more at first.
+      const tinted = lit > 0 && (th.ph % 1) < lit * .85;
+      g.globalAlpha = (.22 * energy + .1 + (tinted ? lit * .35 : 0)) * (1 - .75 * hush);
+      g.strokeStyle = tinted ? tint.color : mood === "ok" ? th.color : base; g.lineWidth = th.width + (tinted ? lit : 0);
+      g.beginPath(); g.moveTo(o.x, o.y); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+      g.globalAlpha = .7 * energy * (1 - .75 * hush); g.fillStyle = g.strokeStyle;
+      g.beginPath(); g.arc(ex, ey, th.width + .6, 0, TAU); g.fill();
+    }
+    const core = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, r * 1.1);
+    core.addColorStop(0, "rgba(255,255,255,.95)"); core.addColorStop(.25, "rgba(150,240,255,.6)"); core.addColorStop(.6, "rgba(90,110,255,.18)"); core.addColorStop(1, "rgba(47,230,255,0)");
+    g.globalAlpha = (.7 + .2 * Math.sin(t * 2) + talking * .2) * (1 - .85 * hush); g.fillStyle = core;
+    g.beginPath(); g.arc(o.x, o.y, r * 1.1, 0, TAU); g.fill();
+    if (lit > 0) {  // the core blooms in that color, then fades back
+      const bloom = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, r * (1.3 + (1 - lit) * .8));
+      bloom.addColorStop(0, tint.color); bloom.addColorStop(.55, tint.color + "55"); bloom.addColorStop(1, tint.color + "00");
+      g.globalAlpha = .75 * lit; g.fillStyle = bloom;
+      g.beginPath(); g.arc(o.x, o.y, r * 2.2, 0, TAU); g.fill();
+    }
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+
+  }
+
+  // The second look: a brain made of particles, with sparks running between them.
+  function particleBrain(g, o, r, t, now, lit, hush, base) {
+    const energy = .85 + talking * .4 + level * .5, dim = 1 - .7 * hush;
+    // a three-quarter side view that sways, so it reads as a brain rather than a ball
+    const turn = -.75 + Math.sin(t * .12) * .45, tilt = .55 + Math.sin(t * .09) * .08, size = r * 1.9;
+    const ct = Math.cos(turn), st = Math.sin(turn), cl = Math.cos(tilt), sl = Math.sin(tilt);
+    const seen = BRAIN.points.map((q) => {
+      const x1 = q.x * ct + q.z * st, z1 = -q.x * st + q.z * ct;
+      const y1 = q.y * cl - z1 * sl, z2 = q.y * sl + z1 * cl;
+      const near = 1 / (1.6 - z2 * .35);  // a little perspective
+      // how much the surface faces sideways to us: the outline glows, so the shape reads
+      const nx1 = q.nx * ct + q.nz * st, nz1 = -q.nx * st + q.nz * ct, nz2 = q.ny * sl + nz1 * cl;
+      return [o.x + x1 * size * near * 1.6, o.y + (y1 + .05) * size * near * 1.6, (z2 + 1) / 2,
+              q.nx || q.ny || q.nz ? 1 - Math.abs(nz2) : .5, nx1];
+    });
+    const main = mood === "ok" ? color.main : base;
+    g.globalCompositeOperation = "lighter";
+    // a soft glow inside, brighter while it speaks
+    const inner = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, size * 1.05);
+    inner.addColorStop(0, lit > 0 ? tint.color + "55" : "rgba(120,200,255,.28)");
+    inner.addColorStop(.6, "rgba(70,100,255,.08)"); inner.addColorStop(1, "rgba(47,230,255,0)");
+    g.globalAlpha = (.55 + .25 * Math.sin(t * 1.6) + level * .4) * dim; g.fillStyle = inner;
+    g.beginPath(); g.arc(o.x, o.y, size * 1.05, 0, TAU); g.fill();
+    // the threads between neighbors, the far ones fainter
+    g.lineWidth = .7;
+    for (const [band, from, to] of [[.1, 0, .45], [.2, .45, .7], [.34, .7, 1.01]]) {
+      g.globalAlpha = band * energy * dim; g.strokeStyle = main;
+      g.beginPath();
+      for (const [i, j] of BRAIN.links) {
+        const depth = (seen[i][2] + seen[j][2]) / 2;
+        if (depth < from || depth >= to) continue;
+        g.moveTo(seen[i][0], seen[i][1]); g.lineTo(seen[j][0], seen[j][1]);
+      }
+      g.stroke();
+    }
+    // the particles: nearer ones bigger and brighter; some take the color of what happened
+    for (let i = 0; i < seen.length; i += 1) {
+      const [x, y, depth, rim] = seen[i], q = BRAIN.points[i];
+      const twinkle = .6 + .4 * Math.sin(now / 420 + q.ph * 3);
+      const tinted = lit > 0 && (q.ph / TAU) < lit * .8;
+      g.fillStyle = tinted ? tint.color : q.big ? "#e8fdff" : main;
+      const edge = rim ** 4;
+      g.globalAlpha = Math.min(1, (.06 + depth * .22 + edge * .8) * twinkle * energy * dim + (tinted ? lit * .3 : 0));
+      const dot = (q.big ? 2.2 : 1) + depth * .9 + edge * 1.3 + level * .8;
+      g.fillRect(x - dot / 2, y - dot / 2, dot, dot);
+    }
+    // sparks: signals running along the threads, more while it thinks or speaks or something happens
+    if (!still.matches) {
+      const want = 6 + (speed > 1 ? 14 : 0) + talking * 10 + lit * 18;
+      while (sparks.length < want) {
+        const link = BRAIN.links[Math.floor(Math.random() * BRAIN.links.length)];
+        sparks.push({ link, born: now, life: 500 + Math.random() * 700, color: lit > 0 && Math.random() < lit ? tint.color : "#ffffff" });
+      }
+    }
+    sparks = sparks.filter((s) => now - s.born < s.life);
+    for (const s of sparks) {
+      const k = (now - s.born) / s.life, [i, j] = s.link;
+      const x = seen[i][0] + (seen[j][0] - seen[i][0]) * k, y = seen[i][1] + (seen[j][1] - seen[i][1]) * k;
+      g.globalAlpha = Math.sin(k * Math.PI) * .9 * dim; g.fillStyle = s.color;
+      g.shadowColor = s.color; g.shadowBlur = 8;
+      g.beginPath(); g.arc(x, y, 1.8, 0, TAU); g.fill();
+    }
+    g.shadowBlur = 0;
+    if (lit > 0) {  // the whole brain blooms in that color, then fades back
+      const bloom = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, size * (1.2 + (1 - lit) * .8));
+      bloom.addColorStop(0, tint.color + "66"); bloom.addColorStop(.6, tint.color + "22"); bloom.addColorStop(1, tint.color + "00");
+      g.globalAlpha = .7 * lit; g.fillStyle = bloom;
+      g.beginPath(); g.arc(o.x, o.y, size * 2, 0, TAU); g.fill();
+    }
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+
+  }
+
+  // With the threads, a turning geodesic sphere at the core, brighter while BRAM speaks.
+  function geodesic(g, o, r, t) {
+    const spinY = t * .35, tiltX = .45 + Math.sin(t * .2) * .15;
+    const cy = Math.cos(spinY), sy = Math.sin(spinY), cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+    const flat = GEO.points.map(([x, y, z]) => {
+      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+      const y1 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+      return [o.x + x1 * r * .62, o.y + y1 * r * .62, z2];
+    });
+    g.lineWidth = .8; g.strokeStyle = talking || ear ? color.main : "#7ad7ff";
+    for (const [i, j] of GEO.edges) {
+      const depth = (flat[i][2] + flat[j][2] + 2) / 4;
+      g.globalAlpha = (.08 + depth * .22) * (1 + level * 1.6);
+      g.beginPath(); g.moveTo(flat[i][0], flat[i][1]); g.lineTo(flat[j][0], flat[j][1]); g.stroke();
+    }
+    g.globalAlpha = 1;
+
+  }
+
   function draw(time = 0) {
     if (!size()) return;
     const g = canvas().getContext("2d");
@@ -291,38 +475,14 @@ const deck = (() => {
     placed = nodes.map((n) => ({ name: n.s.name, x: n.x, y: n.y }));
     nodes.filter((n) => n.depth < .5).forEach(node);
 
-    // the brain of light
+    // the brain: threads of light, or particles, as the owner chose (on this device)
     const lit = tint ? Math.max(0, 1 - (now - tint.born) / tint.hold) : 0;
-    // While BRAM's name forms, the threads and core dim so the name can be read.
+    // While BRAM's name forms, the brain dims so the name can be read.
     const nameAge = name.born ? (now - name.born) / 1000 : 99;
     const hush = Math.max(name.born ? Math.min(1, nameAge / .8) : 0, Math.min(.7, level * .9));
+    if (look === "particles") particleBrain(g, o, r, t, now, lit, hush, base);
+    else threadBrain(g, o, r, t, now, lit, hush, base);
     if (tint && !lit) tint = null;
-    g.globalCompositeOperation = "lighter";
-    const energy = .45 + talking * .55;
-    for (const th of threads) {
-      const sway = Math.sin(t * th.sp + th.ph) * .35, a = th.a + sway * .25;
-      const L = r * 1.6 * th.len * (1 + talking * .15 * Math.sin(t * 8 + th.ph));
-      const ex = o.x + Math.cos(a) * L, ey = o.y + Math.sin(a) * L * .9;
-      const cx = o.x + Math.cos(a + th.bend + sway) * L * .55, cy = o.y + Math.sin(a + th.bend + sway) * L * .5;
-      // A share of the threads take the color of what just happened, more at first.
-      const tinted = lit > 0 && (th.ph % 1) < lit * .85;
-      g.globalAlpha = (.22 * energy + .1 + (tinted ? lit * .35 : 0)) * (1 - .75 * hush);
-      g.strokeStyle = tinted ? tint.color : mood === "ok" ? th.color : base; g.lineWidth = th.width + (tinted ? lit : 0);
-      g.beginPath(); g.moveTo(o.x, o.y); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
-      g.globalAlpha = .7 * energy * (1 - .75 * hush); g.fillStyle = g.strokeStyle;
-      g.beginPath(); g.arc(ex, ey, th.width + .6, 0, TAU); g.fill();
-    }
-    const core = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, r * 1.1);
-    core.addColorStop(0, "rgba(255,255,255,.95)"); core.addColorStop(.25, "rgba(150,240,255,.6)"); core.addColorStop(.6, "rgba(90,110,255,.18)"); core.addColorStop(1, "rgba(47,230,255,0)");
-    g.globalAlpha = (.7 + .2 * Math.sin(t * 2) + talking * .2) * (1 - .85 * hush); g.fillStyle = core;
-    g.beginPath(); g.arc(o.x, o.y, r * 1.1, 0, TAU); g.fill();
-    if (lit > 0) {  // the core blooms in that color, then fades back
-      const bloom = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, r * (1.3 + (1 - lit) * .8));
-      bloom.addColorStop(0, tint.color); bloom.addColorStop(.55, tint.color + "55"); bloom.addColorStop(1, tint.color + "00");
-      g.globalAlpha = .75 * lit; g.fillStyle = bloom;
-      g.beginPath(); g.arc(o.x, o.y, r * 2.2, 0, TAU); g.fill();
-    }
-    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
 
     // the voice: rings of glowing dots that wave with it, drifting apart and back together
     let heardNow = 0;
@@ -350,7 +510,7 @@ const deck = (() => {
     const drift = fast * .7 % TAU;
     for (let layer = 0; layer < 7; layer += 1) {
       const dots = 340, wave = r * (.05 + speak * .55) * (1 - layer * .07);
-      const spread = r * (1.3 + layer * (.035 + speak * .1)) * breath + open * (1 - layer * .1);
+      const spread = r * ((look === "particles" ? 1.8 : 1.3) + layer * (.035 + speak * .1)) * breath + open * (1 - layer * .1);
       g.fillStyle = ringColor;
       for (let i = 0; i < dots; i += 1) {
         const a = i / dots * TAU;
@@ -368,21 +528,7 @@ const deck = (() => {
     g.globalCompositeOperation = "source-over";
     g.globalAlpha = 1;
 
-    // the core: a turning geodesic sphere, brighter while BRAM speaks
-    const spinY = t * .35, tiltX = .45 + Math.sin(t * .2) * .15;
-    const cy = Math.cos(spinY), sy = Math.sin(spinY), cx = Math.cos(tiltX), sx = Math.sin(tiltX);
-    const flat = GEO.points.map(([x, y, z]) => {
-      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
-      const y1 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
-      return [o.x + x1 * r * .62, o.y + y1 * r * .62, z2];
-    });
-    g.lineWidth = .8; g.strokeStyle = talking || ear ? color.main : "#7ad7ff";
-    for (const [i, j] of GEO.edges) {
-      const depth = (flat[i][2] + flat[j][2] + 2) / 4;
-      g.globalAlpha = (.08 + depth * .22) * (1 + level * 1.6);
-      g.beginPath(); g.moveTo(flat[i][0], flat[i][1]); g.lineTo(flat[j][0], flat[j][1]); g.stroke();
-    }
-    g.globalAlpha = 1;
+    if (look !== "particles") geodesic(g, o, r, t);
 
     // BRAM's name, forming from dots when it starts to speak, then scattering again
     if (name.born) {
@@ -509,5 +655,5 @@ const deck = (() => {
     wake();
   }
 
-  return { at, start, update, orbit, pulse, alert, points, spell, say, think, listen, house, weather, state, colors, draw: () => { draw(); wake(); } };
+  return { setLook, look: () => look, at, start, update, orbit, pulse, alert, points, spell, say, think, listen, house, weather, state, colors, draw: () => { draw(); wake(); } };
 })();
