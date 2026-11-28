@@ -286,7 +286,16 @@ Everything BRAM found and what became of it, on BRAM's page under **Findings**.
 | [Monitors](watching.md#monitors-1) and connection | A monitor not answering, Home Assistant not answering |
 | Messages | Daily summary |
 
-Each finding is one line, however often it happens: first and last time, how many times, whether you were told, acknowledged, or stopped it, and when it was over. **Story** shows each step, including messages to your phones.
+Each finding is one line, however often it happens: first and last time, how many times, whether you were told, acknowledged, or stopped it, and when it was over. **Story** shows each step, including messages to your phones. At its top, BRAM explains it, from fixed words and its own record, with no model:
+
+| Part | Such as |
+|---|---|
+| **Likely cause** | The usual cause for that kind of problem: "Every device of one integration stopped at once. Usually its hub, bridge, or network is down." |
+| **What to do** | The steps to take, in order |
+| **How it went before** | "It happened 4 times in two weeks. It ended after about 10 minutes each time." |
+| **Just before** | Other findings that started in the 15 minutes before it, which may be the real cause |
+
+The likely cause also shows on Home, under **Needs you** and in the finding's window.
 
 - **Hide** takes a finding off the list, and off Needs you on Home, until it happens again; then it is back. Hidden ones are under **Show > Hidden**, with **Show again**. Hide never stops a message to your phone; use **Stop these** for that. Hiding the same one again and again leads BRAM to suggest fewer messages about it; see [How often BRAM tells you](watching.md#suggestions-from-what-you-do).
 - **Stop these** and **Less often** appear beside a finding whose phone message had them. See [How often BRAM tells you](watching.md#how-often-bram-tells-you).

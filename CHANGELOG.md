@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.62.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- BRAM explains its findings: **Story** under Findings now starts with the likely cause, what to do, how often it happened and how long it lasted, and other findings that started just before it. The likely cause also shows under **Needs you** and in its window on Home. Fixed words and BRAM's own record; no model.
+
 ## 0.61.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

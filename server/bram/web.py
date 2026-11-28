@@ -25,6 +25,7 @@ from .cameras import Cameras, FrigateError, for_home
 from .channels import TOKEN, ChannelError, Ntfy, Telegram, new_topic
 from .chat import MAX_TEXT, Busy, Chat
 from .cleanup import Cleanup, Plan
+from .explain import JUST_BEFORE, cause_of, explain
 from .findings import Findings
 from .history import History
 from .local_model import check_local, cloud, local_models, open_brain, pictures_allowed
@@ -623,7 +624,8 @@ class ConfigPage:
             "decisions": found.decisions(today - 86400) if found else [],
             "needs": [{k: r[k] for k in ("id", "key", "source", "severity", "text", "first",
                                          "times", "told")} | {"buttons": json.loads(r["buttons"]),
-                                                              "routine": found.routine(r)}
+                                                              "routine": found.routine(r),
+                                                              "cause": cause_of(r)}
                       for r in (found.list("open", limit=50) if found else [])
                       if r["severity"] in ("high", "medium")][:8],
             "sent_today": found.sent_since(today) if found else 0,
@@ -659,7 +661,15 @@ class ConfigPage:
         number = request.query.get("id", "")
         if self.findings is None or not number.isascii() or not number.isdigit():
             return _json({"error": "No such finding"}, 400)
-        return _json({"story": self.findings.story(min(int(number), 2**62))})
+        finding = min(int(number), 2**62)
+        story = self.findings.story(finding)
+        row = self.findings.get(finding)
+        if row is None:
+            return _json({"story": story})
+        opened = [s["at"] for s in story if s["what"] == "open"]
+        nearby = self.findings.near(row["house_id"], opened[0] if opened else row["first"],
+                                    JUST_BEFORE)
+        return _json({"story": story, "explain": explain(row, story, nearby, self._clock())})
 
     async def _ignore_finding(self, request: web.Request) -> web.Response:
         body = await _body(request)

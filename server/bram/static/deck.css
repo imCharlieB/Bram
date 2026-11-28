@@ -413,3 +413,6 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 .last-look { margin: 10px 0 4px; }
 .last-look img { display: block; max-width: 320px; width: 100%; border: 1px solid var(--hud-line); margin-bottom: 4px; }
 .last-look .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+#findings li.explain { list-style: none; margin: 0 0 8px; padding: 8px 10px; border-left: 2px solid var(--hud); background: var(--hud-fill); }
+#findings li.explain p { margin: 2px 0; }
+#findings li.explain ol { margin: 2px 0 4px; padding-left: 20px; }

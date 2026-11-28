@@ -191,9 +191,10 @@ Done when: a failed integration, a dead battery, and a repeating error are each 
 | Feature | Status |
 |---|---|
 | History of shared devices, 10 days | ✅ when asked |
-| Each finding checked against history: how often, since when, what changed just before | ⬜ |
-| Likely cause, worded by the model and marked as a guess | ⬜ |
-| What to do, from a fixed list per problem | ⬜ |
+| Each finding checked against its own record: how often, how long it lasted, and what else started just before | ✅ 0.62, [Findings](guide.md#findings) |
+| Likely cause: the usual one for each kind of finding, in fixed words | ✅ 0.62 |
+| Likely cause worded by the model from the record, marked as a guess | ⬜ |
+| What to do, from a fixed list per problem | ✅ 0.62 |
 | Ask about a finding: "why?", "what changed?", "has it happened before?" | ⬜ |
 | Energy and usage reports | ⬜ |
 | Longer history and totals, from phase 1 | ⬜ |

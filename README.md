@@ -96,7 +96,7 @@ BRAM has two halves. HACS installs the integration; the server runs in Docker.
 | **Remember** | Findings with their stories, history and trends, heating and cooling runs, prints; memory of what you ask it to remember, for each person, and your conversation, if you turn it on | Search by meaning |
 | **Learn** | Suggested night hours and left-open time, nightly checks for what is often left open, things left on while away, fewer messages about what you keep hiding; all approved on a review page | Usual routines, automations it drafts |
 | **Talk** | Chat on its page, in Assist, and in Telegram; voice; personalities; blueprints; your own model or a cloud one | Speakers in rooms |
-| **Explain** | | Likely causes and what to do |
+| **Explain** | Likely cause and what to do for each finding, how often it happened and how long it lasted, and what started just before | Asking about a finding in chat, energy reports |
 | **Control and fix** | Nothing. BRAM cannot control anything | Lights, one-tap repairs, then locks with your approval |
 | **Cameras and people** | Frigate events, camera messages with pictures, zones and doors for each camera, descriptions from your own model, asking a camera in chat, a dashboard card | The right message to the right person, faces |
 

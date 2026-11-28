@@ -305,6 +305,16 @@ class Findings:
             "AND (? IS NULL OR house_id = ?) ORDER BY last DESC LIMIT ?",
             (before, before, house_id, house_id, limit))]
 
+    def get(self, finding: int) -> dict | None:
+        row = self._db.execute("SELECT * FROM finding WHERE id = ?", (finding,)).fetchone()
+        return dict(row) if row else None
+
+    def near(self, house_id: str, at: float, before: float) -> list[dict]:
+        """Findings in the same home that started in the given time before a moment."""
+        return [dict(r) for r in self._db.execute(
+            "SELECT * FROM finding WHERE house_id = ? AND first BETWEEN ? AND ? "
+            "ORDER BY first DESC LIMIT 10", (house_id, at - before, at))]
+
     def story(self, finding: int) -> list[dict]:
         return [dict(r) for r in self._db.execute(
             "SELECT at, what, text FROM story WHERE finding = ? ORDER BY at DESC, id DESC "

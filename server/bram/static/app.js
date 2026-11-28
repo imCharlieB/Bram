@@ -1302,14 +1302,14 @@ function showNeeds(brain) {
     ...(world.urgentNow || []).map((d) => row(`${d.name}: ${d.says}`, "now", "bad", d.area ? `In ${d.area}. Home Assistant has messaged your phones if you set that up.` : "", true)),
     ...(world.alertsNow || []).map((a) => row(a.text, ago(a.created), a.safety ? "bad" : "warn")),
     ...brain.needs.map((n) => [...row(n.text, n.times > 1 ? `${n.times} times` : ago(n.first), n.severity === "high" ? "bad" : "warn",
-      `${n.times === 1 ? "Since" : "First"} ${ago(n.first)}${n.told ? ". I told you" : ""}.${n.routine ? ` Listed, not popped up: ${n.routine}` : ""}`, true), needActs(n)]),
+      `${n.cause ? `Likely: ${n.cause} ` : ""}${n.times === 1 ? "Since" : "First"} ${ago(n.first)}${n.told ? ". I told you" : ""}.${n.routine ? ` Listed, not popped up: ${n.routine}` : ""}`, true), needActs(n)]),
   ];
   $("needs-pane").hidden = !rows.length;
   const urgent = world.urgentNow || [], alerts = world.alertsNow || [];
   const keys = new Map([
     ...urgent.map((d) => [`urgent:${d.id}`, ["bad", d.area ? `${d.area} · alert` : "Alert", `${d.name}: ${d.says}`, "Home Assistant has messaged your phones if you set that up.", null]]),
     ...alerts.map((a) => [`alert:${a.text}`, [a.safety ? "bad" : "warn", a.safety ? "Safety" : "Needs you", a.text, ago(a.created), null]]),
-    ...brain.needs.map((n) => [`need:${n.id}`, [n.severity === "high" ? "bad" : "warn", FROM[n.source] || "Needs you", n.text, n.told ? "I told your phone." : "", needActs(n), n.routine]]),
+    ...brain.needs.map((n) => [`need:${n.id}`, [n.severity === "high" ? "bad" : "warn", FROM[n.source] || "Needs you", n.text, [n.cause && `Likely: ${n.cause}`, n.told ? "I told your phone." : ""].filter(Boolean).join(" "), needActs(n), n.routine]]),
   ]);
   if (seen.needs) {
     for (const [key, [kind, title, text, detail, acts, routine]] of keys) {
@@ -1675,6 +1675,21 @@ const WHAT = { open: "Found", closed: "Over", sent: "Told", "not sent": "Could n
 const FROM = { safety: "Safety", silent: "Silent sensor", rules: "Locks and doors", security: "Security", monitors: "Monitor", connection: "Connection", message: "Message", learning: "Learning", problems: "Problem", printers: "Printer", cameras: "Camera" };
 let lastFinding = null;
 
+// Why it happened and what to do: fixed words, and BRAM's own record. No model.
+function explained(why) {
+  if (!why || !(why.cause || why.pattern || why.before?.length)) return [];
+  const box = element("li", undefined, "explain");
+  if (why.cause) box.append(element("p", `Likely cause: ${why.cause}`));
+  if (why.steps?.length) {
+    const steps = element("ol");
+    steps.append(...why.steps.map((step) => element("li", step)));
+    box.append(element("p", "What to do:"), steps);
+  }
+  if (why.pattern) box.append(element("p", why.pattern));
+  if (why.before?.length) box.append(element("p", `Just before: ${why.before.join("; ")}.`));
+  return [box];
+}
+
 function findingRow(item) {
   const row = element("li", undefined, item.severity), head = element("div", undefined, "head"), side = element("span");
   const told = item.told ? `told ${ago(item.told)}` : "not told", over = item.closed && !item.is_open ? `, over ${ago(item.closed)}` : "";
@@ -1685,7 +1700,7 @@ function findingRow(item) {
     list.hidden = !list.hidden;
     if (list.hidden) return;
     const data = await api("finding?id=" + item.id);
-    list.replaceChildren(...data.story.map((part) => element("li", `${new Date(part.at * 1000).toLocaleString()}: ${WHAT[part.what] || part.what}. ${part.text}`)));
+    list.replaceChildren(...explained(data.explain), ...data.story.map((part) => element("li", `${new Date(part.at * 1000).toLocaleString()}: ${WHAT[part.what] || part.what}. ${part.text}`)));
   }));
   hide.addEventListener("click", () => busy(hide, "findings-message", async () => {
     await api("finding-ignore", { id: item.id, on: !item.ignored });
