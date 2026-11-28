@@ -309,6 +309,12 @@ class Findings:
         row = self._db.execute("SELECT * FROM finding WHERE id = ?", (finding,)).fetchone()
         return dict(row) if row else None
 
+    def recent(self, since: float, house_id: str | None = None, limit: int = 200) -> list[dict]:
+        """Every finding seen since a moment, open or over, newest first, for questions."""
+        return [dict(r) for r in self._db.execute(
+            "SELECT * FROM finding WHERE last >= ? AND (? IS NULL OR house_id = ?) "
+            "ORDER BY last DESC LIMIT ?", (since, house_id, house_id, limit))]
+
     def near(self, house_id: str, at: float, before: float) -> list[dict]:
         """Findings in the same home that started in the given time before a moment."""
         return [dict(r) for r in self._db.execute(

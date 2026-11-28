@@ -537,3 +537,24 @@ async def test_only_a_confirmed_change_is_called_done(env):
     assert answer(None, "Porch", "turn_off", None).startswith("Home Assistant did not answer")
     assert answer({"result": "refused", "reason": "the off switch is off"}, "Porch",
                   "turn_off", None) == "I can't: the off switch is off."
+
+
+async def test_asking_why_about_a_finding(env, tmp_path):
+    from bram.findings import Findings
+    found = Findings(tmp_path / "f.db")
+    found.note(env.house, "problems:gone:zha", "open", "Every Zigbee device stopped reporting",
+               "problems", "medium")
+    found.note(env.house, "problems:gone:zha", "sent", "Phone: Every Zigbee device stopped",
+               "problems", "medium")
+    found.note(env.house, "problems:gone:zha", "closed", "Fixed", "problems", "low")
+    found.note(env.house, "rules:night:lock.front", "open", "Front lock is unlocked", "rules",
+               "high")
+    env.chat._findings = found
+    reply = await env.chat.ask("k", "why did zigbee drop last night?", house=env.house)
+    assert "Finding asked about (medium): Every Zigbee device stopped reporting" in env.system
+    assert ("Likely cause, BRAM's usual one for this kind: Every device of one integration"
+            in env.system)
+    assert "over since" in env.system and "told to a phone" in env.system
+    assert "Front lock" not in env.system.split("Finding asked about")[1]  # only what was asked
+    assert reply.facts[0].startswith("Every Zigbee device stopped reporting: 1 time")
+    found.close()

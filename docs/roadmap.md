@@ -196,7 +196,7 @@ Done when: a failed integration, a dead battery, and a repeating error are each 
 | Likely cause: the usual one for each kind of finding, in fixed words | ✅ 0.62 |
 | Likely cause worded by the model from the record, marked as a guess | ⬜ |
 | What to do, from a fixed list per problem | ✅ 0.62 |
-| Ask about a finding: "why?", "what changed?", "has it happened before?" | ⬜ |
+| Ask about a finding: "why?", "what changed?", "has it happened before?" | ✅ 0.71, [Chat](chat.md#chat) |
 | Energy and usage reports | ⬜ |
 | Longer history and totals, from phase 1 | ⬜ |
 

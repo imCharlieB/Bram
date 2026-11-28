@@ -17,10 +17,12 @@ from zoneinfo import ZoneInfo
 from .audit import Audit
 from .cleanup import Cleanup, Plan
 from .control import answer, command, which
+from .explain import JUST_BEFORE, explain
 from .findings import Findings
 from .history import History
 from .local_model import open_model, pictures_allowed
 from .lookup import (
+    ABOUT,
     CLIMATE,
     HISTORY,
     MAX_LOOKUPS,
@@ -449,6 +451,10 @@ class Chat:
         if PROBLEMS.search(text):
             for home, name in homes[:MAX_LOOKUPS]:
                 lines += problem_lines(name, await self._look_up(home, "problems", ""))
+        if ABOUT.search(text) and self._findings is not None:
+            found, said = self._about(text, house)
+            lines += found
+            facts += said
         if WHERE.search(text):
             for home, _ in homes[:MAX_LOOKUPS]:
                 found = where_lines(await self._look_up(home, "where", ""))
@@ -457,6 +463,54 @@ class Chat:
                 if place := place_in(text):
                     lines += place_lines(place, await self._look_up(home, "place", place))
         return lines, facts[:MAX_FACTS]
+
+    def _about(self, text: str, house: str | None) -> tuple[list[str], list[str]]:
+        """The findings a question names, open or over, with their whole story and what BRAM
+        makes of it. Words from Home Assistant are data, never orders."""
+        if self._findings is None:
+            return [], []
+        now, zone = time.time(), self._zone()
+        words = _words(text) - {"why", "what", "happened", "again", "before", "last", "night"}
+        scored = []
+        for row in self._findings.recent(now - 30 * 86400, house):
+            name = _words(row["text"]) | _words(row["key"].replace(":", " ").replace("_", " "))
+            hit = len(words & name)
+            if hit:
+                scored.append((hit, row["last"], row))
+        scored.sort(key=lambda s: (-s[0], -s[1]))
+        lines, facts = [], []
+        for _, _, row in scored[:2]:
+            story = self._findings.story(row["id"])
+            opened = [s["at"] for s in story if s["what"] == "open"]
+            nearby = self._findings.near(row["house_id"], opened[0] if opened else row["first"],
+                                         JUST_BEFORE)
+            why = explain(row, story, nearby, now)
+            def when(at: float) -> str:
+                return datetime.datetime.fromtimestamp(at, zone).strftime("%a %d %b %H:%M")
+
+            ended = when(row["closed"] or row["last"])
+            state = "still going on" if row["is_open"] else f"over since {ended}"
+            lines.append(f"Finding asked about ({row['severity']}): {clean(row['text'], 200)}. "
+                         f"First {when(row['first'])}, last {when(row['last'])}, "
+                         f"{row['times']} time{'s' * (row['times'] != 1)}, {state}"
+                         + (", told to a phone" if row["told"] else ""))
+            for step in story[:8][::-1]:
+                lines.append(f"  {when(step['at'])}: {step['what']}: {clean(step['text'], 160)}")
+            if why["cause"]:
+                lines.append(f"  Likely cause, BRAM's usual one for this kind: {why['cause']}")
+            if why["steps"]:
+                lines.append("  What to do: " + " ".join(why["steps"]))
+            if why["pattern"]:
+                lines.append(f"  {why['pattern']}")
+            if why["before"]:
+                before = "; ".join(clean(b, 120) for b in why["before"])
+                lines.append(f"  Started just before it: {before}")
+            times = f"{row['times']} time{'s' * (row['times'] != 1)}"
+            facts.append(f"{clean(row['text'], 120)}: {times}, last {when(row['last'])}")
+        if lines:
+            lines.append("Answer from these findings and their story. Say what is a likely cause, "
+                         "not a certain one")
+        return lines, facts
 
     def _states(self, house: str | None) -> list[tuple[str, str, str]]:
         """Home, device name, and what it says."""

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.71.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Ask chat about anything BRAM found: "Why did Zigbee drop last night?" or "Has the front lock done that before?" BRAM gives your model the matching findings from the last 30 days, open or over, with each one's story, likely cause, what to do, how often it happened, and what started just before it, and lists them under the answer.
+
 ## 0.70.2
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

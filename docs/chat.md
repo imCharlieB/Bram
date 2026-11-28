@@ -46,6 +46,7 @@ Type to BRAM on its home page. It uses the model and personality from **Settings
 | "Any errors in Home Assistant?" "Low batteries?" | **Home Assistant problems**, under **Privacy** |
 | "How is the print going?" | **Watch 3D printers** on, and the printer switched on, under **Watching > 3D printers** |
 | "Is my home secure?" | **Security check**, under **Privacy** |
+| "Why did Zigbee drop last night?" "Has the front lock done that before?" | Nothing: it reads BRAM's own findings from the last 30 days, open or over, with each one's story, likely cause, what to do, how often it happened, and what started just before it |
 | "Where is Mom?" "Is she almost home?" | **Where these people are**, under **Privacy**, and location on their phone in the Home Assistant app |
 | "Has Mom passed Walmart yet?" | Also **Look places up on OpenStreetMap**, under **Privacy** |
 | "How long did the AC run each day?" "Is the bedroom thermostat reading right?" | **Keep history** on, on BRAM's History page |

@@ -21,6 +21,11 @@ PLACE = re.compile(r"\b(?:passed|past|pass(?:ing)?\s+by|gone\s+by|near|close\s+t
                    r"(?:the\s+|a\s+|an\s+)?([A-Za-z0-9'&.\- ]{2,40}?)(?:\s+(?:yet|already|"
                    r"on|now|today)\b|[?.!,]|$)", re.I)
 NOT_PLACES = {"home", "work", "school", "here", "there", "him", "her", "them", "it", "us", "me"}
+# A question about something BRAM found: why, what happened, has it happened before.
+ABOUT = re.compile(r"\b(why|what\s+happened|what\s+changed|what\s+caused|cause[ds]?|happened\s+"
+                   r"before|again|how\s+often|how\s+many\s+times|keeps?|kept|last\s+night|"
+                   r"earlier|yesterday|drop(?:ped|s)?|fail(?:ed|s|ing)?|offline|went\s+down|broke|"
+                   r"wrong\s+with|problem\s+with|error)\b", re.I)
 SECURITY = re.compile(r"\b(secur\w*|hack\w*|exposed|intru\w*|safe|vulnerab\w*)\b", re.I)
 CLIMATE = re.compile(
     r"\b(a/?c|hvac|air ?con\w*|heat(ing|er|ed)?|cool(ing|ed)?|furnace|thermostats?|climate|"
