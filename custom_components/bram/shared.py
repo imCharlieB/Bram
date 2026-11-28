@@ -4,10 +4,19 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_ENTITIES
+
+
+def of_devices(hass: HomeAssistant, devices: list[str]) -> list[str]:
+    """Every reading of the chosen devices, less settings, diagnostics, and what is off."""
+    registry = er.async_get(hass)
+    return sorted(e.entity_id for d in devices for e in er.async_entries_for_device(registry, d)
+                  if e.disabled_by is None and e.entity_category not in (
+                      EntityCategory.CONFIG, EntityCategory.DIAGNOSTIC))
 
 
 def disabled(hass: HomeAssistant, options: Mapping[str, Any]) -> list[str]:

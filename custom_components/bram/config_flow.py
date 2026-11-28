@@ -57,6 +57,7 @@ from .feed import kind_of
 from .house_rules import limits
 from .names import name_of
 from .notifier import PREFIX, phones
+from .shared import of_devices
 
 
 class BramConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -216,13 +217,22 @@ class BramOptionsFlow(OptionsFlowWithReload):
 
     async def async_step_see(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         options = dict(self.config_entry.options)
+        before = of_devices(self.hass, options.get("devices", []))
         if user_input is not None:
+            devices = user_input.get("devices", [])
+            whole = of_devices(self.hass, devices)
             chosen = [e for group in GROUPS for e in user_input.get(group, [])]
-            return self.async_create_entry(data={**options, CONF_ENTITIES: chosen})
-        chosen = options.get(CONF_ENTITIES, [])
+            # A whole device brings every reading; one picked alone stays picked.
+            chosen += [e for e in whole if e not in chosen]
+            return self.async_create_entry(data={**options, CONF_ENTITIES: chosen,
+                                                 "devices": devices})
+        # What a whole device brought is shown under Whole devices, not again below.
+        chosen = [e for e in options.get(CONF_ENTITIES, []) if e not in before]
         kinds = {s.entity_id: picked_as(s.entity_id, kind_of(
             s.entity_id, s.attributes.get("device_class"))) for s in self.hass.states.async_all()}
-        fields = {}
+        fields = {vol.Optional("devices", description={
+            "suggested_value": options.get("devices", [])}): selector.DeviceSelector(
+                selector.DeviceSelectorConfig(multiple=True))}
         for group, wanted in GROUPS.items():
             # A chosen device that is missing right now must not be dropped by saving.
             mine = [e for e in chosen if self._kind(e, kinds) in wanted]

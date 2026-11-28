@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.63.0
+
+Update BRAM in HACS, then restart Home Assistant. The server needs no update.
+
+- **Whole devices**: under **What BRAM can see > Choose one by one**, share every reading of a device at once, such as a washer, instead of picking each one.
+- Quick setup, Suggestions, and Add by type and room no longer offer what is not part of the house: a car's doors and trunk, Frigate's own sensors, a door sensor's tilt, and accounts such as a wall tablet's.
+
 ## 0.62.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

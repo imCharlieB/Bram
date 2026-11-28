@@ -9,7 +9,9 @@ from .const import DOMAIN, GROUPS
 from .feed import kind_of
 
 # One per device is enough: presence sensors often add a zone or distance entity each.
-_BEST = ("occupancy", "presence", "motion", "moving")
+_BEST = ("occupancy", "presence", "motion")
+# BRAM reads cameras from Frigate itself; its per-object sensors are not rooms.
+_NOT_THE_HOUSE = ("frigate",)
 
 
 def picked_as(entity_id: str, kind: str | None) -> str | None:
@@ -21,6 +23,9 @@ def find(hass: HomeAssistant, groups: list[str], areas: list[str]) -> list[str]:
     """Everything in these groups, in these areas or anywhere if none are given."""
     entities, devices = er.async_get(hass), dr.async_get(hass)
     wanted = {kind for group in groups for kind in GROUPS[group]}
+    # A device that reports where it is moves around, such as a car: not part of the house.
+    moving = {e.device_id for e in entities.entities.values()
+              if e.domain == "device_tracker" and e.device_id}
     found: list[str] = []
     motion: dict[str, tuple[int, str]] = {}
     for state in sorted(hass.states.async_all(), key=lambda s: s.entity_id):
@@ -32,6 +37,13 @@ def find(hass: HomeAssistant, groups: list[str], areas: list[str]) -> list[str]:
         device = devices.async_get(entry.device_id) if entry and entry.device_id else None
         # Settings and health readings of a device are not about the home.
         if entry and (entry.platform == DOMAIN or entry.hidden_by or entry.entity_category):
+            continue
+        if (entry and entry.platform in _NOT_THE_HOUSE) or (device and device.id in moving):
+            continue
+        if device_class == "moving":  # a door sensor's tilt, not someone in the room
+            continue
+        # An account with nothing tracking it, such as a kiosk, is not someone who lives here.
+        if kind == "person" and not state.attributes.get("device_trackers"):
             continue
         area = (entry.area_id if entry else None) or (device.area_id if device else None)
         # People belong to the home, not to a room.

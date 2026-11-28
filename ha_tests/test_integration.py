@@ -251,8 +251,17 @@ async def test_find_devices(hass):
     add_entity(hass, "light.status", entity_category=EntityCategory.CONFIG)
     add_entity(hass, "light.lamp")
     add_entity(hass, "binary_sensor.battery", "battery")
-    hass.states.async_set("person.alex", "home")
+    hass.states.async_set("person.alex", "home", {"device_trackers": ["device_tracker.phone"]})
+    hass.states.async_set("person.kiosk", "unknown")  # an account, not someone who lives here
     hass.states.async_set("lock.front", "locked")
+    # A car's doors are not the house's: its device also reports where it is.
+    car = dr.async_get(hass).async_get_or_create(config_entry_id="t", identifiers={("t", "car")})
+    add_entity(hass, "binary_sensor.car_doors", "door", car)
+    add_entity(hass, "device_tracker.car", None, car)
+    add_entity(hass, "binary_sensor.door_tilt", "moving")  # a door sensor's tilt
+    er.async_get(hass).async_get_or_create("binary_sensor", "frigate", "roof_animal",
+                                           suggested_object_id="roof_animal")
+    hass.states.async_set("binary_sensor.roof_animal", "off", {"device_class": "occupancy"})
     assert set(find(hass, list(GROUPS), [])) == {
         "binary_sensor.zone_2", "binary_sensor.hall", "light.lamp", "person.alex", "lock.front"}
     assert set(find(hass, ["motion", "people", "lights"], [den])) == {
@@ -270,7 +279,7 @@ async def test_suggestions(hass):
                 f"binary_sensor.{name}", area_id=areas[area])
     hass.states.async_set("light.a", "on")
     hass.states.async_set(LOCK, "locked")
-    hass.states.async_set("person.alex", "home")
+    hass.states.async_set("person.alex", "home", {"device_trackers": ["device_tracker.phone"]})
     assert set(suggest(hass, [])) == {
         LOCK, "person.alex", "binary_sensor.den_1", "binary_sensor.hall_1"}
     assert suggest(hass, [LOCK, "person.alex", "binary_sensor.den_2"]) == [
@@ -342,7 +351,7 @@ async def test_server_can_look_things_up_only_when_allowed(hass, server):
 async def test_recommended_setup(hass, server):
     async_mock_service(hass, "notify", "mobile_app_phone")
     hass.states.async_set(LOCK, "locked")
-    hass.states.async_set("person.alex", "home")
+    hass.states.async_set("person.alex", "home", {"device_trackers": ["device_tracker.phone"]})
     entry = await start(hass, server)
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     flow = await go(hass, flow["flow_id"], "basic")
@@ -652,7 +661,7 @@ async def test_printers_reach_the_server(hass, server):
 
 async def test_leaving_everything_out_shares_nothing(hass, server):
     hass.states.async_set(LOCK, "locked")
-    hass.states.async_set("person.alex", "home")
+    hass.states.async_set("person.alex", "home", {"device_trackers": ["device_tracker.phone"]})
     entry = await start(hass, server)
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     flow = await go(hass, flow["flow_id"], "suggest")
@@ -721,3 +730,24 @@ async def test_the_bedtime_helper_goes_to_the_server_for_learning(hass):
     assert state == {"entity_id": "input_boolean.asleep", "kind": "asleep", "state": "on",
                      "name": "Asleep", "detail": {}}
     assert feed.entities == []  # still not shared as a device
+
+
+async def test_a_whole_device_brings_every_reading(hass, server):
+    entry = await start(hass, server)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", "box")}, name="Washer")
+    for name, category in (("status", None), ("visits", None), ("wifi", EntityCategory.DIAGNOSTIC),
+                           ("auto_clean", EntityCategory.CONFIG)):
+        add_entity(hass, f"sensor.box_{name}", device=device, entity_category=category)
+    await options(hass, entry, "see", {"devices": [device.id]})
+    assert entry.options["entities"] == ["sensor.box_status", "sensor.box_visits"]
+    assert entry.options["devices"] == [device.id]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await go(hass, flow["flow_id"], "see")
+    shown = {str(k): k.description["suggested_value"] for k in flow["data_schema"].schema}
+    assert shown["devices"] == [device.id] and shown["other"] == []  # not listed twice
+    hass.config_entries.options.async_abort(flow["flow_id"])
+    await options(hass, entry, "see", {})  # the device taken away takes its readings
+    assert entry.options["entities"] == [] and entry.options["devices"] == []
+    await hass.config_entries.async_unload(entry.entry_id)
+    await until(lambda: not server[0][SOCKETS])

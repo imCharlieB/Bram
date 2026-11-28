@@ -33,7 +33,7 @@ BRAM sees only what you share with it. **Configure > What BRAM can see** has fou
 |---|---|
 | **Suggestions** | Add the important things BRAM cannot see yet, such as locks, doors, and safety sensors |
 | **Add by type and room** | Add everything of a type, such as lights or motion, in the rooms you pick |
-| **Choose one by one** | See everything you share, by group, and add or remove one at a time |
+| **Choose one by one** | Share a whole device with every reading at once, such as a washer, or see everything you share by group and add or remove one at a time |
 | **People's rooms** | Fix a person who shows the wrong room. Usually not needed |
 
 Share everyone who lives in the home. BRAM decides the house is empty only when every person it can see is away, so a missing person makes "away" wrong.

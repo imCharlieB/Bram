@@ -123,6 +123,7 @@
         "title": "Choose one by one",
         "description": "Only what you choose here is shared with BRAM. It cannot control any of it.",
         "data": {
+          "devices": "Whole devices",
           "people": "People",
           "doors": "Locks and doors",
           "safety": "Safety sensors",
@@ -134,6 +135,9 @@
           "climate": "Thermostats, temperature, humidity, and weather",
           "appliances": "Water heaters, valves, and appliances",
           "other": "Anything else"
+        },
+        "data_description": {
+          "devices": "Every reading of a device at once, such as a washer or a weather station. Settings and diagnostic readings are left out. If the device gets new readings later, open this page and Submit again."
         }
       },
       "rooms": {
