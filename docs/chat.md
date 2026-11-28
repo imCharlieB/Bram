@@ -84,7 +84,7 @@ With Telegram chat on and [hearing](chat.md#voice) set up, send a voice note of 
 - It answers only about that home, and not about monitors or other homes.
 - **Anyone who can use that assistant can ask** who is home and what is locked.
 - It uses the personality you set in BRAM.
-- BRAM cannot control anything. If the assistant has **Prefer handling commands locally** on, Home Assistant itself still handles commands such as turning on a light.
+- BRAM controls only the lights you pick, as below. If the assistant has **Prefer handling commands locally** on, Home Assistant itself may handle commands such as turning on a light first.
 
 ### Problems
 
@@ -220,3 +220,26 @@ Answers come from the model, so word questions about what BRAM can see. These do
 They are kept in your Home Assistant folder under `blueprints/automation/bram`. A BRAM update replaces a blueprint only if you have not changed it. If you edited one, yours stays, and the new version is not added; delete your copy and restart Home Assistant to get it. Automations made from a blueprint pick up its changes on their own.
 
 Camera blueprints come with cameras; see the [plan](roadmap.md).
+
+## Control
+
+BRAM can turn on, turn off, and dim the lights you pick, when you ask. Nothing else: it never unlocks, opens, or disarms anything. Each further kind of device is a separate step, approved by the owner.
+
+### Turn it on
+
+1. In Home Assistant: **Settings > Devices & services > BRAM > Configure > Control**. Turn on **Let BRAM turn the lights below on and off**, pick the lights, and **Submit**. A light that can run other things, such as a template light, cannot be picked.
+2. On BRAM's device page in Home Assistant, turn on **Let BRAM control**. This is the off switch: turn it off to stop all control at once. It works with the server or the model down.
+3. To control from BRAM's own page or Telegram, turn on the second factor under **Profile** on BRAM's page. Assist needs nothing more: Home Assistant already knows who you are.
+
+### Ask
+
+| Say | Does |
+|---|---|
+| "Turn off the porch light" "Turn the porch on" | On or off |
+| "Dim the kitchen to 30%" "Set the den lamp to 80" | On at that brightness. 0 turns it off |
+
+- Commands are read by fixed patterns, not by the model, so the model can never ask for an action or be talked into one.
+- If two lights match, BRAM asks which one. A light you did not pick is refused, with the list of lights it may control.
+- BRAM says a light changed only once Home Assistant reads it back changed. Otherwise it says it asked, but the light did not report the change.
+- Home Assistant decides every request: the light must be picked, control and the off switch on, the request less than 20 seconds old and used once, brightness 1 to 100, and no more than 6 changes to one light a minute or 10 in five minutes.
+- Every request is recorded on BRAM's **Log**: who asked, what, the reason, and the result.

@@ -54,7 +54,8 @@
   },
   "options": {
     "error": {
-      "nothing_found": "Nothing new was found there."
+      "nothing_found": "Nothing new was found there.",
+      "side_door": "A template light can run other things, so BRAM may not control it. Remove it."
     },
     "abort": {
       "no_people": "Share a person with BRAM first.",
@@ -65,13 +66,14 @@
     "step": {
       "init": {
         "title": "BRAM",
-        "description": "Choose what to set up. BRAM watches and tells you; it cannot control anything. Everything that decides your alerts is here, so alerts keep working when the BRAM Server is down. Your model, chat, Telegram, cameras, memory, and monitors are on BRAM's own page.",
+        "description": "Choose what to set up. BRAM watches and tells you. It controls only the lights you pick under Control. Everything that decides your alerts is here, so alerts keep working when the BRAM Server is down. Your model, chat, Telegram, cameras, memory, and monitors are on BRAM's own page.",
         "menu_options": {
           "basic": "Quick setup",
           "devices": "What BRAM can see",
           "alerts": "People and times",
           "watching": "What BRAM watches",
           "learn": "Learning",
+          "control": "Control",
           "chat": "Privacy"
         },
         "menu_option_descriptions": {
@@ -80,12 +82,13 @@
           "alerts": "Who gets messages, night hours, your bedtime helper, quiet hours, and the daily summary.",
           "watching": "Home Assistant and security, locks, doors, and windows, temperature, cameras, and 3D printers.",
           "learn": "Let BRAM suggest night hours, nightly checks, and things to watch while you are away, from how your home is used.",
+          "control": "Let BRAM turn on and off the lights you pick, when you ask it.",
           "chat": "What the BRAM Server may read beyond live state: history, problems, and the security check."
         }
       },
       "basic": {
         "title": "Quick setup",
-        "description": "Pick your phone and what BRAM should tell you, then submit. You can change every part later. BRAM cannot control anything.\n\nThese will be shared with BRAM:\n{found}",
+        "description": "Pick your phone and what BRAM should tell you, then submit. You can change every part later. BRAM controls nothing unless you turn on Control.\n\nThese will be shared with BRAM:\n{found}",
         "data": {
           "phones": "Phones that get everything",
           "night": "Tell me if a lock is unlocked at night (10 PM to 6 AM)",
@@ -121,7 +124,7 @@
       },
       "see": {
         "title": "Single sensors",
-        "description": "Only what you choose here is shared with BRAM. It cannot control any of it.",
+        "description": "Only what you choose here is shared with BRAM. Sharing does not let BRAM control it.",
         "data": {
           "people": "People",
           "doors": "Locks and doors",
@@ -277,7 +280,7 @@
       },
       "devices": {
         "title": "What BRAM can see",
-        "description": "Only what you share is seen by BRAM, and it cannot control any of it.",
+        "description": "Only what you share is seen by BRAM, and sharing does not let it control any of it.",
         "menu_options": {
           "suggest": "Suggestions",
           "add_devices": "Add devices",
@@ -402,7 +405,7 @@
       },
       "add_devices": {
         "title": "Add devices",
-        "description": "Pick the devices BRAM should see, such as a washer, a lock, or a weather station. Next, you can uncheck any reading you do not want. BRAM cannot control any of it.",
+        "description": "Pick the devices BRAM should see, such as a washer, a lock, or a weather station. Next, you can uncheck any reading you do not want. Sharing does not let BRAM control it.",
         "data": {
           "devices": "Devices"
         },
@@ -415,6 +418,17 @@
         "description": "Everything checked is shared with BRAM. Uncheck what you do not want. If a device gets new readings later, open Add devices and Submit again.",
         "data": {
           "readings": "Readings"
+        }
+      },
+      "control": {
+        "title": "Control",
+        "description": "BRAM controls one kind of thing at a time, as you allow it. For now: the lights you pick, turned on, off, or dimmed when you ask in chat, Assist, or Telegram. It never unlocks, opens, or disarms anything. Also turn on the switch Let BRAM control on BRAM's device page; turn that off to stop all control at once, even with the server down. BRAM's own page needs its second factor turned on before it can be used to control.",
+        "data": {
+          "lights_on": "Let BRAM turn the lights below on and off",
+          "control_lights": "Lights BRAM may control"
+        },
+        "data_description": {
+          "control_lights": "Only these. A light that runs scripts or other devices, such as a template light, cannot be picked."
         }
       }
     }

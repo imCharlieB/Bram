@@ -28,7 +28,7 @@ from .suggestions import Suggestions
 from .teller import Teller
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CONVERSATION,
-             Platform.SELECT, Platform.SENSOR]
+             Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -37,7 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     wanted = {f"{entry.entry_id}_{e}" for e in entry.options.get(CONF_ENTITIES, [])}
     wanted |= {f"{entry.entry_id}_connected", f"{entry.entry_id}_test",
                f"{entry.entry_id}_allow", f"{entry.entry_id}_assist",
-               f"{entry.entry_id}_mood"}
+               f"{entry.entry_id}_mood", f"{entry.entry_id}_control"}
     registry = er.async_get(hass)
     for item in er.async_entries_for_config_entry(registry, entry.entry_id):
         if item.unique_id not in wanted:

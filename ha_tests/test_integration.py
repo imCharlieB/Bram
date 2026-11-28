@@ -594,9 +594,16 @@ def test_only_the_notifier_calls_a_service_and_only_to_notify():
 
 
 @pytest.mark.rule("A1")
+def test_only_the_gate_acts_and_only_on_lights():
+    text = (ROOT / "custom_components/bram/gate.py").read_text(encoding="utf-8")
+    assert re.findall(r"async_call\((\S+)", text) == ['"light",']
+    assert "async_fire" not in text and "states.async_set" not in text
+
+
+@pytest.mark.rule("A1")
 def test_rest_of_integration_has_no_way_to_call_a_service():
     for path in (ROOT / "custom_components/bram").glob("*.py"):
-        if path.name == "notifier.py":
+        if path.name in ("notifier.py", "gate.py"):
             continue
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"\.services\b|async_call|async_fire|states\.async_set", text), path

@@ -489,3 +489,51 @@ async def test_where_someone_is_and_a_place_on_the_way(env):
     env.results["where"] = {"error": "off"}
     await env.chat.ask("k2", "where is mom")
     assert "choose people under Privacy" in env.system
+
+
+@pytest.mark.parametrize(("text", "found"), [
+    ("Turn off the kitchen light", ("turn_off", "kitchen light", None)),
+    ("bram, turn the porch lights on please", ("turn_on", "porch lights", None)),
+    ("dim the kitchen to 30%", ("turn_on", "kitchen", 30)),
+    ("set the den lamp to 0", ("turn_off", "den lamp", None)),
+    ("Is the kitchen light on?", None), ("why did you turn off the kitchen?", None)])
+def test_commands_are_read_by_code(text, found):
+    from bram.control import command
+    assert command(text) == found
+
+
+async def test_control_goes_to_the_gate_and_the_model_never_sees_it(env):
+    acted = []
+
+    async def act(home, entity_id, action, level, person, message):
+        acted.append((home, entity_id, action, level, person, message))
+        return {"result": "done", "reason": "a light you picked"}
+
+    lights = [{"entity_id": "light.kitchen", "name": "Kitchen island"},
+              {"entity_id": "light.kitchen_2", "name": "Kitchen ceiling"},
+              {"entity_id": "light.porch", "name": "Porch"}]
+    reply = await env.chat.ask("k", "turn off the porch", house=env.house)
+    assert reply.text.startswith("I can't control anything yet")  # nothing picked yet
+    env.chat.act, env.chat.controls = act, lambda house: lights
+    reply = await env.chat.ask("k", "turn off the porch", house=env.house, person="Alex")
+    assert reply.text == "Porch is off." and env.seen == []  # no model involved
+    assert acted == [(env.house, "light.porch", "turn_off", None, "Alex", "turn off the porch")]
+    reply = await env.chat.ask("k", "turn on the kitchen", house=env.house)
+    assert reply.text == "Which one: Kitchen island or Kitchen ceiling?"
+    reply = await env.chat.ask("k", "turn off the front door lock", house=env.house)
+    assert reply.text.startswith("I can only control these lights") and len(acted) == 1
+    # From BRAM's own page, control needs its second factor.
+    reply = await env.chat.ask("k", "turn off the porch")
+    assert "second factor" in reply.text and len(acted) == 1
+    env.chat.factor_on = lambda: True
+    await env.chat.ask("k", "turn off the porch")
+    assert len(acted) == 2
+
+
+async def test_only_a_confirmed_change_is_called_done(env):
+    from bram.control import answer
+    assert answer({"result": "unconfirmed"}, "Porch", "turn_off", None).startswith(
+        "I asked, but Porch did not report")
+    assert answer(None, "Porch", "turn_off", None).startswith("Home Assistant did not answer")
+    assert answer({"result": "refused", "reason": "the off switch is off"}, "Porch",
+                  "turn_off", None) == "I can't: the off switch is off."

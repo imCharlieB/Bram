@@ -57,6 +57,8 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Security check | Off |
 | | Where these people are | None |
 | | Look places up on OpenStreetMap | Off |
+| Control | Let BRAM turn the lights below on and off | Off |
+| | Lights BRAM may control | None |
 | Learning | Learning is on | Off |
 | | Undo the last change I approved, erase what BRAM has learned | |
 | | Nightly checks you approved, each to keep or remove | None |
@@ -161,8 +163,9 @@ Any local Ollama chat model can be tried. Bigger models usually follow instructi
 | What BRAM watches | **Home Assistant and security** ([problems](watching.md#problems-with-home-assistant) and the [security check](watching.md#security-check)), **Locks, doors, and windows** ([rules](watching.md#how-bram-watches-your-home)), **Temperature and humidity**, **3D printers** ([printers](watching.md#3d-printers)), and **Back** |
 | Privacy | What the BRAM Server may read: history, problems, and the security check |
 | Learning | [Suggested hours](watching.md#learning), undo, or start over |
+| Control | The lights BRAM may turn on, off, and dim when you ask. See [Control](chat.md#control) |
 
-On the device page: **Mood**, **Visit**, **Send test message**, and **Allow stopped messages**.
+On the device page: **Mood**, **Visit**, **Send test message**, **Allow stopped messages**, and **Let BRAM control**, the off switch for control, off until you turn it on.
 
 ### BRAM's page
 

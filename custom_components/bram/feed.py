@@ -110,6 +110,10 @@ class Feed:
         self._hass = hass
         self._entry = entry
         self._entities: list[str] = shared(hass, entry.options)
+        # The only path to an action (A1), with its own checks; off until the owner says.
+        self.gate = gate.Gate(hass, entry.options)
+        self.gate.changed = self.send_control
+        self._acting: set[asyncio.Task] = set()
         # The bedtime helper chosen under People and times: its on and off, for Learning.
         self._asleep: list[str] = [e for e in entry.options.get("asleep", [])
                                    if e not in self._entities]
@@ -264,6 +268,19 @@ class Feed:
             result = {"error": "failed"}
         self.send({"type": "result", "id": data["id"], "result": result})
 
+    async def _act(self, data: dict) -> None:
+        """Everything is decided by the gate; the server only learns the result."""
+        result = await self.gate.run(data)
+        rid = data.get("id") if isinstance(data.get("id"), str) else ""
+        self.send({"type": "acted", "id": rid[:32], **result})
+
+    @callback
+    def send_control(self) -> None:
+        """Which lights BRAM may be asked to change now, by name. None while control is off."""
+        self.send({"type": "control", "lights": [
+            {"entity_id": e, "name": entity_name(self._hass, s)}
+            for e in self.gate.lights if (s := self._hass.states.get(e)) is not None]})
+
     @callback
     def _compare(self) -> None:
         """Show a repair while the two halves of BRAM differ."""
@@ -293,6 +310,11 @@ class Feed:
             task = self._hass.async_create_task(self._query(data), "bram query")
             self._queries.add(task)
             task.add_done_callback(self._queries.discard)
+            return
+        if isinstance(data, dict) and data.get("type") == "action" and len(self._acting) < 3:
+            task = self._hass.async_create_task(self._act(data), "bram action")
+            self._acting.add(task)
+            task.add_done_callback(self._acting.discard)
             return
         if (isinstance(data, dict) and data.keys() == {"type", "id", "text"}
                 and data["type"] == "answer" and isinstance(data["id"], str)
@@ -485,6 +507,7 @@ class Feed:
 
         async def send() -> None:
             await ws.send_json(snapshot)
+            self.send_control()
             while not overflow.is_set():
                 try:
                     async with asyncio.timeout(HEARTBEAT):

@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from .audit import Audit
 from .cleanup import Cleanup, Plan
+from .control import answer, command, which
 from .findings import Findings
 from .history import History
 from .local_model import open_model, pictures_allowed
@@ -190,6 +191,38 @@ class Chat:
             self._memory.forget_person(person)
             self._conversations.pop(f"person:{person}", None)
 
+    act: Callable | None = None
+    controls: Callable[[str], list[dict]] = staticmethod(lambda house: [])
+    factor_on: Callable[[], bool] = staticmethod(lambda: False)
+
+    async def _control(self, text: str, house: str | None, person: str) -> Reply | None:
+        """A command in the owner's own words, read by code. The model never sees it, and
+        Home Assistant's gate decides. None: not a command, so the model answers."""
+        found = command(text)
+        if found is None:
+            return None
+        action, named, level = found
+        homes = [h for h, _ in self._pairing.houses() if house in (None, h)]
+        lights = [(h, light) for h in homes for light in self.controls(h)]
+        if self.act is None or not lights:
+            return Reply("I can't control anything yet. In Home Assistant, choose lights under "
+                         "BRAM > Configure > Control, and turn on Let BRAM control.", [])
+        if house is None and not self.factor_on():
+            return Reply("Control from BRAM's page needs its second factor. Turn it on under "
+                         "Profile first.", [])
+        matches = which(named, [light for _, light in lights])
+        if not matches:
+            names = ", ".join(light["name"] for _, light in lights[:8])
+            return Reply(f"I can only control these lights: {names}.", [])
+        if len(matches) > 1:
+            names = " or ".join(m["name"] for m in matches[:4])
+            return Reply(f"Which one: {names}?", [])
+        light = matches[0]
+        home = next(h for h, x in lights if x is light)
+        result = await self.act(home, light["entity_id"], action, level, person, text)
+        said = answer(result, light["name"], action, level)
+        return Reply(said, [said] if (result or {}).get("result") == "done" else [])
+
     def _remembering(self, text: str, person: str) -> Reply | None:
         """Remember, forget, or say what is remembered. Plain words; no model involved."""
         memory = self._memory
@@ -251,6 +284,8 @@ class Chat:
             raise ModelError("Say something first")
         person = clean(person, 64) or "owner"
         if (handled := self._remembering(text, person)) is not None:
+            return handled
+        if (handled := await self._control(text, house, person)) is not None:
             return handled
         remembering = self.remembers(person)
         if remembering:

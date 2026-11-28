@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.68.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- **Control, step one: the lights you pick.** Ask "turn off the porch light" or "dim the kitchen to 30%" in chat, Assist, or Telegram. Turn it on under **Configure > Control**, pick the lights, and turn on the new **Let BRAM control** switch, which also stops all control at once. Home Assistant decides every request, says it is done only once the light reads back changed, and records who asked. Commands are read by code, never by the model. Control from BRAM's own page or Telegram needs the second factor. Nothing else can be controlled.
+
 ## 0.67.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

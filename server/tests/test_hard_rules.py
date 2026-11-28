@@ -158,3 +158,28 @@ def test_a_failing_rule_test_blocks_the_release():
     assert {"test", "home-assistant"} <= set(jobs["publish"]["needs"])
     assert jobs["release"]["needs"] == "publish"
     assert any("rule_coverage.py --release" in r for r in runs("release"))
+
+
+@pytest.mark.rule("F3")
+async def test_every_control_request_is_recorded(tmp_path):
+    import asyncio
+
+    from bram.server import ASKED, AUDIT, SOCKETS, act_house
+
+    app = web.Application()
+    app[AUDIT], app[ASKED] = Audit(tmp_path / "b.db"), {}
+
+    class Answers:
+        async def send_json(self, data):
+            future = app[ASKED][("h", data["id"])]
+            asyncio.get_running_loop().call_soon(
+                future.set_result, {"result": "refused", "reason": "the off switch is off"})
+
+    app[SOCKETS] = {"h": Answers()}
+    result = await act_house(app, "h", "light.porch", "turn_off", None, "Alex", "porch off")
+    assert result == {"result": "refused", "reason": "the off switch is off"}
+    (entry,) = app[AUDIT].entries("h")
+    assert (entry["trigger"], entry["decision"], entry["reason"], entry["result"]) == (
+        "asked by Alex", "turn_off light.porch", "the off switch is off", "refused")
+    assert entry["approver"] == "the owner's picked lights"
+    app[AUDIT].close()

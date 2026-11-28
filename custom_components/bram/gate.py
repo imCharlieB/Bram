@@ -1,11 +1,34 @@
-"""The only place an action request may be decided.
+"""The only place an action request is decided, and the only code that may run one.
 
-M1: refuses everything. It holds no reference to Home Assistant, so it has no
-way to run an action.
+Stage one of control (F6): lights the owner picked, on and off and brightness, nothing else.
+Denied by default (A2): a light must be picked, the stage chosen, and the owner's off switch on
+(A13), all in Home Assistant, which the server cannot change (A10). Every request carries the
+person and their words (D1), expires in seconds and is never replayed (F2), stays within limits
+(A12), and is confirmed by reading the light again before it is called done (B1).
 """
 from __future__ import annotations
 
+import asyncio
+import logging
+import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+_LOGGER = logging.getLogger(__name__)
+CONF_STAGE = "stage"
+CONF_LIGHTS = "control_lights"
+STAGES = ("messages", "lights")  # in order; each needs the owner, one at a time (F6)
+DOMAINS = ("light",)  # the floor (A3): nothing else, whatever is picked
+SIDE_DOORS = ("template", "script", "universal")  # may reach anything (A7)
+ACTIONS = ("turn_on", "turn_off")
+EXPIRES = 30  # seconds a request may wait
+PER_MINUTE = 6  # requests for one light
+LOOP = (10, 300)  # this many changes of one light in this many seconds is a loop
+CONFIRM = 5  # seconds to see the light change
 
 
 @dataclass(frozen=True)
@@ -14,5 +37,115 @@ class Decision:
     reason: str
 
 
-def decide(request: object) -> Decision:
-    return Decision(False, "log_only")
+def decide(request: object, context: Mapping[str, Any] | None = None) -> Decision:
+    """Anything that is not a valid, allowed light request is refused."""
+    if context is None or not isinstance(request, dict):
+        return Decision(False, "log_only")
+    keys = {"type", "id", "entity_id", "action", "brightness", "person", "message", "expires"}
+    if request.keys() != keys or request["type"] != "action":
+        return Decision(False, "not an action")
+    rid, entity_id, action = request["id"], request["entity_id"], request["action"]
+    person, message, expires = request["person"], request["message"], request["expires"]
+    brightness = request["brightness"]
+    if (not isinstance(rid, str) or not 0 < len(rid) <= 32 or not isinstance(entity_id, str)
+            or not isinstance(person, str) or not 0 < len(person) <= 64
+            or not isinstance(message, str) or not 0 < len(message) <= 500
+            or isinstance(expires, bool) or not isinstance(expires, (int, float))):
+        return Decision(False, "malformed")  # no person or no words: not a command (D1)
+    now = context["now"]
+    if rid in context["seen"]:
+        return Decision(False, "already used")
+    if not now <= expires <= now + EXPIRES + 5:
+        return Decision(False, "expired")
+    if context["stage"] != "lights":
+        return Decision(False, "control is not turned on")
+    if not context["switch"]:
+        return Decision(False, "the off switch is off")
+    if entity_id.split(".", 1)[0] not in DOMAINS or entity_id not in context["allowed"]:
+        return Decision(False, "not a light you picked")
+    if context["platform"] in SIDE_DOORS:
+        return Decision(False, "it can reach other devices")
+    if action not in ACTIONS:
+        return Decision(False, "not an action BRAM may take")
+    if brightness is not None and (action != "turn_on" or isinstance(brightness, bool)
+                                   or not isinstance(brightness, int)
+                                   or not 1 <= brightness <= 100):
+        return Decision(False, "brightness out of range")
+    times = [t for t in context["times"] if now - t < LOOP[1]]
+    if sum(1 for t in times if now - t < 60) >= PER_MINUTE:
+        return Decision(False, "too many in a minute")
+    if len(times) >= LOOP[0]:
+        return Decision(False, "it keeps being changed")
+    return Decision(True, "a light you picked")
+
+
+def _done(state: Any, action: str, brightness: int | None) -> bool:
+    if state is None:
+        return False
+    if action == "turn_off":
+        return state.state == "off"
+    if state.state != "on":
+        return False
+    level = state.attributes.get("brightness")
+    return brightness is None or (isinstance(level, (int, float))
+                                  and abs(level / 255 * 100 - brightness) <= 3)
+
+
+class Gate:
+    def __init__(self, hass: HomeAssistant, options: Mapping[str, Any],
+                 clock: Callable[[], float] = time.time) -> None:
+        self._hass, self._clock = hass, clock
+        self.stage: str = options.get(CONF_STAGE, "messages")
+        self.allowed: list[str] = list(options.get(CONF_LIGHTS, []))
+        self.switch = False  # the owner's off switch; restored by its entity
+        self._seen: dict[str, float] = {}
+        self._times: dict[str, list[float]] = {}
+        self.changed: Callable[[], None] = lambda: None
+
+    @property
+    def lights(self) -> list[str]:
+        """What may be asked for right now; nothing while control is off."""
+        return self.allowed if self.stage == "lights" and self.switch else []
+
+    def set_switch(self, on: bool) -> None:
+        self.switch = on
+        self.changed()
+
+    def check(self, request: object) -> Decision:
+        now = self._clock()
+        self._seen = {k: t for k, t in self._seen.items() if now - t < 600}
+        entity_id = request.get("entity_id") if isinstance(request, dict) else None
+        entry = er.async_get(self._hass).async_get(entity_id) if isinstance(
+            entity_id, str) else None
+        return decide(request, {
+            "now": now, "seen": self._seen, "stage": self.stage, "switch": self.switch,
+            "allowed": self.allowed, "platform": entry.platform if entry else "",
+            "times": self._times.get(entity_id, []) if isinstance(entity_id, str) else []})
+
+    async def run(self, request: object) -> dict[str, str]:
+        """Decide, then act, then confirm. Refused unless every check passes (F1)."""
+        decision = self.check(request)
+        if not decision.allowed or not isinstance(request, dict):
+            _LOGGER.info("Refused an action: %s", decision.reason)
+            return {"result": "refused", "reason": decision.reason}
+        now = self._clock()
+        self._seen[request["id"]] = now
+        entity_id, action = request["entity_id"], request["action"]
+        before = self._hass.states.get(entity_id)
+        if before is None or before.state in ("unavailable", "unknown"):
+            return {"result": "refused", "reason": "it cannot be reached"}  # B1: read first
+        self._times.setdefault(entity_id, []).append(now)
+        data: dict[str, Any] = {"entity_id": entity_id}
+        if request["brightness"] is not None:
+            data["brightness_pct"] = request["brightness"]
+        _LOGGER.info("%s asked: %s %s", request["person"], action, entity_id)
+        try:
+            await self._hass.services.async_call("light", action, data, blocking=True,
+                                                 context=Context())
+        except Exception as err:  # noqa: BLE001 - any failure is reported, never hidden
+            return {"result": "failed", "reason": type(err).__name__}
+        for _ in range(round(CONFIRM * 4)):
+            if _done(self._hass.states.get(entity_id), action, request["brightness"]):
+                return {"result": "done", "reason": decision.reason}
+            await asyncio.sleep(0.25)
+        return {"result": "unconfirmed", "reason": "it did not report the change"}

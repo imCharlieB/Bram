@@ -51,6 +51,8 @@ WORDS = ("unit", "action", "mode", "preset", "fan")
 MAX_PAGES = 60
 PRINTERS = web.AppKey("printers", dict)
 WATCHING = web.AppKey("watching", dict)
+CONTROLS = web.AppKey("controls", dict)  # house: the lights it says may be asked about
+ACT_TIMEOUT = 15
 WATCH_KINDS = ("rule", "printer", "night", "problem")
 PRINTER_STATES = ("printing", "paused", "finished", "failed", "stopped", "idle", "off",
                   "unknown", "failing")
@@ -255,6 +257,20 @@ async def _feed(request: web.Request) -> web.WebSocketResponse:
                             audit.record(house_id, "camera", "camera not news", "from a phone",
                                          "ok")
                             await config.tell_cameras(house_id)
+                elif kind == "control" and ready:
+                    # Names only, for matching the owner's words. Home Assistant still decides.
+                    lights = data.get("lights")
+                    if not isinstance(lights, list) or len(lights) > 50:
+                        raise ValueError("bad control")
+                    request.app[CONTROLS][house_id] = [
+                        {"entity_id": i["entity_id"][:255], "name": str(i.get("name", ""))[:100]}
+                        for i in lights if isinstance(i, dict) and isinstance(
+                            i.get("entity_id"), str) and i["entity_id"].startswith("light.")]
+                elif kind == "acted" and ready:
+                    waiting = request.app[ASKED].get((house_id, data.get("id")))
+                    if waiting is not None and not waiting.done():
+                        waiting.set_result({"result": data.get("result"),
+                                            "reason": data.get("reason")})
                 elif kind == "heartbeat" and ready:
                     world.heartbeat()
                 else:
@@ -427,6 +443,33 @@ async def ask_house(app: web.Application, house_id: str, what: str,
     return result if isinstance(result, dict) else None
 
 
+async def act_house(app: web.Application, house_id: str, entity_id: str, action: str,
+                    brightness: int | None, person: str, message: str) -> dict | None:
+    """Ask Home Assistant's gate to act. It decides; this only asks and waits (A1, D1)."""
+    ws = app[SOCKETS].get(house_id)
+    if ws is None:
+        return None
+    key = (house_id, secrets.token_hex(8))
+    waiting = app[ASKED][key] = asyncio.get_running_loop().create_future()
+    request = {"type": "action", "id": key[1], "entity_id": entity_id, "action": action,
+               "brightness": brightness, "person": person[:64], "message": message[:500],
+               "expires": time.time() + 20}
+    try:
+        await ws.send_json(request)
+        async with asyncio.timeout(ACT_TIMEOUT):
+            result = await waiting
+    except (TimeoutError, ConnectionError):
+        result = None
+    finally:
+        app[ASKED].pop(key, None)
+    # Every decision is recorded: who, what, why, and what happened (F3).
+    app[AUDIT].record(house_id, f"asked by {person[:64]}", f"{action} {entity_id}",
+                      str((result or {}).get("reason") or "no answer")[:120],
+                      str((result or {}).get("result") or "no answer")[:40],
+                      approver="the owner's picked lights")
+    return result if isinstance(result, dict) else None
+
+
 async def _answer(app: web.Application, ws: web.WebSocketResponse, house_id: str,
                   data: dict) -> None:
     question, text, talk = data.get("id"), data.get("text"), data.get("conversation")
@@ -524,7 +567,7 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
              memory: Memory | None = None) -> web.Application:
     app = web.Application(client_max_size=4096)
     app[PAIRING], app[AUDIT], app[HOUSES], app[SOCKETS] = pairing, audit, {}, {}
-    app[ASKED], app[PRINTERS], app[WATCHING] = {}, {}, {}
+    app[ASKED], app[PRINTERS], app[WATCHING], app[CONTROLS] = {}, {}, {}, {}
     if history is not None:
         app[HISTORY] = history
     if findings is not None:
@@ -554,6 +597,9 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
             app.on_startup.append(_start)
             app.on_cleanup.append(_stop)
         app[CHAT], app[CONFIG] = page.chat, page
+        page.chat.act = lambda *a: act_house(app, *a)
+        page.chat.controls = lambda house: app[CONTROLS].get(house, [])
+        page.chat.factor_on = lambda: settings.factor() is not None
         app.add_routes(page.routes())
     app.on_shutdown.append(_shutdown)
     return app
