@@ -51,7 +51,7 @@ Leak, smoke, CO, gas, and heat alerts are always on for the safety sensors you s
 |---|---|
 | **Home Assistant and security** | Failed integrations, repeating errors, low batteries, offline devices, broken automations, old backups. Also the security check, every 10 minutes, which tells you about new devices on your network. Home Assistant only sees its own network; to see every network and VLAN, [connect your router](watching.md#connect-your-router). See [Problems with Home Assistant](watching.md#problems-with-home-assistant) and [Security check](watching.md#security-check) |
 | **Locks, doors, and windows** | Locks, doors, windows, garage doors, and motion. See below |
-| **Temperature and humidity** | Too hot, too cold, near freezing, and humid, with your own limits in your home's unit. Leave out sensors that are outside, or meant to be hot or cold; leaving out one reading of a device leaves out its other temperature and humidity readings too |
+| **Temperature and humidity** | Too hot, too cold, near freezing, and humid, with your own limits in your home's unit. Under **Leave out these devices**, pick sensors that are outside, or meant to be hot or cold; every reading of each is left out |
 | **Cameras** | A person while everyone is away, at an open or unlocked door, or at night; a person Frigate does not know; packages; cars that stay in your driveway. See [Cameras](#cameras) below |
 | **3D printers** | Prints finishing, failing, or pausing, and heaters left on. See [3D printers](watching.md#3d-printers) |
 

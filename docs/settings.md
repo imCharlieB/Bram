@@ -50,7 +50,7 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | What BRAM watches > Temperature and humidity | Too hot, too cold, near freezing, humid | Off |
 | | Too hot above, too cold below, near freezing below | 85, 55, 38 °F (29, 13, 3 °C) |
 | | Humid above | 70% |
-| | Leave out these sensors: each one's whole device | None |
+| | Leave out these devices: every temperature and humidity reading of each | None |
 | What BRAM watches > 3D printers | Watch 3D printers | Off; on in Quick setup if any are found |
 | | One switch for each printer | Off: only printers you switch on are watched or shown |
 | Privacy | History of shared devices | Off; on in Quick setup |

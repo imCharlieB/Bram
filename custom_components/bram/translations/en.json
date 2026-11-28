@@ -350,10 +350,12 @@
           "cold_below": "Too cold below",
           "freeze_below": "Near freezing below",
           "humid_above": "Humid above",
-          "comfort_skip": "Leave out these sensors"
+          "comfort_skip_devices": "Leave out these devices",
+          "comfort_skip": "Also leave out these readings that have no device"
         },
         "data_description": {
-          "comfort_skip": "Outdoor sensors, freezers, attics, and others that are meant to be hot or cold."
+          "comfort_skip_devices": "Outdoor sensors, freezers, attics, and others meant to be hot or cold. Every temperature and humidity reading of the device is left out.",
+          "comfort_skip": "Usually empty: only for a reading that is not part of any device."
         }
       },
       "camera_rules": {

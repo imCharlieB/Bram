@@ -411,8 +411,19 @@ class BramOptionsFlow(OptionsFlowWithReload):
                                  ) -> ConfigFlowResult:
         """Too hot, too cold, near freezing, and humid, with the home's own unit."""
         options = dict(self.config_entry.options)
+        registry = er.async_get(self.hass)
+        # Devices first; a reading left out alone before shows as its device.
+        devices = set(options.get("comfort_skip_devices", []))
+        loose = []
+        for entity_id in options.get("comfort_skip", []):
+            found = registry.async_get(entity_id)
+            if found is not None and found.device_id:
+                devices.add(found.device_id)
+            else:
+                loose.append(entity_id)
         if user_input is not None:
             options.pop("comfort_skip", None)
+            options.pop("comfort_skip_devices", None)
             return self.async_create_entry(data={**options, **user_input})
         unit = self.hass.config.units.temperature_unit
         now = limits(unit, options)
@@ -428,8 +439,14 @@ class BramOptionsFlow(OptionsFlowWithReload):
             vol.Required("humid_above", default=now["humid_above"]): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=30, max=100, step=1, unit_of_measurement="%",
                                               mode=selector.NumberSelectorMode.BOX)),
+            vol.Optional("comfort_skip_devices", description={
+                "suggested_value": sorted(devices)}): selector.DeviceSelector(
+                selector.DeviceSelectorConfig(multiple=True, entity=[
+                    selector.EntityFilterSelectorConfig(
+                        domain="sensor", device_class=["temperature", "humidity"]),
+                    selector.EntityFilterSelectorConfig(domain="climate")])),
             vol.Optional("comfort_skip", description={
-                "suggested_value": options.get("comfort_skip", [])}): selector.EntitySelector(
+                "suggested_value": loose}): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=["sensor", "climate"], multiple=True)),
         }))
 

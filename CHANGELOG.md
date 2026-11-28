@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.72.1
+
+Update BRAM in HACS, then restart Home Assistant. The server needs no update.
+
+- **Temperature and humidity** now has **Leave out these devices**: pick the device, such as an outdoor sensor, and every temperature and humidity reading of it is left out. Readings you left out before show as their device.
+
 ## 0.72.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

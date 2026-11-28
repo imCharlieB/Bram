@@ -111,6 +111,8 @@ class HouseRules:
         # not only the reading picked, so its humidity is not watched when its temperature is not.
         self._skip: set[str] = set(options.get("comfort_skip", []))
         registry = er.async_get(hass)
+        for device_id in options.get("comfort_skip_devices", []):
+            self._skip |= {e.entity_id for e in er.async_entries_for_device(registry, device_id)}
         for entity_id in list(self._skip):
             found = registry.async_get(entity_id)
             if found is not None and found.device_id:
