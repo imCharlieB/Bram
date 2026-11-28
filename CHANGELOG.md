@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.70.1
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- Fixed: versions 0.59.0 to 0.70.0 were never released, because a test needed a library that GitHub's build did not have. This release brings all of them.
+
 ## 0.70.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

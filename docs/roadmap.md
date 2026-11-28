@@ -117,7 +117,7 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 | Automations that could not be loaded or name devices that do not exist | ✅ |
 | Automations that fail when they run | 🟡 as a repeating error |
 | Backups old, disk almost full, database size | ✅ |
-| Memory | ⬜ |
+| Home Assistant's own memory use | ⬜ |
 | Updates waiting | ✅ listed only |
 
 ### Home
@@ -149,9 +149,10 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 | Other routers directly: pfSense, UniFi, OpenWrt | ⬜ |
 | Router update waiting, guest Wi-Fi left on | ✅ 0.48 |
 | Changed public address, new port opened, router protection off, unusual data use | ⬜ |
-| Z-Wave locks without S2 security; Bluetooth trackers that follow you home | ⬜ |
+| Bluetooth trackers that follow you home | ⬜ |
 | The model sees only counts and fixed titles from the check; addresses and device IDs removed | ⬜ |
-| Beyond HGA: a new network device while everyone is away is urgent; Home Assistant backups missing or older than a week; certificates about to expire; a security device's battery low | ⬜ |
+| Beyond HGA: a new network device while everyone is away is urgent; Home Assistant backups missing or old | ✅ |
+| Certificates about to expire; a security device's battery low | ⬜ |
 
 ### 3D printers
 

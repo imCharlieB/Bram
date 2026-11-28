@@ -3,7 +3,6 @@ import re
 from pathlib import Path
 
 import pytest
-import yaml
 from aiohttp import web
 
 from bram.audit import Audit
@@ -149,15 +148,15 @@ def test_no_telemetry():
 
 @pytest.mark.rule("F9")
 def test_a_failing_rule_test_blocks_the_release():
-    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    jobs = ci["jobs"]
-    runs = lambda job: [s.get("run", "") for s in jobs[job]["steps"]]  # noqa: E731
-    assert "pytest server/tests" in runs("test")
-    assert "python scripts/rule_coverage.py" in runs("test")
-    assert any("pytest ha_tests" in r for r in runs("home-assistant"))
-    assert {"test", "home-assistant"} <= set(jobs["publish"]["needs"])
-    assert jobs["release"]["needs"] == "publish"
-    assert any("rule_coverage.py --release" in r for r in runs("release"))
+    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    # Each job's text, by its name: no YAML library, so nothing extra to install.
+    jobs = dict(re.findall(r"(?m)^  ([\w-]+):\n((?:    .*\n|\n)*)", ci))
+    assert "run: pytest server/tests" in jobs["test"]
+    assert "run: python scripts/rule_coverage.py" in jobs["test"]
+    assert "pytest ha_tests" in jobs["home-assistant"]
+    assert re.search(r"needs: \[test, home-assistant, image\]", jobs["publish"])
+    assert "needs: publish" in jobs["release"]
+    assert "rule_coverage.py --release" in jobs["release"]
 
 
 @pytest.mark.rule("F3")
