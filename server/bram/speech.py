@@ -146,7 +146,7 @@ async def find(host: str) -> dict:
         return next(({"address": p, **o} for p, o in zip(places, offers, strict=True) if o), None)
 
     hear, speak = await asyncio.gather(look("hear"), look("speak"))
-    return {"hear": hear, "speak": speak}
+    return {"hear": hear, "speak": speak, "server": await find_server(host)}
 
 
 async def transcribe(address: str, pcm: bytes) -> str:
@@ -246,6 +246,43 @@ async def synthesize_server(url: str, text: str, voice: str, model: str = "") ->
     return audio
 
 
+async def server_voices(url: str) -> list[str] | None:
+    """The voices a voice server offers, or None if nothing answers there. Kokoro lists them at
+    /v1/audio/voices, others at /v1/voices; a server that lists none still counts."""
+    try:
+        async with httpx.AsyncClient(timeout=FIND_TIMEOUT, follow_redirects=False) as client:
+            for path in ("/v1/audio/voices", "/v1/voices", "/voices"):
+                try:
+                    reply = await client.get(url + path)
+                except httpx.HTTPError:
+                    return None
+                if reply.status_code != 200:
+                    continue
+                try:
+                    data = reply.json()
+                except ValueError:
+                    continue
+                items = data.get("voices", data.get("data", [])) if isinstance(data, dict) else data
+                names = []
+                for item in items if isinstance(items, list) else []:
+                    name = item if isinstance(item, str) else (
+                        item.get("name") or item.get("id") if isinstance(item, dict) else None)
+                    if valid_voice(name):
+                        names.append(name)
+                return sorted(set(names))[:MAX_VOICES]
+            return []
+    except httpx.HTTPError:
+        return None
+
+
+async def find_server(host: str) -> dict | None:
+    """A voice server in the usual places: Kokoro beside BRAM, or on the machine it runs on."""
+    places = ["http://kokoro:8880", f"http://{host}:8880", "http://host.docker.internal:8880"]
+    found = await asyncio.gather(*(server_voices(p) for p in places))
+    return next(({"address": p, "voices": v} for p, v in zip(places, found, strict=True)
+                 if v is not None), None)
+
+
 class Speech:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -255,7 +292,9 @@ class Speech:
         c = self._settings.channel("speech")
         return {"hear": c.get("hear", ""), "speak": c.get("speak", ""),
                 "voice": c.get("voice", ""), "server": c.get("server", ""),
-                "server_voice": c.get("server_voice", "")}
+                "server_voice": c.get("server_voice", ""),
+                # the last voice server used, still offered after going back to Piper
+                "server_known": c.get("server") or c.get("server_known", "")}
 
     async def use_server(self, body: dict) -> None:
         """A voice server such as Kokoro or Chatterbox, or none to go back to Piper."""
@@ -272,11 +311,20 @@ class Speech:
         return await synthesize_server(url, "Good evening. I am BRAM, at your service.", voice)
 
     async def save(self, body: dict) -> None:
+        """Whisper, Piper and its voice, and a voice server and its voice, all at once."""
         values = {k: await check_address(k, body[k]) if body.get(k) else "" for k in PORTS}
-        voice = body.get("voice") or ""
-        if voice and not valid_voice(voice):
+        voices = {k: body.get(k) or "" for k in ("voice", "server_voice")}
+        if any(v and not valid_voice(v) for v in voices.values()):
             raise SpeechError("That voice name is not valid")
-        self._settings.update_channel("speech", {**values, "voice": voice})
+        server = await check_voice_server(body["server"]) if body.get("server") else ""
+        known = server or (await check_voice_server(body["server_known"])
+                           if body.get("server_known") else "")
+        self._settings.update_channel("speech", {**values, **voices, "server": server,
+                                                 "server_known": known, "chosen": True})
+
+    def chosen(self) -> bool:
+        """Whether voice was ever set up or turned off. Until then BRAM may set it up itself."""
+        return bool(self._settings.channel("speech").get("chosen"))
 
     async def hear(self, pcm: bytes) -> str:
         address = self.config()["hear"]

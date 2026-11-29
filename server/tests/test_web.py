@@ -18,6 +18,7 @@ from bram.pairing import Pairing, ensure_certificate
 from bram.personality import MODES, messages
 from bram.server import CHAT, CONFIG, make_app
 from bram.settings import Settings
+from bram.speech import Speech
 from bram.web import COOKIE, HEADERS, SAMPLE, STATIC
 from bram.world import Event, World
 from fakes import FakeModel
@@ -313,7 +314,7 @@ async def test_voice_on_the_page(page, monkeypatch):
     assert (await page.post("speech", good)).status == 200
     saved = await (await page.get("/api/speech")).json()
     assert saved == {"hear": "127.0.0.1:10300", "speak": "127.0.0.1:10200", "voice": "",
-                     "server": "", "server_voice": ""}
+                     "server": "", "server_voice": "", "server_known": ""}
     heard = []
 
     async def transcribe(address, pcm):
@@ -701,3 +702,27 @@ def test_setup_warns_that_ollama_has_no_login():
     page = (Path(__file__).resolve().parents[1] / "bram/static/index.html").read_text(
         encoding="utf-8")
     assert "Ollama has no login" in page and "Never forward Ollama's port" in page
+
+
+async def test_voice_found_beside_bram_is_set_up_by_itself_once(page, monkeypatch):
+    async def found(host):
+        return {"hear": {"address": "whisper:10300", "voices": []},
+                "speak": {"address": "piper:10200", "voices": []},
+                "server": {"address": "http://kokoro:8880", "voices": ["af_heart"]}}
+
+    async def same(*args):
+        return args[-1].removeprefix("http://") if args[0] in ("hear", "speak") else args[-1]
+
+    monkeypatch.setattr("bram.web.find", found)
+    monkeypatch.setattr("bram.speech.check_address", same)
+    monkeypatch.setattr("bram.speech.check_voice_server", same)
+    page.settings.create_login("Owner", PASSWORD)
+    await page.login()
+    first = await (await page.post("speech-find", {"host": "127.0.0.1"})).json()
+    assert first["set_up"]
+    assert Speech(page.settings).config() == {
+        "hear": "whisper:10300", "speak": "piper:10200", "voice": "", "server": "",
+        "server_voice": "", "server_known": "http://kokoro:8880"}
+    page.settings.update_channel("speech", {"hear": "", "speak": ""})  # turned off
+    again = await (await page.post("speech-find", {"host": "127.0.0.1"})).json()
+    assert "set_up" not in again and Speech(page.settings).config()["speak"] == ""

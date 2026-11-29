@@ -768,53 +768,61 @@ function bubble(role, text, facts = []) {
 const MAX_TALK = 30000;
 let player = null, playing = null, recording = null;
 
-async function loadVoice() {
+// Every voice in one list: Piper's, and a voice server's such as Kokoro. Found by themselves.
+let voiceNow = {}, voiceFound = {};
+const serverName = (url) => /8880|kokoro/i.test(url) ? "Kokoro" : /9527|vibe/i.test(url) ? "VibeVoice" : "Voice server";
+
+async function loadVoice(look = true) {
   const voice = await api("speech");
+  voiceNow = voice;
   $("voice-hear").value = voice.hear;
   $("voice-speak").value = voice.speak;
   $("voice-server").value = voice.server || "";
-  $("voice-server-voice").value = voice.server_voice || "";
-  voiceName = voice.voice;
-  for (const [id, address] of [["hear", voice.hear], ["speak", voice.speak]]) {
-    $(`${id}-dot`).className = address ? "dot up" : "dot";
-    $(`${id}-state`).textContent = address ? `On, using ${address}` : "Not set up";
-  }
-  if (voice.server) { $("speak-dot").className = "dot up"; $("speak-state").textContent = `On, using the voice server ${voice.server}`; }
-  const on = Boolean(voice.hear || voice.speak || voice.server);
-  $("voice-find").textContent = on ? "Look again" : "Set up voice";
-  $("voice-tests").hidden = !on;
-  $("voice-test").hidden = !voice.speak && !voice.server;
+  $("hear-dot").className = voice.hear ? "dot up" : "dot";
+  $("hear-state").textContent = voice.hear ? `Whisper, at ${voice.hear}` : "Not set up";
+  const speaking = voice.server ? `${serverName(voice.server)}: ${voice.server_voice || "its own voice"}`
+    : voice.speak ? `Piper: ${voice.voice || "its own voice"}` : "";
+  $("speak-dot").className = speaking ? "dot up" : "dot";
+  $("speak-state").textContent = !speaking ? "Not set up"
+    : speaking + (voice.server && voice.speak ? ", or Piper while it is stopped" : "");
+  const speaks = Boolean(voice.speak || voice.server);
+  $("voice-test").hidden = !speaks;
   $("hear-test").hidden = !voice.hear;
-  $("voice-choose").hidden = $("voice-missing").hidden = true;
+  $("voice-off").hidden = !(speaks || voice.hear);
   $("talk").hidden = !voice.hear;
-  $("aloud-box").hidden = !voice.speak && !voice.server;
+  $("aloud-box").hidden = !speaks;
+  if (look) await findVoices(voice.server_known ? { server: voice.server_known } : {});
 }
 
-let voiceName = "";
-
-function showVoices(voices) {
-  const language = (navigator.language || "en").slice(0, 2).toLowerCase();
-  const mine = voices.filter((voice) => voice.language.toLowerCase().startsWith(language));
-  const list = mine.length ? mine : voices;
-  const options = [["", "Piper's own choice"], ...list.map((voice) => [voice.name, `${voice.ready ? "" : "\u2601 "}${voice.name.replaceAll("_", " ").replaceAll("-", " ")}`])];
+async function findVoices(addresses = {}) {
+  voiceFound = await api("speech-find", { host: location.hostname, ...addresses });
+  if (voiceFound.set_up) { await loadVoice(false); say("voice-message", "Found and set up by itself. Choose a voice below if you like.", "good"); }
+  const { hear, speak, server } = voiceFound;
+  const options = [];
+  if (server) for (const name of server.voices.length ? server.voices : [""]) options.push([`server:${name}`, `${serverName(server.address)}: ${name || "its own voice"}`]);
+  if (speak) {
+    const language = (navigator.language || "en").slice(0, 2).toLowerCase();
+    const mine = speak.voices.filter((v) => v.language.toLowerCase().startsWith(language));
+    options.push(["piper:", "Piper: its own voice"], ...(mine.length ? mine : speak.voices).map((v) => [`piper:${v.name}`, `Piper: ${v.ready ? "" : "\u2601 "}${v.name}`]));
+  }
+  const now = voiceNow.server ? `server:${voiceNow.server_voice || ""}` : `piper:${voiceNow.voice || ""}`;
   $("voice-list").replaceChildren(...options.map(([value, text]) => {
     const option = element("option", text);
     option.value = value;
-    option.selected = value === voiceName;
+    option.selected = value === now;
     return option;
   }));
-  $("voice-pick").hidden = !$("voice-speak").value;
+  $("voice-pick").hidden = !options.length;
+  $("voice-missing").hidden = Boolean(hear && (speak || server));
+  if (!$("voice-hear").value && hear) $("voice-hear").value = hear.address;
+  if (!$("voice-speak").value && speak) $("voice-speak").value = speak.address;
+  if (!$("voice-server").value && server) $("voice-server").value = server.address;
+  return options.length ? "" : "No voices found yet.";
 }
 
-function showFound(hear, speak) {
-  const set = (id, found) => {
-    $(`${id}-dot`).className = found ? "dot up" : "dot down";
-    $(`${id}-state`).textContent = found ? `Found at ${found}` : "Not found";
-  };
-  set("hear", hear);
-  set("speak", speak);
-  $("voice-choose").hidden = !hear && !speak;
-  $("voice-missing").hidden = Boolean(hear && speak);
+function chosenVoice() {
+  const [kind, ...rest] = $("voice-list").value.split(":");
+  return { kind, name: rest.join(":") };
 }
 
 function hush() {
@@ -2019,48 +2027,28 @@ $("aloud").addEventListener("change", () => {
   if (!$("aloud").checked) hush();
   try { localStorage.setItem("aloud", $("aloud").checked ? "yes" : "no"); } catch { /* not remembered */ }
 });
-onClick("voice-find", "voice-message", async () => {
-  const { hear, speak: voice } = await api("speech-find", { host: location.hostname });
-  if (hear) $("voice-hear").value = hear.address;
-  if (voice) $("voice-speak").value = voice.address;
-  showFound(hear?.address || $("voice-hear").value, voice?.address || $("voice-speak").value);
-  showVoices(voice?.voices || []);
-  return hear || voice ? "Choose a voice, listen, then turn it on." : "";
-});
-onClick("voice-load", "voice-message", async () => {
-  const { voices } = await api("speech-voices", { address: $("voice-speak").value });
-  showFound($("voice-hear").value, $("voice-speak").value);
-  showVoices(voices);
-  return "Now press Turn on voice.";
-});
-onClick("voice-server-preview", "voice-message", async () => {
-  await play("speech-server-preview", { server: $("voice-server").value, voice: $("voice-server-voice").value });
-});
-onClick("voice-server-save", "voice-message", async () => {
-  const confirm = await askPassword("BRAM's words will be sent to this voice server on your network.");
-  await api("speech-server", { confirm, server: $("voice-server").value, server_voice: $("voice-server-voice").value });
-  await loadVoice();
-  return "BRAM speaks through the voice server now.";
-});
-onClick("voice-server-off", "voice-message", async () => {
-  const confirm = await askPassword("Go back to Piper?");
-  await api("speech-server", { confirm, server: "", server_voice: "" });
-  await loadVoice();
-  return "Back to Piper.";
-});
+onClick("voice-find", "voice-message", async () => findVoices());
+onClick("voice-load", "voice-message", async () => findVoices({ hear: $("voice-hear").value, speak: $("voice-speak").value, server: $("voice-server").value }));
 onClick("voice-preview", "voice-message", async () => {
-  await play("speech-preview", { address: $("voice-speak").value, voice: $("voice-list").value });
+  const { kind, name } = chosenVoice();
+  if (kind === "server") await play("speech-server-preview", { server: voiceFound.server.address, voice: name });
+  else await play("speech-preview", { address: voiceFound.speak?.address || $("voice-speak").value, voice: name });
 });
 onClick("voice-save", "voice-message", async () => {
-  const confirm = await askPassword("Your voice will be sent to these machines on your network.");
-  await api("speech", { confirm, hear: $("voice-hear").value, speak: $("voice-speak").value, voice: $("voice-list").value || "" });
-  await loadVoice();
-  return "Voice is on. Test it above, or hold the talk button on Home.";
+  const { kind, name } = chosenVoice();
+  const confirm = await askPassword("BRAM's words go to this voice, on your own network.");
+  await api("speech", { confirm, hear: voiceFound.hear?.address || $("voice-hear").value,
+    speak: voiceFound.speak?.address || $("voice-speak").value,
+    voice: kind === "piper" ? name : voiceNow.voice || "",
+    server: kind === "server" ? voiceFound.server.address : "", server_voice: kind === "server" ? name : "",
+    server_known: voiceFound.server?.address || "" });
+  await loadVoice(false);
+  return "BRAM speaks with this voice now. Test it above.";
 });
 onClick("voice-off", "voice-message", async () => {
   const confirm = await askPassword("Turn off hearing and speaking?");
-  await api("speech", { confirm, hear: "", speak: "", voice: "" });
-  await loadVoice();
+  await api("speech", { confirm, hear: "", speak: "", voice: "", server: "", server_voice: "" });
+  await loadVoice(false);
   return "Voice is off.";
 });
 onClick("voice-test", "voice-message", async () => {

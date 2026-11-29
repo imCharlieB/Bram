@@ -127,8 +127,14 @@ async def test_find(monkeypatch):
         return None
 
     monkeypatch.setattr("bram.speech.describe", fake)
+
+    async def kokoro(host):
+        return {"address": "http://kokoro:8880", "voices": ["af_heart"]}
+
+    monkeypatch.setattr("bram.speech.find_server", kokoro)
     assert await find("127.0.0.1") == {
-        "hear": {"address": "127.0.0.1:10300", "name": "whisper", "voices": []}, "speak": None}
+        "hear": {"address": "127.0.0.1:10300", "name": "whisper", "voices": []}, "speak": None,
+        "server": {"address": "http://kokoro:8880", "voices": ["af_heart"]}}
 
 
 async def test_nothing_listening():
@@ -165,7 +171,7 @@ async def test_settings():
         await speech.save({"speak": "127.0.0.1", "voice": "../x"})
     await speech.save({"hear": "127.0.0.1", "speak": "", "voice": "en_US-a-medium"})
     assert speech.config() == {"hear": "127.0.0.1:10300", "speak": "", "voice": "en_US-a-medium",
-                                "server": "", "server_voice": ""}
+                                "server": "", "server_voice": "", "server_known": ""}
     settings.close()
 
 

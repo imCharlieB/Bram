@@ -134,16 +134,15 @@ Their models are downloaded on first start, so allow a few minutes. Optional sta
 
 ### Set it up
 
-1. On BRAM's page, go to **Settings > Voice** and press **Set up voice**. BRAM looks beside itself and on its own machine.
-2. Choose a voice and press **Listen**. A cloud means it is downloaded the first time.
-3. Press **Turn on voice**.
-4. Use **Test speaking** and **Hold and talk to test hearing**.
+1. On BRAM's page, go to **Settings > Voice**. BRAM looks for Whisper, Piper, and a voice server such as Kokoro beside itself and on its own machine. The first time it finds them, it sets them up by itself, speaking with Piper, the quickest.
+2. **BRAM's voice** lists every voice: Piper's, and the voice server's, such as **Kokoro: af_heart**. Choose one, press **Listen**, then **Use this voice**. A cloud means a Piper voice downloads the first time.
+3. Use **Test speaking** and **Hold and talk to test hearing**.
 
-If nothing is found, the page shows how to add them. If they run on another machine, open **Advanced**, enter their addresses, and press **Use these addresses**.
+Choosing a voice server's voice keeps Piper set up: if the voice server stops, BRAM speaks with Piper. Choosing a Piper voice keeps the voice server in the list. If nothing is found, the page shows how to add them. If they run on another machine, such as a voice server on a machine with a GPU, open **Addresses**, enter them, and press **Look for voices at these addresses**.
 
 ### A voice server
 
-Instead of Piper, BRAM can speak through any voice server on your network that speaks OpenAI's speech format: Kokoro, for a more natural everyday voice, or Chatterbox, with a voice you cloned from your own clips. BRAM includes no voices. Kokoro comes in `compose.voice.yaml` and `compose.full.yaml`: in Portainer, set the stack's environment variable `BRAM_KOKORO=1` to run it, `BRAM_PIPER=0` to stop Piper if you no longer want it, and `BRAM_KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:latest` on a machine with an NVIDIA GPU. For a cloned voice on a machine with an NVIDIA GPU, `compose.full.yaml` and `compose.voice.yaml` also have VibeVoiceFusion: set `COMPOSE_PROFILES=clone`, set it up on its own page at `http://HOST:9527`, then use that address and your voice's name here. If the voice server is stopped, such as while you use the GPU for something else, BRAM speaks with Piper instead. Or run a server yourself, then on **Settings > Voice**, open **Voice server**, enter its address, such as `http://HOST:8880`, and the voice name, press **Listen**, then **Use this voice**. **Back to Piper** returns to Piper. Move it to another machine, such as one with a GPU, by changing the address.
+Instead of Piper, BRAM can speak through any voice server on your network that speaks OpenAI's speech format: Kokoro, for a more natural everyday voice, or Chatterbox, with a voice you cloned from your own clips. BRAM includes no voices. Kokoro comes in `compose.voice.yaml` and `compose.full.yaml`: in Portainer, set the stack's environment variable `BRAM_KOKORO=1` to run it, `BRAM_PIPER=0` to stop Piper if you no longer want it, and `BRAM_KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:latest` on a machine with an NVIDIA GPU. For a cloned voice on a machine with an NVIDIA GPU, `compose.full.yaml` and `compose.voice.yaml` also have VibeVoiceFusion: set `COMPOSE_PROFILES=clone`, set it up on its own page at `http://HOST:9527`, then use that address and your voice's name here. If the voice server is stopped, such as while you use the GPU for something else, BRAM speaks with Piper instead. Or run a server yourself. Its voices appear in **BRAM's voice** with Piper's. For one on another machine, enter its address under **Addresses**, such as `http://HOST:8880`; use `http`, not `https`.
 
 ### Use it
 

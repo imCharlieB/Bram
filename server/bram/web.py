@@ -39,7 +39,17 @@ from .patterns import unusual_text
 from .personality import CUSTOM_LIMIT, MODES, messages
 from .router import Router, RouterError
 from .settings import Settings, login_matches, owner_name
-from .speech import MAX_AUDIO, MAX_SPEAK, Speech, SpeechError, describe, find
+from .speech import (
+    MAX_AUDIO,
+    MAX_SPEAK,
+    Speech,
+    SpeechError,
+    check_address,
+    check_voice_server,
+    describe,
+    find,
+    server_voices,
+)
 from .thinking import Thinker
 from .trends import harder_text
 from .world import World
@@ -859,10 +869,43 @@ class ConfigPage:
         return _json(self.speech.config())
 
     async def _find_speech(self, request: web.Request) -> web.Response:
-        host = (await _body(request)).get("host")
+        body = await _body(request)
+        host = body.get("host")
         if not isinstance(host, str) or len(host) > 100:
             return _json({"error": "Invalid address"}, 400)
-        return _json(await find(f"[{host}]" if ":" in host else host))
+        found = await find(f"[{host}]" if ":" in host else host)
+        # Addresses typed on the page win over the usual places.
+        for kind in ("hear", "speak"):
+            if isinstance(given := body.get(kind), str) and given.strip():
+                try:
+                    address = await check_address(kind, given)
+                except SpeechError as err:
+                    return _json({"error": str(err)}, 400)
+                offer = await describe(kind, address)
+                found[kind] = {"address": address, **offer} if offer else None
+        if isinstance(given := body.get("server"), str) and given.strip():
+            try:
+                url = await check_voice_server(given)
+            except SpeechError as err:
+                return _json({"error": str(err)}, 400)
+            voices = await server_voices(url)
+            found["server"] = {"address": url, "voices": voices} if voices is not None else None
+        elif not self.speech.chosen() and (found["hear"] or found["speak"] or found["server"]):
+            # Installed with BRAM and never set up: use them. Piper speaks first, as the
+            # quickest; a voice server's voices are offered beside it.
+            try:
+                await self.speech.save({
+                    "hear": (found["hear"] or {}).get("address", ""),
+                    "speak": (found["speak"] or {}).get("address", ""),
+                    "server": "" if found["speak"] else (found["server"] or {}).get("address", ""),
+                    "server_known": (found["server"] or {}).get("address", "")})
+            except SpeechError:
+                pass  # an address that cannot be used: left for the owner to choose
+            else:
+                self._audit.record("server", "config page", "voice set up by itself",
+                                   "found beside BRAM", "ok")
+                found["set_up"] = True
+        return _json(found)
 
     async def _voices(self, request: web.Request) -> web.Response:
         address = (await _body(request)).get("address")

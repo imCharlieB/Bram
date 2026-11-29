@@ -130,6 +130,7 @@ def test_one_persons_conversation_is_never_anothers(tmp_path):
 KNOWN = {
     "api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.com",  # cloud models
     "api.x.ai",  # Grok, a cloud model too, only once the owner picks it
+    "host.docker.internal",  # Docker's name for BRAM's own machine, for a voice server there
     "api.telegram.org", "t.me",  # Telegram, if the owner links it
     "nominatim.openstreetmap.org",  # places by name, only with its own switch on
     "github.com", "frigate.video",  # links shown on the page, never fetched

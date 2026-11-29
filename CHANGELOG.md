@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.82.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- **Settings > Voice** is simpler: one **BRAM's voice** list with every voice from Piper and from a voice server such as Kokoro, with **Listen** and **Use this voice**. Whisper, Piper, and Kokoro installed beside BRAM are found and set up by themselves the first time. The voice server is remembered after going back to Piper, and the addresses are tucked under **Addresses**.
+
 ## 0.81.1
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
