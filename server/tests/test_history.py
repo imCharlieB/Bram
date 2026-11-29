@@ -248,3 +248,30 @@ def test_yard_sensors_are_outside_not_inside(env):
     env.say("weather.home", "other", "sunny", values={"now": 50.0, "unit": "F"})
     env.minutes(130)
     assert env.h.series("h1", 1)[0]["outside"] == 50  # a weather entity comes first
+
+
+def test_a_reading_far_from_its_usual_hour_is_unusual(env):
+    def reading(entity, name, value, unit, kind="temperature"):
+        env.say(entity, kind, str(value), name, values={"now": value, "unit": unit})
+
+    reading("sensor.freezer", "Freezer", 0.0, "°F")
+    reading("sensor.yard", "Back yard", 40.0, "°F")
+    reading("sensor.energy", "Energy", 900.0, "kWh", "other")
+    env.minutes(6)
+    # Four weeks of hours already kept: at this hour the freezer was -2 to 1, the yard 30 to 50.
+    with sqlite3.connect(env.path) as db:
+        ids = dict(db.execute("SELECT entity_id, id FROM device"))
+        for day in range(1, 21):
+            at = int(env.now // HOUR * HOUR - day * 86400)
+            db.execute("INSERT INTO hourly VALUES (?, ?, -2, 0, 1)", (ids["sensor.freezer"], at))
+            db.execute("INSERT INTO hourly VALUES (?, ?, 30, 40, 50)", (ids["sensor.yard"], at))
+            db.execute("INSERT INTO hourly VALUES (?, ?, 1, 1, 2)", (ids["sensor.energy"], at))
+    assert env.h.unusual("h1", UTC) == []
+    # Now the freezer warms, the yard heats up, and the energy total goes up as it always does.
+    reading("sensor.freezer", "Freezer", 18.0, "°F")
+    reading("sensor.yard", "Back yard", 90.0, "°F")
+    reading("sensor.energy", "Energy", 950.0, "kWh", "other")
+    env.minutes(25)
+    (found,) = env.h.unusual("h1", UTC)
+    assert found["entity_id"] == "sensor.freezer"
+    assert found["text"].startswith("Freezer is 18°F at ")

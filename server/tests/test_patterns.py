@@ -74,3 +74,26 @@ def test_open_at_an_hour_it_never_is_is_unusual():
     usual.sort(key=lambda c: (c[0], c[3]))
     assert unusual(usual, ZONE, night(0, 16, 30)) == []  # open when it usually is
     assert unusual(changes[-5:], ZONE, late + 900) == []  # too little history to know
+
+
+def test_a_reading_far_from_its_usual_at_this_hour_is_unusual():
+    from bram.patterns import unusual_readings, unusual_text
+
+    now = night(0, 3, 20)  # 3 AM today
+    # A freezer: between -2 and 1 at 3 AM for 20 nights. Power: 100 to 300 W.
+    hourly = [(1, "Freezer", "°F", night(d, 3), -2.0, 1.0) for d in range(1, 21)]
+    hourly += [(2, "Power", "W", night(d, 3), 100.0, 300.0) for d in range(1, 21)]
+    recent = {1: [14.0, 15.0, 15.5, 16.0], 2: [150.0, 160.0, 170.0, 180.0]}
+    (found,) = unusual_readings(hourly, recent, ZONE, now)
+    assert found["device"] == 1
+    assert unusual_text(found) == ("Freezer is 16°F at 3 AM. In the last 20 days it was "
+                                   "never above 1°F at this hour.")
+    # Big power in the night, below too.
+    recent = {2: [2500.0] * 4}
+    (found,) = unusual_readings(hourly, recent, ZONE, now)
+    assert "Power is 2,500 W" in found["text"]
+    assert unusual_readings(hourly, {2: [20.0] * 4}, ZONE, now)[0]["text"].count("below")
+    # Only a moment out, just past its edge, or too little history: nothing.
+    assert unusual_readings(hourly, {1: [0.0, 0.0, 0.0, 16.0]}, ZONE, now) == []
+    assert unusual_readings(hourly, {1: [1.5] * 4}, ZONE, now) == []
+    assert unusual_readings(hourly[:10], {1: [16.0] * 4}, ZONE, now) == []

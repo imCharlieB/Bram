@@ -378,6 +378,15 @@ async def test_unusual_hours_are_told_only_when_turned_on(env):
     assert len(env.texts()) == 1
 
 
+async def test_an_unusual_reading_is_told(env):
+    said = "Attic is 41°C at 3 AM. In the last 20 days it was never above 30°C at this hour."
+    await more(env, unusual=True)
+    await temperature(env, "41", "°C")
+    env.rules.unusual = {HEAT: said}
+    await env.wait(1)
+    assert env.texts() == [said]
+
+
 async def test_leaving_out_one_reading_leaves_out_its_whole_device(hass, env):
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er

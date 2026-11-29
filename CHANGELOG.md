@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.74.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- **Unusual hours** now covers readings: BRAM learns each indoor temperature, humidity, and power reading's usual range at each hour of the day, and when one is far outside it for 20 minutes, such as a freezer warmer than it ever gets or big power use at 3 AM, it shows on Home and in chat. The phone switch is now called **Something unusual for this time of day** and covers both.
+
 ## 0.73.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

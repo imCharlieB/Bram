@@ -68,7 +68,7 @@ TOGETHER = {
     "offline": "I can't see these. They are offline: {names}.",
     "motion_away": "Motion while everyone I track is away: {names}.",
     "left_on": "Everyone I track is away, and these are on: {names}.",
-    "unusual": "These are open or unlocked at an hour they never are: {names}.",
+    "unusual": "These are unusual for this time of day: {names}.",
 }
 
 
@@ -264,7 +264,7 @@ class HouseRules:
             for entity_id, text in self.unusual.items():
                 state = self._hass.states.get(entity_id)
                 if (entity_id in self._entities and state is not None
-                        and state.state in ("on", "open", "unlocked")):
+                        and state.state not in ("off", "closed", "locked", *UNKNOWN)):
                     yield "unusual", entity_id, 0, text
         if away:
             for entity_id in self._left_on:
@@ -425,7 +425,7 @@ class HouseRules:
                  "too_cold": "too cold", "freezing": "near freezing", "humid": "humid",
                  "check": "still open at its nightly check",
                  "left_on": "on while everyone is away",
-                 "unusual": "open at an hour it never is"}
+                 "unusual": "unusual for this time of day"}
         for key, (rule, wait, _text) in facts.items():
             if key in self._muted:
                 continue

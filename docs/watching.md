@@ -522,8 +522,10 @@ It skips anything one of your rules already covers, such as **Open at night** or
 
 BRAM learns when each door, window, garage door, and lock you share is usually open or unlocked, from **Keep history** on BRAM's page. When one has been open or unlocked for 10 minutes at an hour it never was in the last 4 weeks, it is unusual: "Garage door is open at 2 AM. In the last 27 days it was never open at this hour."
 
+It learns your readings the same way. For each indoor temperature, humidity, and power reading, it keeps the lowest and highest it was at each hour of the day over the last 4 weeks. When one has been well above or below all of them for 20 minutes, it is unusual too: "Freezer is 16°F at 3 AM. In the last 20 days it was never above 1°F at this hour." Or big power use in the middle of the night. "Well" means more than a quarter of its usual spread past its edge, so a reading just past its usual is not news. Outdoor sensors (by area or name, such as Back yard), the weather, and totals that only go up, such as kWh, are left out.
+
 - On Home, under **I noticed**, and in chat, right away.
-- On your phone only if you turn on **Open or unlocked at an hour it never is**, under **What BRAM watches > Locks, doors, and windows > Learned from your home**. It is told even in quiet hours, once each time.
+- On your phone only if you turn on **Something unusual for this time of day**, under **What BRAM watches > Locks, doors, and windows > Learned from your home**. It is told even in quiet hours, once each time, and only for things you share.
 - It needs at least 14 days with that hour known; a day the server was not recording never counts as closed. Code finds it; no model is involved.
 
 ### Left on while everyone is away

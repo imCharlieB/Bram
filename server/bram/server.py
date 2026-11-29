@@ -381,8 +381,8 @@ async def tell_checks(app: web.Application, house_id: str, told: dict[str, tuple
 
 
 async def tell_unusual(app: web.Application, house_id: str, told: dict[str, tuple]) -> None:
-    """What is open or unlocked at an unusual hour, for Home Assistant to tell, if the owner
-    turned that on there (F4)."""
+    """What is unusual for this hour (open, unlocked, or a reading), for Home Assistant to
+    tell, if the owner turned that on there (F4)."""
     ws, house = app[SOCKETS].get(house_id), app[HOUSES].get(house_id)
     if ws is None or house is None or _older(house[0].version, (0, 72)) or SETTINGS not in app:
         return

@@ -64,7 +64,7 @@ The locks and doors page, titled **Locks, doors, windows, and motion**, is in th
 | **Locks** | **Unlocked at night**, and **A lock or door sensor goes offline** |
 | **Doors and windows** | **Left open**, and how many minutes that means. Which kinds count: doors, windows, garage doors and gates. **Open at night**, and **Open while heating or cooling** |
 | **While everyone is away** | **A lock unlocked, or a door or window open**, and **Motion**. Every door and window counts here. Pets can set off motion |
-| **Learned from your home** | **Open or unlocked at an hour it never is**: told when a door, window, garage door, or lock has been open or unlocked for 10 minutes at an hour it never was in the last 4 weeks. Needs history. See [Unusual hours](watching.md#unusual-hours) |
+| **Learned from your home** | **Something unusual for this time of day**: told when a door, window, garage door, or lock has been open or unlocked for 10 minutes at an hour it never was in the last 4 weeks, or an indoor temperature, humidity, or power reading has been far from everything it was at this hour for 20 minutes. Needs history. See [Unusual hours](watching.md#unusual-hours) |
 
 Turn off **Count windows** if you sleep with windows open.
 

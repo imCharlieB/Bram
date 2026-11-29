@@ -46,7 +46,7 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Open while heating or cooling | Off |
 | While everyone is away | A lock unlocked, or a door or window open | Off |
 | | Motion | Off |
-| Learned from your home | Open or unlocked at an hour it never is | Off |
+| Learned from your home | Something unusual for this time of day: open, unlocked, or a reading far from its usual | Off |
 | What BRAM watches > Temperature and humidity | Too hot, too cold, near freezing, humid | Off |
 | | Too hot above, too cold below, near freezing below | 85, 55, 38 °F (29, 13, 3 °C) |
 | | Humid above | 70% |

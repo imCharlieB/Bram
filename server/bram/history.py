@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from .nights import KEEP_DAYS, summarize
 from .nights import KINDS as LEARN_KINDS
 from .patterns import DAYS as CHECK_DAYS
-from .patterns import evening_checks, left_on_away, unusual
+from .patterns import evening_checks, left_on_away, unusual, unusual_readings
 from .world import MEANING, UNUSABLE, Event, World
 
 SLOT, HOUR = 300, 3600
@@ -55,6 +55,9 @@ TABLES = ("reading", "hourly", "change", "run")
 
 OUTDOOR = ("outside", "outdoor", "yard", "garden", "porch", "patio", "deck", "driveway",
            "exterior", "balcony", "terrace", "lawn")
+
+
+USUAL_UNITS = ("°F", "°C", "W", "kW")  # readings with a usual range by hour
 
 
 def outdoors(name: str, area: str) -> bool:
@@ -445,6 +448,27 @@ class History:
             "AND device.kind IN ('opening', 'lock') AND change.at >= ? "
             "ORDER BY change.device, change.at", (house_id, since))]
         found = unusual(changes, zone, self._clock())
+        # Readings too: well outside what they are at this hour. Not outdoors, nor the weather.
+        # Only temperature, humidity and power: totals like kWh only ever go up.
+        devices = {r[0]: r for r in self._db.execute(
+            "SELECT id, entity_id, name, unit, area, kind, metric FROM device "
+            "WHERE house_id = ? AND kind != 'climate'", (house_id,)).fetchall()}
+        inside = {d for d, r in devices.items()
+                  if (r[3] in USUAL_UNITS or r[6] == "humidity")
+                  and not r[1].startswith("weather.") and not outdoors(r[2], r[4])}
+        rows = self._db.execute(
+            "SELECT h.device, h.at, h.lo, h.hi FROM hourly h JOIN device d ON d.id = h.device "
+            "WHERE d.house_id = ? AND h.at >= ?", (house_id, since))
+        hourly = [(r[0], devices[r[0]][2], devices[r[0]][3], r[1], r[2], r[3])
+                  for r in rows if r[0] in inside]
+        recent: dict[int, list[float]] = {}
+        for device, value in self._db.execute(
+                "SELECT r.device, r.avg FROM reading r JOIN device d ON d.id = r.device "
+                "WHERE d.house_id = ? AND r.at >= ? ORDER BY r.at",
+                (house_id, self._clock() - 1800)):
+            recent.setdefault(device, []).append(value)
+        for item in unusual_readings(hourly, recent, zone, self._clock()):
+            found.append({"entity_id": devices[item["device"]][1], "text": item["text"]})
         self._unusual[house_id] = ((slot, str(zone)), found)
         return found
 

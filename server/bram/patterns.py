@@ -135,7 +135,56 @@ def unusual(changes: Iterable[tuple[str, str, str, float, str]], zone: ZoneInfo,
 
 def unusual_text(item: dict) -> str:
     """Fixed words: what is open, and how BRAM knows it is unusual."""
+    if "text" in item:
+        return item["text"]
     what = "unlocked" if item["kind"] == "lock" else "open"
     hour = datetime.time(item["hour"]).strftime("%I %p").lstrip("0")
     return (f"{item['name']} is {what} at {hour}. In the last {item['days']} days it was never "
             f"{what} at this hour.")
+
+
+# A reading far outside the range it has kept at this hour of the day, for twenty minutes.
+STAY_OUT = 4  # five-minute readings in a row
+
+
+def _number(value: float, unit: str) -> str:
+    shown = f"{value:,.0f}" if abs(value) >= 100 else f"{value:.1f}".rstrip("0").rstrip(".")
+    if unit in ("%", "\u00b0F", "\u00b0C"):
+        return f"{shown}{unit}"
+    return f"{shown} {unit}".strip()
+
+
+def unusual_readings(hourly: Iterable[tuple[int, str, str, float, float, float]],
+                     recent: dict[int, list[float]], zone: ZoneInfo,
+                     now: float) -> list[dict]:
+    """From hourly rows (device, name, unit, at, lo, hi) and each device's latest five-minute
+    averages, oldest first: readings well above or below everything they were at this hour in
+    the last four weeks, for the last twenty minutes. Code only."""
+    hour = datetime.datetime.fromtimestamp(now, zone).hour
+    ranges: dict[int, list[tuple[float, float]]] = {}
+    names: dict[int, tuple[str, str]] = {}
+    for device, name, unit, at, lo, hi in hourly:
+        if lo is None or hi is None or now - at > UNUSUAL_DAYS * 86400:
+            continue
+        if datetime.datetime.fromtimestamp(at, zone).hour == hour:
+            ranges.setdefault(device, []).append((lo, hi))
+            names[device] = (name, unit)
+    found = []
+    for device, seen in ranges.items():
+        last = recent.get(device, [])[-STAY_OUT:]
+        if len(seen) < MIN_KNOWN or len(last) < STAY_OUT:
+            continue
+        low, high = min(lo for lo, _ in seen), max(hi for _, hi in seen)
+        margin = max((high - low) * .25, abs(high) * .05, .5)
+        name, unit = names[device]
+        if all(v > high + margin for v in last):
+            side, edge = "above", high
+        elif all(v < low - margin for v in last):
+            side, edge = "below", low
+        else:
+            continue
+        at = datetime.time(hour).strftime("%I %p").lstrip("0")
+        found.append({"device": device, "text": (
+            f"{name} is {_number(last[-1], unit)} at {at}. In the last {len(seen)} days it was "
+            f"never {side} {_number(edge, unit)} at this hour.")})
+    return found[:10]
