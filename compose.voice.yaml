@@ -10,8 +10,11 @@ services:
       - whisper-data:/data
     security_opt: ["no-new-privileges:true"]
 
+  # BRAM_PIPER=0 turns Piper off, such as when Kokoro speaks instead. 1, the default, runs it.
   piper:
     image: rhasspy/wyoming-piper:2.5.4
+    deploy:
+      replicas: ${BRAM_PIPER:-1}
     command: ["--voice", "${BRAM_PIPER_VOICE:-en_US-lessac-medium}"]
     restart: unless-stopped
     ports:
@@ -20,6 +23,45 @@ services:
       - piper-data:/data
     security_opt: ["no-new-privileges:true"]
 
+  # A more natural voice: on BRAM's page, Settings, Voice, Voice server, http://HOST:8880.
+  # BRAM_KOKORO=1 runs it (0, the default, does not). On a machine with an NVIDIA GPU, set
+  # BRAM_KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:latest
+  kokoro:
+    image: ${BRAM_KOKORO_IMAGE:-ghcr.io/remsky/kokoro-fastapi-cpu:latest}
+    restart: unless-stopped
+    ports:
+      - "8880:8880"
+    deploy:
+      replicas: ${BRAM_KOKORO:-0}
+    security_opt: ["no-new-privileges:true"]
+
+  # Voice cloning, for a machine with an NVIDIA GPU only: built from its source, a large
+  # download. Off unless the stack sets COMPOSE_PROFILES=clone. Upload a clip with a name, then
+  # use that name on BRAM's page, Settings, Voice, Voice server, http://HOST:4123.
+  chatterbox:
+    build:
+      context: https://github.com/travisvn/chatterbox-tts-api.git
+      dockerfile: docker/Dockerfile.gpu
+    profiles: ["clone"]
+    restart: unless-stopped
+    ports:
+      - "4123:4123"
+    environment:
+      DEVICE: cuda
+    volumes:
+      - chatterbox-voices:/voices
+      - chatterbox-cache:/cache
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   whisper-data:
   piper-data:
+  chatterbox-voices:
+  chatterbox-cache:

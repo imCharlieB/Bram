@@ -143,7 +143,7 @@ If nothing is found, the page shows how to add them. If they run on another mach
 
 ### A voice server
 
-Instead of Piper, BRAM can speak through any voice server on your network that speaks OpenAI's speech format: Kokoro, for a more natural everyday voice, or Chatterbox, with a voice you cloned from your own clips. BRAM includes no voices. Run the server yourself, then on **Settings > Voice**, open **Voice server**, enter its address, such as `http://HOST:8880`, and the voice name, press **Listen**, then **Use this voice**. **Back to Piper** returns to Piper. Move it to another machine, such as one with a GPU, by changing the address.
+Instead of Piper, BRAM can speak through any voice server on your network that speaks OpenAI's speech format: Kokoro, for a more natural everyday voice, or Chatterbox, with a voice you cloned from your own clips. BRAM includes no voices. Kokoro comes in `compose.voice.yaml` and `compose.full.yaml`: in Portainer, set the stack's environment variable `BRAM_KOKORO=1` to run it, `BRAM_PIPER=0` to stop Piper if you no longer want it, and `BRAM_KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:latest` on a machine with an NVIDIA GPU. Or run a server yourself, then on **Settings > Voice**, open **Voice server**, enter its address, such as `http://HOST:8880`, and the voice name, press **Listen**, then **Use this voice**. **Back to Piper** returns to Piper. Move it to another machine, such as one with a GPU, by changing the address.
 
 ### Use it
 

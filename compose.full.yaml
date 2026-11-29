@@ -52,6 +52,15 @@ services:
       - piper-data:/data
     security_opt: ["no-new-privileges:true"]
 
+  # A more natural voice. On a machine with an NVIDIA GPU, set
+  # BRAM_KOKORO_IMAGE=ghcr.io/remsky/kokoro-fastapi-gpu:latest
+  kokoro:
+    image: ${BRAM_KOKORO_IMAGE:-ghcr.io/remsky/kokoro-fastapi-cpu:latest}
+    restart: unless-stopped
+    ports:
+      - "8880:8880"
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   bram-data:
   ntfy-data:
