@@ -273,6 +273,11 @@ async def _feed(request: web.Request) -> web.WebSocketResponse:
                     if waiting is not None and not waiting.done():
                         waiting.set_result({"result": data.get("result"),
                                             "reason": data.get("reason")})
+                elif kind == "pets":
+                    # How nights are learned in this home; nothing else changes. It may come
+                    # before the first snapshot.
+                    if request.app.get(HISTORY) is not None:
+                        request.app[HISTORY].set_pets(house_id, data.get("on") is True)
                 elif kind == "heartbeat" and ready:
                     world.heartbeat()
                 else:

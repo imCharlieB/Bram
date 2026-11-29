@@ -17,7 +17,9 @@ MIN_QUIET, MAX_QUIET = 180, 720
 KEEP_DAYS = 60
 BUSY_UNTIL, BUSY_HOURS = 6, 4  # busy in 4 of the hours from midnight to 6 AM
 MAX_OPENS = 200
-KINDS = ("motion", "opening", "lock", "asleep")
+KINDS = ("motion", "light", "opening", "lock", "asleep")
+# With pets, motion says nothing about the people, nor does a light that motion turned on.
+MOTION_LIGHT = 120  # seconds from motion in a room to its light coming on
 KNOWN = ("yes", "no")
 
 
@@ -53,13 +55,41 @@ def restless(changes: Iterable[tuple[int, str, float, str]], zone: ZoneInfo) -> 
     return found
 
 
+def _for_people(changes: list[tuple[int, str, float, str]],
+                areas: dict[int, str]) -> list[tuple[int, str, float, str]]:
+    """With pets: no motion, and no light that motion in its room turned on, nor its turning
+    off again. Lights, doors, locks, and the bedtime helper are what people do."""
+    moved: list[tuple[float, str]] = sorted(
+        (at, areas.get(d, "")) for d, kind, at, state in changes
+        if kind == "motion" and state == "yes" and areas.get(d))
+    kept, by_motion = [], set()
+    for device, kind, at, state in changes:
+        if kind == "motion":
+            continue
+        if kind == "light":
+            room = areas.get(device, "")
+            if state == "yes" and room and any(
+                    0 <= at - when <= MOTION_LIGHT and where == room for when, where in moved):
+                by_motion.add(device)
+                continue
+            if device in by_motion:
+                if state != "yes":
+                    by_motion.discard(device)
+                continue
+        kept.append((device, kind, at, state))
+    return kept
+
+
 def summarize(changes: Iterable[tuple[int, str, float, str]], seen: Iterable[int],
-              zone: ZoneInfo, now: float,
-              why: dict | None = None) -> dict[str, dict[str, list[int]]]:
+              zone: ZoneInfo, now: float, why: dict | None = None, *,
+              pets: bool = False,
+              areas: dict[int, str] | None = None) -> dict[str, dict[str, list[int]]]:
     """From changes (device, kind, at, state) in time order per device, and the 5-minute
     slots the server was watching, each finished night's quiet stretch and each finished
-    day's door openings in minutes."""
+    day's door openings in minutes. Lights count only with pets, in place of motion."""
     changes = list(changes)
+    changes = (_for_people(changes, areas or {}) if pets
+               else [c for c in changes if c[1] != "light"])
     ignored = restless(changes, zone)
     today = datetime.datetime.fromtimestamp(now, zone).date()
     active: list[float] = []

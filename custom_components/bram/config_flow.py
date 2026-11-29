@@ -30,6 +30,7 @@ from .const import (
     CONF_ESCALATE,
     CONF_HISTORY,
     CONF_LEARN,
+    CONF_PETS,
     CONF_PHONES,
     CONF_PRINTERS,
     CONF_PRINTERS_CHOSEN,
@@ -365,8 +366,11 @@ class BramOptionsFlow(OptionsFlowWithReload):
                                      if c["entity_id"] in user_input["checks"]]
             if "away_on" in user_input:
                 options["away_on"] = list(user_input["away_on"])
-            return self.async_create_entry(data={**options, CONF_LEARN: user_input[CONF_LEARN]})
-        fields = {vol.Required(CONF_LEARN, default=options.get(CONF_LEARN, False)): bool}
+            return self.async_create_entry(data={
+                **options, CONF_LEARN: user_input[CONF_LEARN],
+                CONF_PETS: user_input.get(CONF_PETS, False)})
+        fields = {vol.Required(CONF_LEARN, default=options.get(CONF_LEARN, False)): bool,
+                  vol.Required(CONF_PETS, default=options.get(CONF_PETS, False)): bool}
         if checks := options.get("checks", []):
             labels = {c["entity_id"]: f"{name_of(self.hass, c['entity_id'])} at "
                       f"{spoken_hour(c['hour'])}" for c in checks}

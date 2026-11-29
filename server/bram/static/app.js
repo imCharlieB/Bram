@@ -1338,17 +1338,26 @@ function showNoticed(brain) {
   if (brain.nights < 14) {
     // the main reason nights did not count, so a stuck count explains itself
     const why = brain.nights_why || {}, busy = (why.ignored || []).length;
-    const reason = why.no_quiet ? ` ${why.no_quiet} night${why.no_quiet === 1 ? " was" : "s were"} never quiet for 3 hours; something keeps moving. Tap Learning to see what.`
-      : why.unwatched ? ` ${why.unwatched} night${why.unwatched === 1 ? " was" : "s were"} not fully recorded.`
-      : busy ? ` ${busy} busy sensor${busy === 1 ? " is" : "s are"} left out.` : " Then I know when the house goes quiet.";
-    notes.push(["Nights", `${brain.nights} of 14 nights learned.${reason}`]);
+    const parts = [];
+    if (why.no_quiet) parts.push(`${why.no_quiet} night${why.no_quiet === 1 ? " was" : "s were"} never quiet for 3 hours`);
+    if (why.unwatched) parts.push(`${why.unwatched} night${why.unwatched === 1 ? " was" : "s were"} not fully recorded`);
+    if (busy) parts.push(`${busy} busy sensor${busy === 1 ? " is" : "s are"} left out`);
+    const reason = parts.length ? ` ${parts.join("; ")}. Tap here for details.` : " Then I know when the house goes quiet.";
+    notes.push(["Nights", `${brain.nights} of 14 nights learned.${reason}`, "Learning"]);
   }
   const [seenNow, total] = world.seen || [0, 0];
   if (total && total - seenNow) notes.push(["Sensors", `${total - seenNow} of ${total} things are not reporting a state right now.`]);
   $("noticed-pane").hidden = !notes.length;
-  $("hud-noticed").replaceChildren(...notes.slice(0, 4).map(([what, text]) => {
+  $("hud-noticed").replaceChildren(...notes.slice(0, 4).map(([what, text, opens]) => {
     const line = element("span", undefined, "why");
     line.append(element("b", what), ` ${text}`);
+    if (opens) {  // tap the line itself for the details
+      line.classList.add("opens");
+      line.tabIndex = 0;
+      line.setAttribute("role", "button");
+      line.onclick = () => openFocus(opens);
+      line.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFocus(opens); } };
+    }
     return line;
   }));
 }

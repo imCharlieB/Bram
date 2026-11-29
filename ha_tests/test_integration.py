@@ -740,6 +740,14 @@ async def test_the_bedtime_helper_goes_to_the_server_for_learning(hass):
     assert feed.entities == []  # still not shared as a device
 
 
+async def test_the_bedtime_helper_is_sent_as_one_even_when_shared(hass):
+    hass.states.async_set("input_boolean.asleep", "on", {"friendly_name": "Me is asleep"})
+    feed = Feed(hass, MockConfigEntry(domain="bram", options={
+        "entities": ["input_boolean.asleep"], "asleep": ["input_boolean.asleep"]}))
+    (state,) = feed._snapshot(list(dict.fromkeys([*feed.entities, *feed._asleep])))["states"]
+    assert state["kind"] == "asleep" and state["state"] == "on"
+
+
 async def test_a_whole_device_brings_every_reading(hass, server):
     entry = await start(hass, server)
     hass.states.async_set(LOCK, "locked")

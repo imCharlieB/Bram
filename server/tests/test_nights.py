@@ -61,15 +61,21 @@ def test_history_counts_nights_from_what_it_recorded(tmp_path):
     while clock[0] < NOW:
         minutes = (clock[0] - NIGHT) / 60
         if minutes < 0 or minutes < 345 or minutes >= 780:
-            motion += 1  # someone moving about every minute, except 11:45 PM to 7 AM
-            e = Event("h1", "binary_sensor.hall", "motion", "on" if motion % 2 else "off",
-                      "Hall", {})
+            motion += 1  # someone using the lights every minute, except 11:45 PM to 7 AM
+            e = Event("h1", "light.hall", "light", "on" if motion % 2 else "off", "Hall", {})
             world.update(e)
             history.record(e, world)
+        # The cats: motion all night long, which says nothing about the people.
+        cat = Event("h1", "binary_sensor.den", "motion", "on" if int(minutes) % 7 else "off",
+                    "Den motion", {})
+        world.update(cat)
+        history.record(cat, world)
         world.heartbeat()
         history.sample([world])
         clock[0] += 60
-    # The last movement is at 11:44 PM, in the 11:40 step.
+    assert history.learning("h1", UTC)["nights"] == {}  # the cats kept every night busy
+    history.set_pets("h1", True)
+    # The last light is at 11:44 PM, in the 11:40 step; the cats no longer count.
     assert history.learning("h1", UTC)["nights"] == {"2026-01-04": [340, 780]}
     assert history.learning("h2", UTC)["nights"] == {}  # another home's nights stay apart
     history.close()
@@ -168,3 +174,25 @@ def test_the_bedtime_helper_says_when_the_night_is():
     # Left on for a day: not a night, and the motion sensors decide as before.
     stuck = [(5, "asleep", at(0), "no"), (5, "asleep", at(10), "yes")]
     assert summarize(stuck, ALL, UTC, NOW)["nights"] == {}
+
+
+def test_with_pets_a_light_that_motion_turned_on_is_not_a_person():
+    from bram.nights import summarize
+    start = datetime.datetime(2026, 1, 4, 18, tzinfo=UTC).timestamp()
+
+    def at(minutes):
+        return start + minutes * 60
+
+    areas = {1: "Kitchen", 2: "Kitchen", 3: "Hall"}
+    changes = [(3, "light", at(0), "no"), (3, "light", at(5), "yes"),
+               (3, "light", at(340), "no")]  # the people go to bed at 11:40 PM
+    for minutes in (420, 540, 660):  # the cats in the kitchen at 1, 3, and 5 AM
+        changes += [(1, "motion", at(minutes), "yes"), (1, "motion", at(minutes + 2), "no"),
+                    (2, "light", at(minutes + 1), "yes"), (2, "light", at(minutes + 6), "no")]
+    changes += [(3, "light", at(780), "yes")]  # 7 AM
+    changes.sort(key=lambda c: (c[0], c[2]))
+    seen = range(int(at(-60)) // 300 * 300, int(at(1100)), 300)
+    now = at(1100)
+    assert summarize(changes, seen, UTC, now)["nights"] == {}  # motion: never quiet
+    found = summarize(changes, seen, UTC, now, pets=True, areas=areas)["nights"]
+    assert found == {"2026-01-04": [340, 780]}

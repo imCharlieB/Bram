@@ -80,7 +80,7 @@ const bramHolo = (() => {
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
-  camera.position.set(0, .15, 6.7); camera.lookAt(0, -.5, 0);  // low, so the brain fills the space under the title
+  camera.position.set(0, .4, 7.6); camera.lookAt(0, .05, 0);
   const brain = new THREE.Group(); scene.add(brain);
 
   const PULSES = 8;
@@ -369,15 +369,16 @@ const bramHolo = (() => {
     scene.add(dust); }
 
   let w = 0, h = 0;
+  let narrow = false;  // a phone: less room above the brain
   function size() {
     const box = view.getBoundingClientRect();
     if (!box.width || (box.width === w && box.height === h)) return box.width > 0;
     w = box.width; h = box.height;
     renderer.setSize(w, h, false); camera.aspect = w / h;
     // A phone: further back and centred, so the whole brain and its ring fit the small space.
-    const narrow = w < 700 || w / h < .8;
-    camera.position.set(0, narrow ? .4 : .15, narrow ? 7.4 : 6.7);
-    camera.lookAt(0, narrow ? .05 : -.5, 0);
+    narrow = w < 700 || w / h < .8;
+    camera.position.set(0, .4, narrow ? 7.4 : 7.6);
+    camera.lookAt(0, .05, 0);
     camera.updateProjectionMatrix();
     return true;
   }
@@ -445,7 +446,7 @@ const bramHolo = (() => {
       n.fade = (n.glitch === t ? 1 : g < .75 ? fade : 1) * flicker(t, n.angle * 7);
       const first = drawFrom === null ? 0 : (t - drawFrom - nodes.indexOf(n) * .3) / 1.3;  // in turn, after the brain
       n.draw = first < 1 ? Math.max(0, first) : (g >= .75 && g < 1.4 && n.glitch !== t) ? (g - .75) / .65 : 1;
-      const at = new THREE.Vector3(Math.cos(n.angle) * 2.2, .05 + n.lift + Math.sin(t * .7 + n.angle * 3) * .05, Math.sin(n.angle) * 1.75);
+      const at = new THREE.Vector3(Math.cos(n.angle) * 2.2, .05 + [-.3, .2, narrow ? 1.1 : 1.55][n.tier || 0] + Math.sin(t * .7 + n.angle * 3) * .05, Math.sin(n.angle) * 1.75);
       n.dot.position.copy(at).add(new THREE.Vector3(jump, Math.sin(t * 1.3 + n.angle) * .02, 0));
       n.halo.position.copy(at);
       n.dot.rotation.y = t * .8 + n.angle; n.halo.rotation.y = -t * 1.5;
@@ -489,7 +490,7 @@ const bramHolo = (() => {
       nodes = wanted.map((s, i) => {
         const n = before.get(s.name) || makeNode(s.name);
         n.tag.lastChild.textContent = s.value; n.hot = s.hot || "";
-        n.home = i / wanted.length * Math.PI * 2; n.lift = (i % 3 - 1) * .38;
+        n.home = i / wanted.length * Math.PI * 2; n.tier = i % 3;  // every third rides above the brain
         if (!before.has(s.name)) n.angle = n.home;
         return n;
       });

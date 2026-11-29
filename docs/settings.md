@@ -60,6 +60,7 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Look places up on OpenStreetMap | Off |
 | Control | Let BRAM control the lights and switches it can see | Off |
 | Learning | Learning is on | Off |
+| | Pets set off motion sensors: learn nights from lights, doors, locks, and the bedtime helper, not motion | Off |
 | | Undo the last change I approved, erase what BRAM has learned | |
 | | Nightly checks you approved, each to keep or remove | None |
 | | Told when left on while everyone is away, each to keep or remove | None |

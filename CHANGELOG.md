@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.78.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- **Pets set off motion sensors**, under **Configure > Learning**: with cats or dogs, nights are learned from lights, doors, locks, and your bedtime helper instead of motion, and a light that motion turned on, such as a motion-lit kitchen, is left out. Off by default.
+- Fixed: a bedtime helper that was also shared with BRAM was sent as an ordinary switch, so its on and off never marked the night.
+- The brain on Home is back where it was before 0.74.1. The systems around it now also pass above it, so the space under the title is used. The names stay readable.
+- The Nights line under **I noticed** lists every reason nights did not count, and tapping it opens the details.
+
 ## 0.77.2
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

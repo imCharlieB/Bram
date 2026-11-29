@@ -472,6 +472,8 @@ BRAM can suggest better night hours and a better left-open time, [nightly checks
 
 **Settings > Devices & services > BRAM > Configure > Learning > Learning is on.** It needs motion sensors, doors, or locks that BRAM can see, and **Keep history** on BRAM's page (see [History](guide.md#history-and-trends)). The page shows how many nights it has found.
 
+**Pets set off motion sensors**, on the same page: for a home with cats or dogs, whose motion sensors never go quiet. Checked, nights are learned from lights, doors, locks, and your bedtime helper, not motion. A light that comes on within 2 minutes of motion in the same room, such as a motion-lit kitchen, is left out too, along with its turning off again. Off by default, so a quiet home still uses its motion sensors. The best of all is a bedtime helper, chosen under **People and times > Also night while any of these is on**: with it, its on and off are the night, whatever moves. It works even if you also shared it with BRAM.
+
 Learning reads BRAM's history, the one record of what happened in your home. It keeps no notes of its own. Nights recorded before you turned Learning on count too, so with two weeks of history the first suggestion can come the same day. Needs Home Assistant's BRAM and the server both on 0.34.0 or later.
 
 ### What it does

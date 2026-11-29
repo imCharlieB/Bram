@@ -14,6 +14,7 @@ CONF_ROOMS = "rooms"
 CONF_PROBLEMS = "share_problems"
 CONF_HISTORY = "share_history"
 CONF_LEARN = "learn"
+CONF_PETS = "pets"  # pets set off motion sensors: nights are learned without motion
 CONF_WEEKEND_FROM = "weekend_night_from"
 CONF_WEEKEND_TO = "weekend_night_to"
 CONF_SECURITY = "share_security"

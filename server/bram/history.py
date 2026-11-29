@@ -98,6 +98,7 @@ class History:
         self._why: dict[str, dict] = {}
         self._unusual: dict[str, tuple[tuple[int, str], list[dict]]] = {}
         self._harder: dict[str, tuple[tuple[int, str], list[dict]]] = {}
+        self._pets: dict[str, bool] = {}
         self._checks: dict[str, tuple] = {}
         self._last: dict[int, str] = {}
         self._rolled = 0
@@ -417,12 +418,19 @@ class History:
             "WHERE a.house_id = ? AND a.kind = 'climate' AND a.metric = 'now' AND a.area != '' "
             "AND x.at >= ? GROUP BY a.id, b.id ORDER BY a.area", (house_id, since))]
 
+    def set_pets(self, house_id: str, on: bool) -> None:
+        """Pets set off motion sensors here: nights are learned without motion."""
+        if self._pets.get(house_id, False) != on:
+            self._pets[house_id] = on
+            self._learning.pop(house_id, None)
+
     def learning(self, house_id: str, zone: ZoneInfo) -> dict[str, dict[str, list[int]]]:
         """Quiet nights and door openings for Learning, worked out at most once an hour."""
         hour = int(self._clock() // HOUR)
         cached = self._learning.get(house_id)
         if cached is not None and cached[0] == (hour, str(zone)):
             return cached[1]
+        pets = self._pets.get(house_id, False)
         since = self._clock() - (KEEP_DAYS + 2) * 86400
         query = ("SELECT change.device, device.kind, change.at, change.state FROM change "  # noqa: S608
                  "JOIN device ON device.id = change.device WHERE device.house_id = ? "
@@ -433,7 +441,9 @@ class History:
         seen = [r[0] for r in self._db.execute(
             "SELECT slot FROM seen WHERE house_id = ? AND slot >= ?", (house_id, since))]
         why: dict = {}
-        found = summarize(changes, seen, zone, self._clock(), why)
+        areas = dict(self._db.execute("SELECT id, area FROM device WHERE house_id = ?",
+                                      (house_id,)).fetchall())
+        found = summarize(changes, seen, zone, self._clock(), why, pets=pets, areas=areas)
         names = dict(self._db.execute("SELECT id, name FROM device WHERE house_id = ?",
                                       (house_id,)).fetchall())
         why["ignored"] = [names.get(d) or "a sensor" for d in why["ignored"]]

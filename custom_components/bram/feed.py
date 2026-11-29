@@ -114,9 +114,9 @@ class Feed:
         self.gate = gate.Gate(hass, entry.options)
         self.gate.changed = self.send_control
         self._acting: set[asyncio.Task] = set()
-        # The bedtime helper chosen under People and times: its on and off, for Learning.
-        self._asleep: list[str] = [e for e in entry.options.get("asleep", [])
-                                   if e not in self._entities]
+        # The bedtime helper chosen under People and times: its on and off, for Learning. It
+        # is always sent as the bedtime helper, even when it is also shared.
+        self._asleep: list[str] = list(entry.options.get("asleep", []))
         self._kinds: dict[str, str] = {}
         self._rooms: dict[str, str] = entry.options.get(CONF_ROOMS, {})
         self._listeners: list[Callable[[], None]] = []
@@ -422,6 +422,8 @@ class Feed:
                 and _VERSION.fullmatch(data["version"])):
             self.server_version = data["version"]
             self._compare()
+            if _key(self.server_version) >= (0, 78):  # older servers do not know it
+                self.send({"type": "pets", "on": bool(self._entry.options.get("pets"))})
             if self.outbox is not None:
                 self.outbox.reconnected()
             return
@@ -494,7 +496,7 @@ class Feed:
 
         # Nothing can change between these two lines: neither one awaits.
         unsubscribe = async_track_state_change_event(
-            self._hass, [*self._entities, *self._asleep], changed)
+            self._hass, list(dict.fromkeys([*self._entities, *self._asleep])), changed)
         # A person's room changes without the person changing.
         rooms: dict[str, list[str]] = {}
         for person in (e for e in self._entities if e.startswith("person.")):
@@ -513,7 +515,7 @@ class Feed:
             for part in siblings(self._hass, owner):
                 rooms.setdefault(part, []).append(owner)
         stop_rooms = async_track_state_change_event(self._hass, list(rooms), moved)
-        snapshot = self._snapshot([*self._entities, *self._asleep])
+        snapshot = self._snapshot(list(dict.fromkeys([*self._entities, *self._asleep])))
         self._queue = queue
 
         async def send() -> None:

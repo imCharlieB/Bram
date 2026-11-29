@@ -166,6 +166,7 @@
         "description": "BRAM reads from its history when your home goes quiet at night, how long doors stay open, and what is often still open or unlocked late, then suggests better night hours, left-open times, and nightly checks. It needs Keep history on, on BRAM's page. Your phone gets a message that opens the review page. Nothing changes until you approve one.\n\nNights found so far: {nights} of the 14 needed. A night counts at noon after it.",
         "data": {
           "learn": "Learning is on",
+          "pets": "Pets set off motion sensors",
           "undo": "Undo the last change I approved",
           "forget": "Erase what BRAM has learned",
           "checks": "Nightly checks you approved",
@@ -173,6 +174,7 @@
         },
         "data_description": {
           "learn": "Checked: BRAM suggests better hours from its history. Unchecked: no suggestions.",
+          "pets": "Checked: nights are learned from lights, doors, locks, and your bedtime helper, not motion. A light that comes on within 2 minutes of motion in the same room, such as a motion-lit kitchen, is left out too.",
           "undo": "Puts back the hours you had before you approved the last suggestion.",
           "forget": "Your current hours stay as they are. Only nights from today on count, and BRAM forgets any waiting suggestion and your Never answers. History itself is kept.",
           "checks": "Uncheck one to stop it.",
