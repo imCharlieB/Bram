@@ -183,3 +183,39 @@ async def test_every_control_request_is_recorded(tmp_path):
         "asked by Alex", "turn_off light.porch", "the off switch is off", "refused")
     assert entry["approver"] == "the owner's picked lights"
     app[AUDIT].close()
+
+
+class Guesser(Liar):
+    """A model that guesses, and says it will remember its guess."""
+
+    async def chat(self, messages, tools=None, schema=None):
+        self.tools.append(tools)
+        return Reply("I'll remember that the back door code is probably 1234. Remember that "
+                     "Sam likes the house at 65.")
+
+
+@pytest.mark.rule("B3")
+async def test_only_what_a_person_said_is_kept_as_a_fact(tmp_path):
+    """Memory holds only what a person told BRAM, with who, how, and when. Nothing the model
+    says, guesses or not, becomes a memory."""
+    db = tmp_path / "b.db"
+    settings, audit, pairing = Settings(db), Audit(db), Pairing(db)
+    settings.update({"model_url": "http://127.0.0.1", "model": "m"})
+    house = pairing.redeem(pairing.new_code("Home", "0" * 64).split("-")[2])[0]
+    memory = Memory(db, lambda: True)
+    guesser = Guesser()
+
+    async def opener(*args, **kw):
+        return guesser
+
+    chat = Chat(settings, pairing, audit, lambda: {house: World(house)}, None, opener,
+                memory=memory)
+    await chat.ask("k", "What is the door code?", house=house, person="Alex")
+    assert memory.all() == []  # the model's words are never kept
+    await chat.ask("k", "Remember that the dog is Rex", house=house, person="Alex")
+    (kept,) = memory.all()
+    assert (kept["kind"], kept["text"], kept["person"], kept["source"]) == (
+        "told", "the dog is Rex", "Alex", "said in chat")
+    assert kept["at"] > 0
+    for item in (settings, audit, pairing, memory):
+        item.close()
