@@ -1011,17 +1011,49 @@ class ConfigPage:
             if zone != self._settings.all()["timezone"]:
                 self._settings.update({"timezone": zone})
         key = self._chat_key(request)
+        # With stream, the answer goes out a line at a time as the model writes it:
+        # {"piece": ...} lines, then one {"done": true, ...} or {"error": ...} line.
+        stream: web.StreamResponse | None = None
+        gone = False
+
+        async def piece(text: str) -> None:
+            nonlocal stream, gone
+            if gone:
+                return
+            try:
+                if stream is None:
+                    stream = web.StreamResponse(headers={
+                        **HEADERS, "Content-Type": "application/x-ndjson",
+                        "X-Accel-Buffering": "no"})
+                    await stream.prepare(request)
+                await stream.write(json.dumps({"piece": text}).encode() + b"\n")
+            except (ConnectionError, RuntimeError):
+                gone = True  # the page left; the answer is still kept in the chat
+
+        async def end(data: dict, status: int = 200) -> web.StreamResponse:
+            if stream is None:
+                return _json(data, status)
+            if not gone:
+                try:
+                    await stream.write(json.dumps(
+                        data if status >= 400 else {**data, "done": True}).encode() + b"\n")
+                    await stream.write_eof()
+                except (ConnectionError, RuntimeError):
+                    pass
+            return stream
+
         try:
-            reply = await self.chat.ask(key, text, person=self._owner())
+            reply = await self.chat.ask(key, text, person=self._owner(),
+                                        on_text=piece if body.get("stream") is True else None)
         except Busy:
-            return _json({"error": "I'm still thinking about something else."}, 409)
+            return await end({"error": "I'm still thinking about something else."}, 409)
         except ModelError as err:
-            return _json({"error": str(err)}, 400)
+            return await end({"error": str(err)}, 400)
         # Signed out while it was thinking: keep nothing.
         if not self._signed_in(request):
             self.chat.clear(key)
-            return _json({"error": "Sign in first"}, 401)
-        return _json({"text": reply.text, "facts": reply.facts})
+            return await end({"error": "Sign in first"}, 401)
+        return await end({"text": reply.text, "facts": reply.facts})
 
     async def _chat_clear(self, request: web.Request) -> web.Response:
         self.chat.clear(self._chat_key(request), self._owner())

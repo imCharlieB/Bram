@@ -726,3 +726,33 @@ async def test_voice_found_beside_bram_is_set_up_by_itself_once(page, monkeypatc
     page.settings.update_channel("speech", {"hear": "", "speak": ""})  # turned off
     again = await (await page.post("speech-find", {"host": "127.0.0.1"})).json()
     assert "set_up" not in again and Speech(page.settings).config()["speak"] == ""
+
+
+async def test_chat_answer_streams_to_the_page(page, monkeypatch):
+    page.settings.create_login("Owner", PASSWORD)
+    await page.login()
+    page.settings.update({"model_url": "http://127.0.0.1:11434", "model": "m:1"})
+
+    class Streaming(FakeModel):
+        streams = True
+
+        async def chat(self, messages, tools=None, schema=None, on_text=None):
+            for piece in ("Good ", "evening."):
+                await on_text(piece)
+            return Reply("Good evening.")
+
+        async def close(self):
+            pass
+
+    async def opened(*args, **kw):
+        return Streaming()
+
+    monkeypatch.setattr(page.app[CHAT], "_open", opened)
+    reply = await page.post("chat", {"text": "hi", "stream": True})
+    assert reply.content_type == "application/x-ndjson"
+    lines = [json.loads(line) for line in (await reply.text()).splitlines()]
+    assert lines == [{"piece": "Good "}, {"piece": "evening."},
+                     {"text": "Good evening.", "facts": [], "done": True}]
+    # Answered without the model, nothing streams.
+    plain = await page.post("chat", {"text": "remember that the cat is Tom", "stream": True})
+    assert plain.content_type == "application/json"

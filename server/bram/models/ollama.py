@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import base64
+import json
 from typing import Any
 
 import httpx
 
-from .base import Message, ModelError, Reply, Tool, ToolCall
+from .base import Message, ModelError, OnText, Reply, Tool, ToolCall
 
 
 class OllamaProvider:
+    streams = True  # can send the answer as it is written
+
     def __init__(self, url: str, model: str, *, context: int = 8192, timeout: float = 120,
                  temperature: float = 0, keep_alive: str | int = "30m", think: bool | None = None,
                  max_output: int = 1024,
@@ -65,7 +68,7 @@ class OllamaProvider:
         return (await self._request("GET", "/api/ps")).get("models") or []
 
     async def chat(self, messages: list[Message], tools: list[Tool] | None = None,
-                   schema: dict[str, Any] | None = None) -> Reply:
+                   schema: dict[str, Any] | None = None, on_text: OnText | None = None) -> Reply:
         body: dict[str, Any] = {
             "model": self.model, "stream": False, "options": self._options,
             "keep_alive": self._keep_alive, "messages": [_encode(m) for m in messages],
@@ -78,7 +81,39 @@ class OllamaProvider:
             }} for t in tools]
         if schema:
             body["format"] = schema
-        return _decode(await self._request("POST", "/api/chat", body))
+        if on_text is None or tools or schema:
+            return _decode(await self._request("POST", "/api/chat", body))
+        return _decode(await self._stream(body, on_text))
+
+    async def _stream(self, body: dict[str, Any], on_text: OnText) -> dict:
+        """The answer a piece at a time, each passed on as it comes; the whole of it at the end."""
+        body = {**body, "stream": True}
+        text, calls, last = [], [], {}
+        try:
+            async with self._client.stream("POST", "/api/chat", json=body) as response:
+                if response.status_code >= 400:
+                    said = (await response.aread()).decode(errors="replace")
+                    raise ModelError(f"Ollama returned HTTP {response.status_code}: {said[:200]}")
+                async for line in response.aiter_lines():
+                    if not line.strip():
+                        continue
+                    data = json.loads(line)
+                    if not isinstance(data, dict):
+                        raise ModelError("Ollama returned an unexpected response")
+                    if data.get("error"):
+                        raise ModelError(f"Ollama said: {str(data['error'])[:200]}")
+                    message = data.get("message") or {}
+                    calls += message.get("tool_calls") or []
+                    if piece := message.get("content"):
+                        text.append(piece)
+                        await on_text(piece)
+                    if data.get("done") or data.get("done_reason"):  # some servers send one reply
+                        last = data
+        except (httpx.HTTPError, ValueError) as err:
+            raise ModelError(f"Ollama request failed: {type(err).__name__}") from err
+        if not last:
+            raise ModelError("Ollama stopped before the answer was done")
+        return {**last, "message": {"content": "".join(text), "tool_calls": calls}}
 
 
 def _encode(message: Message) -> dict[str, Any]:

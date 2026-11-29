@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from .base import Message, ModelError, Reply, Tool
+from .base import Message, ModelError, OnText, Reply, Tool
 
 PROVIDERS = {
     "openai": ("OpenAI", "https://api.openai.com/v1"),
@@ -39,13 +39,40 @@ async def _post(client: httpx.AsyncClient, path: str, body: dict, who: str) -> d
     return _answer(response, who)
 
 
-def _answer(response: httpx.Response, who: str) -> dict:
+async def _events(client: httpx.AsyncClient, path: str, body: dict, who: str):
+    """Server-sent events, one data object at a time, as the model writes its answer."""
+    try:
+        async with client.stream("POST", path, json={**body, "stream": True}) as response:
+            if response.status_code >= 400:
+                await response.aread()
+                _status(response, who)
+            async for line in response.aiter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    return
+                try:
+                    item = json.loads(data)
+                except ValueError as err:
+                    raise ModelError(f"{who} returned something unexpected") from err
+                if isinstance(item, dict):
+                    yield item
+    except httpx.HTTPError as err:
+        raise ModelError(f"{who} could not be reached") from err
+
+
+def _status(response: httpx.Response, who: str) -> None:
     if response.status_code in (401, 403):
         raise ModelError(f"{who} did not accept the API key")
     if response.status_code == 429:
         raise ModelError(f"{who} says too many requests, or the account is out of credit")
     if response.status_code >= 400:
         raise ModelError(f"{who} returned error {response.status_code}")
+
+
+def _answer(response: httpx.Response, who: str) -> dict:
+    _status(response, who)
     try:
         data = response.json()
     except ValueError as err:
@@ -57,6 +84,8 @@ def _answer(response: httpx.Response, who: str) -> dict:
 
 class OpenAICompatible:
     """OpenAI's chat completions, which Gemini and many others also speak."""
+
+    streams = True
 
     def __init__(self, url: str, key: str, model: str, *, max_output: int = 600,
                  timeout: float = 90, who: str = "The cloud model",
@@ -78,12 +107,24 @@ class OpenAICompatible:
         return sorted(n for n in names if n)
 
     async def chat(self, messages: list[Message], tools: list[Tool] | None = None,
-                   schema: dict[str, Any] | None = None) -> Reply:
+                   schema: dict[str, Any] | None = None, on_text: OnText | None = None) -> Reply:
         body: dict[str, Any] = {"model": self.model, "max_tokens": self._max,
                                 "messages": [_openai(m) for m in messages]}
         if schema:
             body["response_format"] = {"type": "json_schema", "json_schema": {
                 "name": "answer", "schema": schema}}
+        elif on_text is not None:
+            text, finish = [], None
+            async for item in _events(self._client, "/chat/completions", body, self._who):
+                for choice in item.get("choices") or []:
+                    if not isinstance(choice, dict):
+                        continue
+                    piece = (choice.get("delta") or {}).get("content")
+                    if isinstance(piece, str) and piece:
+                        text.append(piece)
+                        await on_text(piece)
+                    finish = choice.get("finish_reason") or finish
+            return Reply("".join(text), truncated=finish == "length")
         data = await _post(self._client, "/chat/completions", body, self._who)
         try:
             choice = data["choices"][0]
@@ -104,6 +145,8 @@ def _openai(message: Message) -> dict[str, Any]:
 
 
 class Anthropic:
+    streams = True
+
     def __init__(self, key: str, model: str, *, max_output: int = 600, timeout: float = 90,
                  url: str = PROVIDERS["anthropic"][1],
                  transport: httpx.AsyncBaseTransport | None = None) -> None:
@@ -122,7 +165,7 @@ class Anthropic:
         return sorted(str(m.get("id")) for m in data.get("data", []) if isinstance(m, dict))
 
     async def chat(self, messages: list[Message], tools: list[Tool] | None = None,
-                   schema: dict[str, Any] | None = None) -> Reply:
+                   schema: dict[str, Any] | None = None, on_text: OnText | None = None) -> Reply:
         system = "\n\n".join(m.content for m in messages if m.role == "system")
         if schema:
             system += ("\n\nReply with only a JSON object matching this schema:\n"
@@ -130,6 +173,22 @@ class Anthropic:
         talk = [_anthropic(m) for m in messages if m.role in ("user", "assistant")]
         body = {"model": self.model, "max_tokens": self._max, "system": system,
                 "messages": talk}
+        if on_text is not None and not schema:
+            text, stop = [], None
+            async for item in _events(self._client, "/messages", body, "Anthropic"):
+                delta = item.get("delta") or {}
+                if item.get("type") == "error":
+                    raise ModelError("Anthropic stopped with an error")
+                if item.get("type") == "content_block_delta" and delta.get("type") == "text_delta":
+                    piece = delta.get("text") or ""
+                    if piece:
+                        text.append(piece)
+                        await on_text(piece)
+                elif item.get("type") == "message_delta":
+                    stop = delta.get("stop_reason") or stop
+            if not text and stop != "max_tokens":
+                raise ModelError("Anthropic returned no answer")
+            return Reply("".join(text), truncated=stop == "max_tokens")
         data = await _post(self._client, "/messages", body, "Anthropic")
         text = "".join(part.get("text", "") for part in data.get("content", [])
                        if isinstance(part, dict) and part.get("type") == "text")

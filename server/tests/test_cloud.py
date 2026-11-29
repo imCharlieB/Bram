@@ -94,3 +94,39 @@ def test_camera_pictures_need_their_own_switch():
     settings.update_channel("cloud", {"images": True})
     assert pictures_allowed(settings)
     settings.close()
+
+
+def events(*items):
+    return "".join(f"data: {json.dumps(i)}\n\n" for i in items)
+
+
+async def test_cloud_answers_come_a_piece_at_a_time():
+    pieces = []
+
+    async def got(piece):
+        pieces.append(piece)
+
+    stream = events({"choices": [{"delta": {"content": "Hel"}}]},
+                    {"choices": [{"delta": {"content": "lo."}, "finish_reason": "stop"}]})
+    seen = []
+    transport = httpx.MockTransport(lambda r: seen.append(r) or httpx.Response(
+        200, content=stream + "data: [DONE]\n\n"))
+    model = OpenAICompatible("https://api.example/v1", "sk-1", "gpt-x", transport=transport)
+    reply = await model.chat([Message("user", "Hi")], on_text=got)
+    assert reply.text == "Hello." and pieces == ["Hel", "lo."] and not reply.truncated
+    assert json.loads(seen[0].content)["stream"] is True
+
+    pieces.clear()
+    stream = events({"type": "message_start"},
+                    {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Hi"}},
+                    {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "."}},
+                    {"type": "message_delta", "delta": {"stop_reason": "max_tokens"}})
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, content=stream))
+    model = Anthropic("ak-1", "claude-x", transport=transport)
+    reply = await model.chat([Message("user", "Hello")], on_text=got)
+    assert reply.text == "Hi." and pieces == ["Hi", "."] and reply.truncated
+
+    transport = httpx.MockTransport(lambda r: httpx.Response(401, content=b""))
+    model = OpenAICompatible("https://api.example/v1", "bad", "gpt-x", transport=transport)
+    with pytest.raises(ModelError, match="did not accept the API key"):
+        await model.chat([Message("user", "Hi")], on_text=got)

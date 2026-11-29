@@ -75,3 +75,43 @@ async def test_identity_changes_with_digest():
 async def test_truncated():
     reply = await answering({"message": {"content": "x"}, "done_reason": "length"}).chat([])
     assert reply.truncated
+
+
+async def test_the_answer_comes_a_piece_at_a_time():
+    sent, pieces = {}, []
+
+    def handler(request):
+        sent.update(json.loads(request.content))
+        lines = [{"message": {"content": "It is "}, "done": False},
+                 {"message": {"content": "72 degrees."}, "done": False},
+                 {"message": {"content": ""}, "done": True, "eval_count": 4,
+                  "done_reason": "stop"}]
+        return httpx.Response(200, content="\n".join(json.dumps(x) for x in lines) + "\n")
+
+    async def got(piece):
+        pieces.append(piece)
+
+    reply = await provider(handler).chat([Message("user", "hi")], on_text=got)
+    assert sent["stream"] is True and pieces == ["It is ", "72 degrees."]
+    assert reply.text == "It is 72 degrees." and reply.output_tokens == 4
+
+
+async def test_a_server_that_does_not_stream_still_answers():
+    async def got(piece):
+        pass
+
+    model = provider(lambda request: httpx.Response(200, json={
+        "message": {"content": "Hello."}, "done_reason": "stop"}))
+    assert (await model.chat([Message("user", "hi")], on_text=got)).text == "Hello."
+
+
+@pytest.mark.parametrize("content", [
+    '{"message": {"content": "Hal"}, "done": false}\n',  # stopped before done
+    '{"error": "model gone"}\n', "not json\n"])
+async def test_a_broken_stream_is_an_error(content):
+    async def got(piece):
+        pass
+
+    model = provider(lambda request: httpx.Response(200, content=content))
+    with pytest.raises(ModelError):
+        await model.chat([Message("user", "hi")], on_text=got)

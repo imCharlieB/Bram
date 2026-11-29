@@ -878,16 +878,83 @@ function sentences(text) {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-async function speak(text) {
+// Speaks text as it arrives: each sentence is made as soon as it is whole, while the one
+// before plays. add() takes more text; end() says the rest and is done when all has played.
+function talker() {
   hush();
-  const mine = speaking, parts = sentences(text);
-  let next = parts.length ? sound("speak", { text: parts[0] }) : null;
-  for (let i = 0; i < parts.length; i += 1) {
-    const buffer = await next;
-    if (mine !== speaking) return;  // hushed, or a newer reply
-    next = i + 1 < parts.length ? sound("speak", { text: parts[i + 1] }) : null;
-    await playSound(buffer);
-    if (mine !== speaking) return;
+  const mine = speaking;
+  let held = "", said = 0, making = Promise.resolve(), spoken = Promise.resolve();
+  const queue = (parts) => {
+    for (const part of parts) {
+      if (said >= 1500) return;
+      said += part.length;
+      const made = making.then(() => mine === speaking ? sound("speak", { text: part }) : null);
+      made.catch(() => {});
+      making = made.catch(() => {});  // one at a time, so a voice server is not swamped
+      spoken = spoken.then(async () => {
+        const buffer = await made;
+        if (buffer && mine === speaking) await playSound(buffer);  // hushed, or a newer reply
+      });
+    }
+  };
+  return {
+    add(text) {
+      held += text;
+      const whole = held.match(/^[\s\S]*[.!?]["')]*\s/);  // up to the last finished sentence
+      if (!whole || whole[0].trim().length < 25) return;  // no tiny pieces
+      held = held.slice(whole[0].length);
+      queue(sentences(whole[0]));
+    },
+    end() {
+      queue(sentences(held));
+      held = "";
+      return spoken;
+    },
+  };
+}
+
+function speak(text) {
+  const voice = talker();
+  voice.add(text);
+  return voice.end();
+}
+
+// A chat answer as the model writes it: onPiece gets each piece, the end gets the whole reply.
+async function ask(body, onPiece) {
+  let response;
+  try {
+    response = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, stream: true }),
+    });
+  } catch {
+    throw new Error("The BRAM Server did not answer");
+  }
+  if (response.status === 401) show("login");
+  if (!(response.headers.get("Content-Type") || "").includes("ndjson")) {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Something went wrong");
+    return data;
+  }
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let held = "";
+  for (;;) {
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch {
+      throw new Error("The BRAM Server stopped answering");
+    }
+    held += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+    const lines = held.split("\n");
+    held = chunk.done ? "" : lines.pop();
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const data = JSON.parse(line);
+      if (data.error) throw new Error(data.error);
+      if (data.done) return data;
+      if (data.piece) onPiece(data.piece);
+    }
+    if (chunk.done) throw new Error("The answer was cut off");
   }
 }
 
@@ -2035,14 +2102,38 @@ onSubmit("chat-form", "chat-send", "chat-message", async () => {
   $("chat-text").value = "";
   document.body.classList.add("thinking");
   deck.think(true);
+  const aloud = $("aloud").checked && !$("aloud-box").hidden;
+  const voice = aloud ? talker() : null;
+  let answer = null, written = "";
   try {
-    const reply = await api("chat", { text, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    // The answer shows, and is spoken, as the model writes it.
+    const reply = await ask({ text, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, (piece) => {
+      if (!answer) {
+        answer = bubble("assistant", "");
+        document.body.classList.remove("thinking");
+        deck.think(false);
+        deck.spell();  // BRAM's name forms as it answers you
+      }
+      written += piece;
+      answer.querySelector("p").textContent = written;
+      $("chat-log").scrollTop = $("chat-log").scrollHeight;
+      voice?.add(piece);
+    });
+    answer?.remove();
     bubble("assistant", reply.text, reply.facts);
-    deck.spell();  // BRAM's name forms as it answers you
+    if (!answer) deck.spell();
     deck.say(reply.text);
     $("thought-facts").textContent = (reply.facts || []).slice(0, 3).join(" · ");
-    if ($("aloud").checked && !$("aloud-box").hidden) speak(reply.text).catch((error) => say("chat-message", error.message, "bad"));
+    if (voice) {
+      if (!written) voice.add(reply.text);
+      voice.end().catch((error) => say("chat-message", error.message, "bad"));
+    }
   } catch (error) {
+    if (voice) hush();
+    if (answer) {
+      answer.querySelector("p").textContent = written + " …";  // what came before it stopped
+      throw error;
+    }
     mine.remove();
     if (!$("chat-text").value) $("chat-text").value = text;
     throw error;

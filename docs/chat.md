@@ -6,7 +6,7 @@ On this page: [Chat](#chat) · [Voice](#voice) · [Personality](#personality) ·
 
 ## Chat
 
-Type to BRAM on its home page. It uses the model and personality from **Settings**.
+Type to BRAM on its home page. It uses the model and personality from **Settings**. The answer shows as your model writes it, so a long answer starts appearing in a second or two instead of all at once at the end.
 
 | It can | It cannot |
 |---|---|
@@ -97,6 +97,7 @@ With Telegram chat on and [hearing](chat.md#voice) set up, send a voice note of 
 | Choose a model first | **Settings > Model** |
 | Still thinking | Wait for the last answer |
 | Ollama request failed | Check that Ollama is running and reachable |
+| The answer stops partway, with … | The model or the connection stopped; ask again |
 | It cannot see a device | Add it in BRAM's options in Home Assistant |
 
 ## Voice
@@ -151,6 +152,7 @@ On the home page, hold **Hold to talk** (or hold Space or Enter on it), speak, a
 - BRAM listens only while you hold the button, for up to 30 seconds.
 - Sound is not stored. What you said is handled like typed text.
 - A voice never approves anything.
+- BRAM starts speaking as soon as the first sentence of the answer is written, while the model writes the rest.
 - A close microphone works far better than one across a room with a TV on.
 
 Home Assistant can use the same Whisper and Piper: add the **Wyoming Protocol** integration twice, with ports 10300 and 10200. A small Whisper model may hear worse than Home Assistant Cloud across a room, so compare before switching.

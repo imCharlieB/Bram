@@ -44,7 +44,7 @@ from .lookup import (
     where_lines,
 )
 from .memory import Memory, words
-from .models.base import Image, Message, ModelError
+from .models.base import Image, Message, ModelError, OnText
 from .monitors import Monitors
 from .pairing import Pairing
 from .patterns import unusual_text
@@ -286,8 +286,10 @@ class Chat:
                                if k == key or not k.startswith(prefix)}
 
     async def ask(self, key: str, text: str, *, house: str | None = None,
-                  person: str = "") -> Reply:
-        """A question from one home is answered only from that home (E4)."""
+                  person: str = "", on_text: OnText | None = None) -> Reply:
+        """A question from one home is answered only from that home (E4). With on_text, each
+        piece of the answer is passed on as the model writes it, so it can be shown and spoken
+        sooner; the whole answer is still returned at the end."""
         text = text.strip()[:MAX_TEXT]
         if not text:
             raise ModelError("Say something first")
@@ -332,8 +334,10 @@ class Chat:
             model = await self._open(saved["model_url"], saved["model"], saved["context"],
                                      max_output=600)
             try:
+                streaming = ({"on_text": on_text} if on_text is not None
+                             and getattr(model, "streams", False) else {})
                 reply = await model.chat([Message("system", system), *conversation.messages,
-                                          asked])  # the picture is not kept with the chat
+                                          asked], **streaming)  # the picture is not kept
             finally:
                 await model.close()
             answer = reply.text.strip()[:4000]

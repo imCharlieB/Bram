@@ -4,8 +4,12 @@ A provider returns text and tool *requests*. It never executes anything (A1).
 """
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+# Called with each piece of the answer as the model writes it.
+OnText = Callable[[str], Awaitable[None]]
 
 
 class ModelError(Exception):

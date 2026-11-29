@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.83.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Chat answers show as your model writes them, and BRAM starts speaking after the first sentence instead of waiting for the whole answer. Works with Ollama and with the cloud providers.
+
 ## 0.82.1
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
