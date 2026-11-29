@@ -241,7 +241,7 @@ Screens down both sides each have a tab. Point at one, or tab into it, and it li
 | **Looking at** | With [cameras](cameras.md) connected, each camera's last event; tap one to open its picture in a window. Without them, how to connect Frigate |
 | **Climate** | Outside temperature, from a weather entity you share with BRAM, such as Pirate Weather's, or else from temperature sensors in your yard or on your porch; the last 24 hours inside and outside; and how long each thermostat has run today. Needs [Keep history](guide.md#history-and-trends). Without a weather entity, it says to share one |
 | **Needs you** | Safety alarms, open alerts, and open [findings](guide.md#findings) that matter, each with what to do. A finding has **Story**, which opens it under Findings; **Stop these** and **Less often** when your phone was given them (see [How often BRAM tells you](watching.md#how-often-bram-tells-you)); and **Hide**, which takes it off the list until it happens again but does not change what is sent to your phone. Hidden findings are under **Findings > Show > Hidden** |
-| **I noticed** | Patterns: a room sensor that reads warmer or cooler than its thermostat over the week, how many nights are learned, and things not reporting |
+| **I noticed** | Patterns: something [unusual for this time of day](watching.md#unusual-hours), heating or cooling [working harder](#working-harder) than it used to, a room sensor that reads warmer or cooler than its thermostat over the week, how many nights are learned, and things not reporting |
 | **What I did** | What BRAM told your phone, held back, or was told to stop today, and why something was held. See [How often BRAM tells you](watching.md#how-often-bram-tells-you) |
 
 Screens with nothing to show stay hidden. When a side has more than fits, scroll it. Click a screen's tab to fold it down to just the tab, and again to open it; this browser remembers which are folded.
@@ -341,6 +341,14 @@ If **History of shared devices** is on in Home Assistant, under **BRAM > Configu
 - A power reading in W or kW with no meter of its own is worked out as energy over each hour it was seen, marked **from power**. A plug that has both, such as Washer power and Washer energy, is counted once, by its meter.
 - The 7 days before show **not all seen** until BRAM has two full weeks of that meter. With past readings brought in, that is right away.
 - Ask in chat: "How much energy did we use this week?" or "Did we use more water than last week?"
+
+### Working harder
+
+BRAM watches whether each thermostat's heating or cooling runs longer than it used to for the same weather. For each day, it divides the run time by how far the outside was from the setting: hours of cooling for each degree it was warmer outside than the setting, or of heating for each degree colder. When the last 7 full days come to at least 30% more than the 4 weeks before, Home shows it under **I noticed**: "Living room AC ran 40% longer cooling for the same weather in the last week than in the 28 days before. A dirty filter or a failing part can do this." Ask in chat too: "Is the AC working harder?"
+
+- A hotter week is not working harder: the run time is measured against the weather.
+- Only days that were a real test count: at least 3 degrees between outside and the setting, and fully seen. It needs 3 such days in the last week and 10 in the 4 weeks before.
+- It needs a thermostat that reports what it is doing, and the outside temperature. It never sends a phone message. Code works it out; no model is involved.
 
 ### Two sensors in one room
 

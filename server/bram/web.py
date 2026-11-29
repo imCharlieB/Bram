@@ -40,6 +40,7 @@ from .personality import CUSTOM_LIMIT, MODES, messages
 from .router import Router, RouterError
 from .settings import Settings, login_matches, owner_name
 from .speech import MAX_AUDIO, MAX_SPEAK, Speech, SpeechError, describe, find
+from .trends import harder_text
 from .world import World
 
 STATIC = Path(__file__).parent / "static"
@@ -638,6 +639,8 @@ class ConfigPage:
             "nights_why": history.learning_why(houses[0][0], zone) if history and houses else {},
             "unusual": [unusual_text(i) for h, _ in houses for i in history.unusual(h, zone)]
             if history else [],
+            "harder": [harder_text(i) for h, _ in houses for i in history.harder(h, zone)]
+            if history and history.on else [],
             "series": history.series(houses[0][0]) if history and houses else [],
             "climate": history.climate_days(houses[0][0], 1, zone) if history and houses else [],
             # each thermostat against the room's own sensor, for "I noticed"

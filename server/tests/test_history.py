@@ -293,3 +293,20 @@ def test_meters_are_asked_again_once_home_assistant_can_send_them(env):
     (meter,) = env.h.usage("h1", UTC)
     assert meter["name"] == "House energy" and meter["unit"] == "kWh"
     assert sum(meter["days"]) == 20  # 880 to 890, then up to the 900 it reads now
+
+
+def test_a_system_working_harder_for_the_same_weather(env):
+    env.ac()
+    env.minutes(2)
+    with sqlite3.connect(env.path) as db:
+        (device,) = db.execute("SELECT id FROM device WHERE kind = 'climate' AND metric = ''"
+                               ).fetchone()
+        db.execute("DELETE FROM run")
+        for ago in range(1, 36):  # 12 degrees over the setting every day
+            start = T0 - ago * 86400 + 6 * HOUR
+            hours = 8.4 if ago <= 7 else 6.0
+            db.execute("INSERT INTO run (device, start, end, seen, action, target, outside0, "
+                       "outside1) VALUES (?, ?, ?, ?, 'cooling', 72, 84, 84)",
+                       (device, start, start + hours * HOUR, start + hours * HOUR))
+    (found,) = env.h.harder("h1", UTC)
+    assert (found["name"], found["action"], found["more"]) == ("Den AC", "cooling", 40)

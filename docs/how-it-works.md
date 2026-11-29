@@ -68,7 +68,7 @@ Home Assistant stores the connection token, options, and open alerts.
 
 ## Security
 
-The rules BRAM must follow are in [Hard rules](../HARD_RULES.md), with what enforces each and how it is tested. This page explains the protections that exist today and their limits. BRAM has not had an outside security review. 39 of the 54 rules have a test proving them; the rest cover approvals by a tap, PINs, faces, training, and automation drafts, which are not built yet, and get their tests with those features. Version 1.0 cannot be released until every rule has one.
+The rules BRAM must follow are in [Hard rules](../HARD_RULES.md), with what enforces each and how it is tested. This page explains the protections that exist today and their limits. BRAM has not had an outside security review. 46 of the 54 rules have a test proving them; the rest cover approvals by a tap, PINs, reaching out to people and enrolling faces or voices, the model test set, training, and automation drafts, which are not built yet, and get their tests with those features. Version 1.0 cannot be released until every rule has one.
 
 ### What BRAM can do
 

@@ -267,7 +267,8 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Open or unlocked at an hour it never is, from 4 weeks of history | ✅ 0.72, [Unusual hours](watching.md#unusual-hours) |
 | Usual values by hour for readings, such as temperature or power, and what departs from them | ✅ 0.74, [Unusual hours](watching.md#unusual-hours) |
 | Thermostat against room sensor over time: drift, a room that lags, and which one to trust | ⬜ |
-| Climate trends: run time against outside temperature and setting, a system working harder than it used to, what each setting costs in run time, suggested settings | ⬜ |
+| Climate trends: run time against outside temperature and setting, a system working harder than it used to | ✅ 0.77, [Working harder](guide.md#working-harder) |
+| What each setting costs in run time, suggested settings | ⬜ |
 | Usual arrivals, lockup, and routines | ⬜ |
 | Suggests nightly checks from history, such as "Check Garage door at 11 PM?" after it was still open on 19 of 28 nights; code finds the pattern; on only after approval | ✅ 0.51, [Learning](watching.md#nightly-checks) |
 | Suggested: lights, switches, and fans often left on while everyone is away | ✅ 0.54, [Learning](watching.md#left-on-while-everyone-is-away) |

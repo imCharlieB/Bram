@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.77.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- **Working harder**: BRAM notices by itself when a thermostat's heating or cooling runs at least 30% longer for the same weather than in the 4 weeks before, which is how a dirty filter or a failing part often first shows. It appears on Home under **I noticed** and in chat. A hotter week does not count: run time is measured against how far the outside was from the setting.
+
 ## 0.76.0
 
 Update BRAM in HACS, then restart Home Assistant. The server needs no update.

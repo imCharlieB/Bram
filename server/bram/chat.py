@@ -49,6 +49,7 @@ from .pairing import Pairing
 from .patterns import unusual_text
 from .personality import style
 from .settings import Settings
+from .trends import harder_text
 from .usage import usage_text
 from .world import READINGS, SAFETY, Answer, Event, World
 
@@ -426,7 +427,10 @@ class Chat:
                 days = self._past.climate_days(home, 7, self._zone())
                 pairs = self._past.compare(home)
                 lines += climate_lines(days, pairs)
-                facts += [climate_text(d) for d in days[:4]] + [compare_text(p) for p in pairs[:2]]
+                harder = [harder_text(h) for h in self._past.harder(home, self._zone())]
+                lines += [f"Working harder: {h}" for h in harder]
+                facts += harder[:2] + [climate_text(d) for d in days[:4]] + [
+                    compare_text(p) for p in pairs[:2]]
         if self._past is not None and USAGE.search(text):
             for home, _ in self._pairing.houses():
                 if house not in (None, home):

@@ -16,6 +16,8 @@ from .nights import KEEP_DAYS, summarize
 from .nights import KINDS as LEARN_KINDS
 from .patterns import DAYS as CHECK_DAYS
 from .patterns import evening_checks, left_on_away, unusual, unusual_readings
+from .trends import DAYS as TREND_DAYS
+from .trends import working_harder
 from .usage import DAYS as USAGE_DAYS
 from .usage import TOTALS, per_day
 from .world import MEANING, UNUSABLE, Event, World
@@ -95,6 +97,7 @@ class History:
         self._learning: dict[str, tuple[tuple[int, str], dict]] = {}
         self._why: dict[str, dict] = {}
         self._unusual: dict[str, tuple[tuple[int, str], list[dict]]] = {}
+        self._harder: dict[str, tuple[tuple[int, str], list[dict]]] = {}
         self._checks: dict[str, tuple] = {}
         self._last: dict[int, str] = {}
         self._rolled = 0
@@ -478,6 +481,18 @@ class History:
         for item in unusual_readings(hourly, recent, zone, self._clock()):
             found.append({"entity_id": devices[item["device"]][1], "text": item["text"]})
         self._unusual[house_id] = ((slot, str(zone)), found)
+        return found
+
+    def harder(self, house_id: str, zone: ZoneInfo) -> list[dict]:
+        """Heating or cooling running longer than it used to for the same weather. Worked out
+        at most once an hour."""
+        hour = int(self._clock() // HOUR)
+        cached = self._harder.get(house_id)
+        if cached is not None and cached[0] == (hour, str(zone)):
+            return cached[1]
+        today = datetime.datetime.fromtimestamp(self._clock(), zone).date()
+        found = working_harder(self.climate_days(house_id, TREND_DAYS, zone), today)
+        self._harder[house_id] = ((hour, str(zone)), found)
         return found
 
     def usage(self, house_id: str, zone: ZoneInfo) -> list[dict]:
