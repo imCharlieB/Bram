@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.74.1
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- The brain on Home sits higher and larger, filling the space under the title. The names of the systems around it are brighter and larger, on a dark backing, and sit under each icon so they stay readable and clear of the side panels.
+
 ## 0.74.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

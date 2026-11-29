@@ -80,7 +80,7 @@ const bramHolo = (() => {
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
-  camera.position.set(0, .4, 7.6); camera.lookAt(0, .05, 0);
+  camera.position.set(0, .15, 6.7); camera.lookAt(0, -.5, 0);  // low, so the brain fills the space under the title
   const brain = new THREE.Group(); scene.add(brain);
 
   const PULSES = 8;
@@ -374,7 +374,7 @@ const bramHolo = (() => {
     if (!box.width || (box.width === w && box.height === h)) return box.width > 0;
     w = box.width; h = box.height;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    camera.position.z = w / h < .8 ? 8.6 : 7.6;  // further back on a phone
+    camera.position.z = w / h < .8 ? 8.2 : 6.7;  // further back on a phone
     camera.updateProjectionMatrix();
     return true;
   }
@@ -442,7 +442,7 @@ const bramHolo = (() => {
       n.fade = (n.glitch === t ? 1 : g < .75 ? fade : 1) * flicker(t, n.angle * 7);
       const first = drawFrom === null ? 0 : (t - drawFrom - nodes.indexOf(n) * .3) / 1.3;  // in turn, after the brain
       n.draw = first < 1 ? Math.max(0, first) : (g >= .75 && g < 1.4 && n.glitch !== t) ? (g - .75) / .65 : 1;
-      const at = new THREE.Vector3(Math.cos(n.angle) * 2.6, .05 + n.lift + Math.sin(t * .7 + n.angle * 3) * .05, Math.sin(n.angle) * 1.75);
+      const at = new THREE.Vector3(Math.cos(n.angle) * 2.2, .05 + n.lift + Math.sin(t * .7 + n.angle * 3) * .05, Math.sin(n.angle) * 1.75);
       n.dot.position.copy(at).add(new THREE.Vector3(jump, Math.sin(t * 1.3 + n.angle) * .02, 0));
       n.halo.position.copy(at);
       n.dot.rotation.y = t * .8 + n.angle; n.halo.rotation.y = -t * 1.5;
@@ -467,10 +467,12 @@ const bramHolo = (() => {
         else if (o.material) { o.material.color.copy(color); o.material.opacity = show * (.3 + near * .35); }
       });
       n.dot.scale.setScalar(1 + hot * .4 + Math.sin(t * 3 + n.angle) * .03);
-      const v = at.clone().project(camera), x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h, left = x < w / 2;
-      n.tag.style.left = (left ? x - 14 : x + 14) + "px"; n.tag.style.top = (y - 10) + "px";
-      n.tag.style.transform = left ? "translateX(-100%)" : "none";
-      n.tag.style.opacity = show * (.35 + near * .65) * Math.max(.25, n.fade) * Math.min(1, n.draw * 2); n.tag.style.color = hot ? lit.color : n.hot ? `#${HOT[n.hot].getHexString()}` : "";
+      // the name sits centred under its icon, so it stays clear of the panels at either side
+      const v = at.clone().project(camera), x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
+      n.tag.style.left = x + "px"; n.tag.style.top = (y + 14) + "px";
+      n.tag.style.zIndex = String(Math.round(near * 10));
+      n.tag.style.opacity = show * (.8 + near * .2) * Math.max(.8, n.fade) * Math.min(1, n.draw * 2);  // always readable
+      n.tag.style.color = hot ? lit.color : n.hot ? `#${HOT[n.hot].getHexString()}` : "";
     }
   }
 
