@@ -69,7 +69,7 @@ class Suggestions:
         if phones:
             await notify(self._hass, phones, "BRAM suggests a change",
                          f"Fewer messages about: {text[:120]}. Tap to review.",
-                         "bram_suggestion", safety=False, actions=[], url=REVIEW)
+                         "bram_suggestion", safety=False, admins=True, actions=[], url=REVIEW)
 
     def review(self) -> list[dict[str, Any]]:
         now = dt_util.utcnow().timestamp()

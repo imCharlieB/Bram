@@ -214,7 +214,7 @@ class Learner:
         phones = self._entry.options.get(CONF_PHONES, [])
         if phones:
             await notify(self._hass, phones, "BRAM suggests a change",
-                         f"{title}. Tap to review.", "bram_suggestion", safety=False,
+                         f"{title}. Tap to review.", "bram_suggestion", safety=False, admins=True,
                          actions=[], url=REVIEW)
 
     def review(self) -> list[dict[str, Any]]:

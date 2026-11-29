@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.76.0
+
+Update BRAM in HACS, then restart Home Assistant. The server needs no update.
+
+- **Who gets what**: BRAM matches each phone to its person by itself, through the Home Assistant app's tracker. Problems with Home Assistant, the security check, 3D printers, and suggestions to review now go only to the phones of Home Assistant administrators; everything about the house still goes to every phone you chose. If no phone can be matched to an administrator, nothing changes. Nothing to set.
+
 ## 0.75.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

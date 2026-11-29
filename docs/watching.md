@@ -118,8 +118,10 @@ Tap a message to open it on BRAM's page, under Findings, with its story and butt
 
 | List | Gets |
 |---|---|
-| Phones that get everything | Safety alerts, lock and door messages, notices, daily summary |
+| Phones that get everything | Safety alerts, lock and door messages, cameras, comfort, notices, daily summary. Problems with Home Assistant, the security check, 3D printers, and suggestions go only to the admins among them, below |
 | Phones that get safety alerts only | Leak, smoke, gas, carbon monoxide, heat, and other safety alerts |
+
+BRAM knows whose phone is whose by itself: each phone's Home Assistant app has a tracker, and the person with that tracker owns the phone. Problems with Home Assistant, the security check, 3D printers, and suggestions to review are for whoever runs Home Assistant, so they go only to phones whose person is a Home Assistant administrator. Everything about the house goes to every phone on the list. If no phone on the list can be matched to an administrator, every phone gets everything, as before. There is nothing to set.
 
 Sharing a **person** with BRAM sends that person nothing. Anyone who gets a safety alert can acknowledge it for everyone. Telegram goes to the one linked account, and ntfy to whoever subscribes to its topic.
 

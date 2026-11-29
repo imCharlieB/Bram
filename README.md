@@ -98,7 +98,7 @@ BRAM has two halves. HACS installs the integration; the server runs in Docker.
 | **Talk** | Chat on its page, in Assist, and in Telegram; voice; personalities; blueprints; your own model or a cloud one | Speakers in rooms |
 | **Explain** | Likely cause and what to do for each finding, how often it happened and how long it lasted, and what started just before; ask about any of it in chat. Energy and water used by each meter | Longer totals |
 | **Control and fix** | The lights and switches you share, on, off, and dimmed when you ask in chat, Assist, or Telegram, with an off switch in Home Assistant | One-tap repairs, more kinds of devices, then locks with your approval |
-| **Cameras and people** | Frigate events, camera messages with pictures, zones and doors for each camera, descriptions from your own model, asking a camera in chat, scheduled camera checks, a dashboard card | The right message to the right person, faces |
+| **Cameras and people** | Frigate events, camera messages with pictures, zones and doors for each camera, descriptions from your own model, asking a camera in chat, scheduled camera checks, a dashboard card; each phone matched to its person, with Home Assistant's own problems sent to its administrators | Each person picking kinds of message, faces |
 
 [The whole plan](https://github.com/imCharlieB/Bram/blob/main/docs/roadmap.md)
 

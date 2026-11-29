@@ -96,7 +96,7 @@ The **What BRAM can see** and **What BRAM watches** menus each end with **Back**
 
 | Group | Settings |
 |---|---|
-| **Who is told** | Phones that get everything, phones that get safety alerts only, and **Also use Telegram and ntfy** if nobody answers a safety alert in 5 minutes |
+| **Who is told** | Phones that get everything, phones that get safety alerts only, and **Also use Telegram and ntfy** if nobody answers a safety alert in 5 minutes. Problems with Home Assistant, the security check, printers, and suggestions go only to administrators' phones. See [Who gets what](watching.md#who-gets-what) |
 | **Night hours** | When night starts and ends, with separate Friday and Saturday hours if you want them. **Also night while any of these is on**: a helper you turn on at bedtime, such as `input_boolean.asleep`, makes it night while it is on, and [Learning](watching.md#learning) counts your nights from it |
 | **Quiet hours and summary** | Quiet from and until; **Also tell me about important things during quiet hours**; and the daily summary time |
 

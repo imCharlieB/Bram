@@ -245,7 +245,8 @@
               "phones": "Phones that get everything",
               "safety_phones": "Phones that get safety alerts only",
               "escalate": "Also use Telegram and ntfy if nobody answers a safety alert in 5 minutes"
-            }
+            },
+            "description": "Problems with Home Assistant, the security check, printers, and suggestions go only to the phones of Home Assistant administrators, matched by each phone's tracker. The house goes to everyone."
           },
           "hours": {
             "name": "Night hours",

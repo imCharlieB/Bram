@@ -286,7 +286,8 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Places by name without zones, behind or ahead on the way home, through OpenStreetMap when turned on | ✅ 0.67 |
 | Tell me when someone gets near a place | ⬜ |
 | Driving distance and time, not a straight line | ⬜ |
-| Person linked to phone; who gets which kind of message | ⬜ |
+| Person linked to phone, by itself; Home Assistant problems, the security check, printers, and suggestions to administrators, the house to everyone | ✅ 0.76, [Who gets what](watching.md#who-gets-what) |
+| Each person picks kinds of message | ⬜ |
 | Room-aware delivery; escalate to someone else | ⬜ |
 | Opt-in face and voice, for personalization only | ⬜ |
 

@@ -76,7 +76,7 @@ class SecurityWatch:
                 return
             text = "\n".join(f["text"] for f in new[:6])
             if not await notify(self._hass, self._phones, "BRAM security check", text,
-                                "bram_security", safety=False, actions=[]):
+                                "bram_security", safety=False, admins=True, actions=[]):
                 return  # tried again next hour, with nothing forgotten
             for item in new:
                 self._note(f"security:{item['key']}", "sent", f"Phone: {item['text']}",

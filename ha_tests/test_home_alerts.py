@@ -319,3 +319,25 @@ async def test_several_notices_become_one(env):
         env.alerts._notice(f"k{i}", f"text {i}", None, False)
     await env.alerts.run()
     assert [c.data["message"] for c in env.calls] == ["text 0\ntext 1\ntext 2"]
+
+
+@pytest.mark.rule("F1")
+async def test_when_unsure_actions_stop_and_safety_goes_on(env):
+    import time
+
+    from custom_components.bram.gate import CONF_STAGE
+    lights = async_mock_service(env.hass, "light", "turn_off")
+    await env.start(entities=[LEAK, "light.kitchen"], **{CONF_STAGE: "lights"})
+    env.feed.gate.switch = True
+    env.feed.connected = False  # the server is gone
+    for unsure in ("unavailable", "unknown"):
+        env.hass.states.async_set("light.kitchen", unsure)
+        result = await env.feed.gate.run({
+            "type": "action", "id": unsure, "entity_id": "light.kitchen", "action": "turn_off",
+            "brightness": None, "person": "Owner", "message": "kitchen off",
+            "expires": time.time() + 10})
+        assert result == {"result": "refused", "reason": "it cannot be reached"}
+    env.feed.gate.set_switch(False)  # the off switch, as it starts when its state is unknown
+    assert env.feed.gate.lights == []
+    await env.set("on")
+    assert env.texts() == ["Water leak detected: Laundry leak."] and lights == []
