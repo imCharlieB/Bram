@@ -45,11 +45,12 @@ const bramHolo = (() => {
     }
     const fold = ridged(d[0] * 3.1 + side * 9, d[1] * 3.1, d[2] * 3.1);
     const r = .93 + fold * .12;
-    return { p: [x * r + side * .37, y * r + .12, z * r], fold };
+    return { p: [x * r + side * .3, y * r + .12, z * r], fold };  // the halves close, a narrow groove
   }
   function cerebellum(d) {
     const folia = 1 + .035 * Math.sin(d[1] * 55);          // fine leaves, row on row
-    return { p: [d[0] * .55 * folia, -.42 + d[1] * .26 * folia, -.7 + d[2] * .34], fold: .5 + .5 * Math.sin(d[1] * 55) };
+    // tucked up under the back of the brain, below sight, as in a person
+    return { p: [d[0] * .58 * folia, -.3 + d[1] * .22 * folia, -.72 + d[2] * .3], fold: .5 + .5 * Math.sin(d[1] * 55) };
   }
   const fib = (n) => {  // directions spread evenly over a sphere
     const out = [], ga = Math.PI * (3 - Math.sqrt(5));
@@ -60,10 +61,11 @@ const bramHolo = (() => {
   // ---------- points ----------
   const target = [], fold = [], region = [];
   for (const side of [-1, 1]) for (const d of fib(17000)) { const s = cortex(d, side); target.push(s.p); fold.push(s.fold); }
-  for (const d of fib(4200)) { const s = cerebellum(d); if (s.p[1] < -.25 || s.p[2] < -.85) { target.push(s.p); fold.push(s.fold); } }
+  for (const d of fib(4200)) { const s = cerebellum(d); if (s.p[1] < -.2 || s.p[2] < -.88) { target.push(s.p); fold.push(s.fold); } }
   for (let i = 0; i < 1400; i++) {  // the brainstem
     const k = Math.random(), a = Math.random() * Math.PI * 2;
-    target.push([Math.cos(a) * .11, -.35 - k * .75, -.32 - k * .1 + Math.sin(a) * .1]); fold.push(.4);
+    // from the middle of the underside, down and a little forward, in front of the cerebellum
+    target.push([Math.cos(a) * .11, -.25 - k * .75, -.3 + k * .08 + Math.sin(a) * .1]); fold.push(.4);
   }
   const N = target.length;
   const pos = new Float32Array(N * 3), start = new Float32Array(N * 3), foldA = new Float32Array(N), delay = new Float32Array(N);
@@ -89,6 +91,7 @@ const bramHolo = (() => {
     uPulse: { value: Array.from({ length: PULSES }, () => new THREE.Vector4(0, 0, 0, -99)) },
     uPulseColor: { value: Array.from({ length: PULSES }, () => new THREE.Color(1, 1, 1)) },
     uLit: { value: new THREE.Vector4(0, 0, 0, 0) }, uLitColor: { value: new THREE.Color(1, 1, 1) },
+    uMode: { value: new THREE.Vector4(0, 0, 0, 0) }, uModeColor: { value: new THREE.Color(1, 1, 1) },
     uPix: { value: renderer.getPixelRatio() }, uFlicker: { value: 1 },
   };
   const geo = new THREE.BufferGeometry();
@@ -101,7 +104,7 @@ const bramHolo = (() => {
     vertexShader: `
       uniform float uTime, uBuild, uLevel, uScan, uPix, uFlicker;
       uniform vec4 uPulse[${PULSES}]; uniform vec3 uPulseColor[${PULSES}];
-      uniform vec4 uLit; uniform vec3 uLitColor;
+      uniform vec4 uLit; uniform vec3 uLitColor; uniform vec4 uMode; uniform vec3 uModeColor;
       attribute vec3 aStart; attribute float aFold, aDelay;
       varying vec3 vColor; varying float vAlpha;
       void main() {
@@ -128,6 +131,9 @@ const bramHolo = (() => {
         // an event: one region glows in that system's color
         float lit = uLit.w * smoothstep(.75, .1, distance(position, uLit.xyz));
         base = mix(base, uLitColor, lit); glow += lit * 1.2;
+        // what BRAM is doing: thinking in the front, speaking and hearing on the left, as people do
+        float busy = uMode.w * smoothstep(.85, .1, distance(position, uMode.xyz));
+        base = mix(base, uModeColor, min(1., busy * 1.3)); glow += busy * 2.; lit += busy;
         vColor = base; vAlpha = glow * (.35 + .65 * k) * (1. + uLevel * .6) * uFlicker;
         gl_PointSize = (1.4 + crest * 1.6 + scan * 2. + lit * 1.5) * uPix * (3.2 / -mv.z);
         gl_Position = projectionMatrix * mv;
@@ -177,7 +183,8 @@ const bramHolo = (() => {
   }
 
   // the projector: rings that spin up beneath it, with ticks
-  const deck = new THREE.Group(); deck.position.y = -1.25; scene.add(deck);
+  const DECK = -1.6;  // the projector, low enough that the data has a way to climb
+  const deck = new THREE.Group(); deck.position.y = DECK; scene.add(deck);
   const ringMat = (o) => new THREE.LineBasicMaterial({ color: 0x2fe6ff, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
   const circle = (r, segs = 160) => new THREE.BufferGeometry().setFromPoints(Array.from({ length: segs + 1 }, (_, i) => new THREE.Vector3(Math.cos(i / segs * Math.PI * 2) * r, 0, Math.sin(i / segs * Math.PI * 2) * r)));
   const rings = [];
@@ -204,10 +211,10 @@ const bramHolo = (() => {
       void main() {
         float k = fract(aSeed.x + uTime * .16 * uSpeed);            // how far up it has risen
         float turn = aSeed.y * 6.2832 + k * 5.5;                     // spiraling as it climbs
-        float r = mix(1.12, .12, smoothstep(.0, .85, k));             // from the ring in to the stem
-        vec3 p = vec3(cos(turn) * r, -1.25 + k * 1.05, sin(turn) * r - .3 * smoothstep(.4, 1., k));
+        float r = mix(1.15, .12, smoothstep(.0, .85, k));             // from the projector's ring in to the stem
+        vec3 p = vec3(cos(turn) * r, ${DECK.toFixed(2)} + k * ${(-.2 - DECK).toFixed(2)}, sin(turn) * r - .3 * smoothstep(.4, 1., k));  // up into the stem
         vec4 mv = modelViewMatrix * vec4(p, 1.);
-        vA = uOn * sin(k * 3.1416) * (.35 + aSeed.z * .65);
+        vA = uOn * smoothstep(0., .04, k) * (1. - .55 * k) * (1. - smoothstep(.9, 1., k)) * (.35 + aSeed.z * .65);  // bright as it leaves the ring
         gl_PointSize = (1. + aSeed.z * 2.2) * uPix * (3.2 / -mv.z);
         gl_Position = projectionMatrix * mv;
       }`,
@@ -224,10 +231,12 @@ const bramHolo = (() => {
   // ---------- BRAM's systems, orbiting, each linked to the brain by a curved line of light ----------
   // Home's systems, by the name Home gives them: the model each is shown as, and the part of
   // the brain its line runs to.
-  const KINDS = { "Home Assistant": ["home", "top"], People: ["people", "temporal"], Security: ["security", "front"],
-    Safety: ["safety", "cerebellum"], Climate: ["climate", "top"], Lights: ["lights", "top"], Printers: ["printers", "back"],
-    Monitors: ["monitors", "front"], Router: ["router", "front"], Cameras: ["cameras", "back"], Model: ["model", "top"],
-    Messages: ["messages", "temporal"], Learning: ["learning", "back"] };
+  // Each system lights the part of a real brain that does that job: seeing at the back, faces on
+  // the right, the body's thermostat deep in the middle, staying alive in the brainstem.
+  const KINDS = { "Home Assistant": ["home", "sensing"], People: ["people", "faces"], Security: ["security", "threat"],
+    Safety: ["safety", "stem"], Climate: ["climate", "thermostat"], Lights: ["lights", "motor"], Printers: ["printers", "motor"],
+    Monitors: ["monitors", "sensing"], Router: ["router", "sensing"], Cameras: ["cameras", "seeing"], Model: ["model", "planning"],
+    Messages: ["messages", "speech"], Learning: ["learning", "memory"] };
   const HOT = { warn: new THREE.Color(0xffb84d), bad: new THREE.Color(0xff4d63) };
   const linkMat = new THREE.ShaderMaterial({
     uniforms: { uTime: uniforms.uTime, uSpeed: streamMat.uniforms.uSpeed },
@@ -313,7 +322,7 @@ const bramHolo = (() => {
   }
 
   // ---------- speaking: a synth equalizer curving round the front of the brain ----------
-  const BARS = 56, ARC = 2.2, EQ_R = 1.55, EQ_Y = -.92;
+  const BARS = 56, ARC = 2.2, EQ_R = 1.55, EQ_Y = DECK + .3;  // just above the projector
   const eqBars = new THREE.LineSegments(new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   eqBars.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(BARS * 6), 3));
@@ -358,6 +367,7 @@ const bramHolo = (() => {
     bp.needsUpdate = bc.needsUpdate = wp.needsUpdate = wc.needsUpdate = true;
     eqGrid.material.opacity = .14 * show;
     eq.position.y = (1 - show) * -.4;  // rises out of the projector, sinks away after
+    eq.visible = show > .01;  // gone, not a dark arc, while BRAM is quiet
   }
   let eqShow = 0;
 
@@ -370,6 +380,19 @@ const bramHolo = (() => {
 
   let w = 0, h = 0;
   let narrow = false;  // a phone: less room above the brain
+  let spread = 2.2;  // how wide the systems circle: as wide as the space between the panels
+  function fit() {
+    const left = document.getElementById("hud-left")?.getBoundingClientRect();
+    const right = document.getElementById("hud-right")?.getBoundingClientRect();
+    const box = view.getBoundingClientRect(), middle = box.left + box.width / 2;
+    if (narrow || !left?.width || !right?.width || right.left <= left.right) { spread = narrow ? 2.2 : 2.6; return; }
+    const room = Math.min(middle - left.right, right.left - middle) - 70;  // half a name's width
+    const scale = (box.height / 2) / Math.tan(camera.fov / 2 * Math.PI / 180), d = camera.position.z;
+    let widest = 0;  // how far out a system at radius 1 is drawn, at its widest point of the orbit
+    for (let a = 0; a < Math.PI / 2; a += .05) widest = Math.max(widest, Math.cos(a) * scale / (d - Math.sin(a) * 1.75));
+    spread = Math.min(3.6, Math.max(2.6, room / widest));  // smaller screens: behind the panels is fine
+  }
+  setInterval(fit, 2000);  // the panels settle after the page loads
   function size() {
     const box = view.getBoundingClientRect();
     if (!box.width || (box.width === w && box.height === h)) return box.width > 0;
@@ -380,12 +403,29 @@ const bramHolo = (() => {
     camera.position.set(0, .4, narrow ? 7.4 : 7.6);
     camera.lookAt(0, .05, 0);
     camera.updateProjectionMatrix();
+    fit();
     return true;
   }
 
   // ---------- behavior ----------
   let mode = "idle", built = 0, level = 0, heard = null, next = 0, lit = null, slot = 0, alarm = "";
-  const REGIONS = { front: [0, .2, .85], back: [0, .2, -.85], temporal: [.75, -.2, .25], top: [0, .8, 0], cerebellum: [0, -.42, -.7] };
+  // Where each job sits, on the brain itself (left is -x, the face is +z).
+  const REGIONS = {
+    planning: [0, .45, .8],        // the front: thinking ahead
+    speech: [-.6, .05, .45],       // left, low in front: speaking
+    hearing: [-.7, -.15, -.05],    // left side: hearing and understanding words
+    motor: [0, .8, .1],            // the strip over the top: doing things
+    sensing: [0, .72, -.35],       // just behind it: feeling what comes in
+    seeing: [0, .25, -.85],        // the back: sight
+    faces: [.7, -.15, .1],         // right side: knowing faces
+    threat: [.45, -.25, .25],      // deep on the right: alarm
+    memory: [-.35, -.2, -.15],     // deep inside: memory
+    thermostat: [0, -.2, .2],      // the middle, underneath: the body's thermostat
+    stem: [0, -.55, -.25],         // the brainstem: heart rate and breathing
+  };
+  // What BRAM is doing lights its own part, for as long as it lasts.
+  const DOING = { think: ["planning", 0xbff6ff], speak: ["speech", 0xff4fd8], listen: ["hearing", 0x5dff9d] };
+  let doing = 0;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function pulseAt(at, color, t) {
     uniforms.uPulse.value[slot].set(at[0], at[1], at[2], t);
@@ -417,6 +457,10 @@ const bramHolo = (() => {
       uniforms.uLit.value.set(lit.at[0], lit.at[1], lit.at[2], k);
       if (!k) lit = null;
     }
+    const now = DOING[mode];
+    doing += ((now ? 1 : 0) - doing) * .06;
+    if (now) { uniforms.uMode.value.set(...REGIONS[now[0]], 0); uniforms.uModeColor.value.set(now[1]); }
+    uniforms.uMode.value.w = doing * (mode === "think" ? .75 + .25 * Math.sin(t * 6) : 1);
     streamMat.uniforms.uOn.value = Math.min(1, Math.max(0, built - 1));
     streamMat.uniforms.uSpeed.value += ((think ? 2.6 : speak ? 1.6 : 1) - streamMat.uniforms.uSpeed.value) * .05;
     linkNodes(t, dt);
@@ -446,7 +490,7 @@ const bramHolo = (() => {
       n.fade = (n.glitch === t ? 1 : g < .75 ? fade : 1) * flicker(t, n.angle * 7);
       const first = drawFrom === null ? 0 : (t - drawFrom - nodes.indexOf(n) * .3) / 1.3;  // in turn, after the brain
       n.draw = first < 1 ? Math.max(0, first) : (g >= .75 && g < 1.4 && n.glitch !== t) ? (g - .75) / .65 : 1;
-      const at = new THREE.Vector3(Math.cos(n.angle) * 2.2, .05 + [-.3, .2, narrow ? 1.1 : 1.55][n.tier || 0] + Math.sin(t * .7 + n.angle * 3) * .05, Math.sin(n.angle) * 1.75);
+      const at = new THREE.Vector3(Math.cos(n.angle) * spread, .05 + [-.3, .2, narrow ? 1.1 : 1.55][n.tier || 0] + Math.sin(t * .7 + n.angle * 3) * .05, Math.sin(n.angle) * 1.75);
       n.dot.position.copy(at).add(new THREE.Vector3(jump, Math.sin(t * 1.3 + n.angle) * .02, 0));
       n.halo.position.copy(at);
       n.dot.rotation.y = t * .8 + n.angle; n.halo.rotation.y = -t * 1.5;

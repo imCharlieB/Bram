@@ -131,6 +131,8 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 | Too hot, too cold, humid, near freezing | ✅ 0.35 |
 | Poor air | ⬜ |
 | Appliance left on; power, water, or energy far from usual | ⬜ |
+| A sensor that keeps flipping on and off, and something on far longer than it ever is | ⬜ |
+| One incident, not several alerts: what happened within a few minutes of each other, such as a door, then motion, then a camera, told as one possible incident, marked as a guess | ⬜ |
 
 ### Security
 
@@ -211,6 +213,7 @@ Needs the owner's go-ahead and the second factor on. Everything not on the list 
 | 4.5 | Fans, climate, media, scenes you pick | ⬜ |
 | 4.6 | Fixes you allow without a tap, one kind at a time | ⬜ |
 | 4.7 | Locks, garages, and alarms by a tap on your phone; PIN optional | ⬜ |
+| | Undo: "undo that" puts back what BRAM changed in the last 5 minutes, as it was | ⬜ |
 | | Streaming replies | ⬜ |
 
 ## 5. Memory
@@ -278,6 +281,8 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Learns by itself which phone messages to send less of: waits an hour for what usually fixes itself, once a week for what keeps coming back (rule F4, changed with owner approval) | ✅ 0.57, [How often](watching.md#learned-by-itself) |
 | More kinds of suggested rules: a door unlocked at the same time each day | ⬜ |
 | Describe an automation; BRAM drafts it, checks every device exists, shows it, and installs it only after approval | ⬜ |
+| Watches in your words: "tell me if the garage is open after 10" or "tell me when Mom is near Walmart". The model turns it into a rule once, you approve it, then code runs it with no model | ⬜ |
+| Each suggestion checked against your history first: "this would have fired 12 times in 4 weeks, once wrongly" | ⬜ |
 | Switch a suggested rule off, back on, or repair it | ⬜ |
 
 ## 8. People
@@ -323,6 +328,7 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 |---|---|
 | Speak through a satellite or any media player, then restore what was playing | ⬜ |
 | Two-way conversation where the satellite supports it | ⬜ |
+| Room-aware announcements: BRAM speaks on the speaker in the room where someone is, from room tracking such as Bermuda or motion, picks no room when nobody is seen, and keeps quiet hours. Personal messages never play on a shared speaker (E4) | ⬜ |
 
 ## Not doing
 

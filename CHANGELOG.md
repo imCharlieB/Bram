@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.78.1
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- The brain on Home is more like a real one: the two halves sit closer, the cerebellum is tucked under the back, and each system lights the part of a brain that does that job, such as the back for cameras (sight), the right side for people (faces), and the brainstem for safety. While BRAM thinks, the front glows; while it speaks, the speech area on the left glows pink; while it listens, the hearing area glows green.
+- The systems around it spread out to fill the space between the side panels, wider on a bigger screen. The projector sits lower, and the data rises from its ring up into the brain. The voice bars rise from the projector. A faint dark arc in front of the brain is gone.
+
 ## 0.78.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

@@ -263,7 +263,8 @@ const deck = (() => {
     const H = holoOn();
     if (H) {
       bramHolo.alarm(worst === "ok" ? "" : worst);
-      bramHolo.mode(speed > 1 ? "think" : (talking || ear) && earKind !== "listening" ? "speak" : "idle");
+      bramHolo.mode(speed > 1 ? "think" : ear && earKind === "listening" ? "listen"
+        : talking || ear ? "speak" : "idle");
       bramHolo.render();
     }
     if (!H) {
