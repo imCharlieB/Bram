@@ -1012,11 +1012,18 @@ class ConfigPage:
                 self._settings.update({"timezone": zone})
         key = self._chat_key(request)
         # With stream, the answer goes out a line at a time as the model writes it:
-        # {"piece": ...} lines, then one {"done": true, ...} or {"error": ...} line.
+        # {"piece": ...} lines, {"checking": ...} while BRAM looks something up for the model,
+        # then one {"done": true, ...} or {"error": ...} line.
         stream: web.StreamResponse | None = None
         gone = False
 
         async def piece(text: str) -> None:
+            await line({"piece": text})
+
+        async def checking(what: str) -> None:
+            await line({"checking": what})  # the page says "Let me check"
+
+        async def line(data: dict) -> None:
             nonlocal stream, gone
             if gone:
                 return
@@ -1026,7 +1033,7 @@ class ConfigPage:
                         **HEADERS, "Content-Type": "application/x-ndjson",
                         "X-Accel-Buffering": "no"})
                     await stream.prepare(request)
-                await stream.write(json.dumps({"piece": text}).encode() + b"\n")
+                await stream.write(json.dumps(data).encode() + b"\n")
             except (ConnectionError, RuntimeError):
                 gone = True  # the page left; the answer is still kept in the chat
 
@@ -1043,8 +1050,10 @@ class ConfigPage:
             return stream
 
         try:
+            streaming = body.get("stream") is True
             reply = await self.chat.ask(key, text, person=self._owner(),
-                                        on_text=piece if body.get("stream") is True else None)
+                                        on_text=piece if streaming else None,
+                                        on_check=checking if streaming else None)
         except Busy:
             return await end({"error": "I'm still thinking about something else."}, 409)
         except ModelError as err:

@@ -49,12 +49,13 @@ Wording is fixed. Safety alerts repeat until acknowledged, up to a limit, and ig
 ### Chat
 
 1. A question arrives from the page, Assist, or Telegram.
-2. The server builds a report of live devices, monitors, and recent events. Assist questions get only their own home, without monitors.
-3. If the question is about history or problems, plain rules decide what to look up in Home Assistant. The model cannot ask for anything.
-4. The model answers in the owner's personality.
-5. On the page, matching sensor readings are shown under the answer.
+2. The model first gets a short summary: the time, who is home, any smoke, gas, or leak alarm, the devices the question names, and a list of what else it can check (devices, rooms, problems, recent events, monitors, printers, unusual readings). Assist questions get only their own home, without monitors.
+3. If it needs more, the model asks to check one of those, and BRAM gives it that part of what it already knows. A second ask gets everything; a third ends with "I couldn't find that". Checking only reads; it never asks Home Assistant for anything or does anything.
+4. If the question is about history or problems, plain rules decide what to look up in Home Assistant. The model cannot ask for those.
+5. The model answers in the owner's personality.
+6. On the page, matching sensor readings are shown under the answer.
 
-Names and other text in the report are cleaned and marked as data. One question is answered at a time. Conversations are kept in memory for 30 minutes of silence, up to 12 messages, and never written to disk.
+Names and other text in the summary and in what it checks are cleaned and marked as data. One question is answered at a time. Conversations are kept in memory for 30 minutes of silence, up to 12 messages, and never written to disk.
 
 ### Model
 

@@ -905,6 +905,9 @@ function talker() {
       held = held.slice(whole[0].length);
       queue(sentences(whole[0]));
     },
+    now(text) {  // said at once, such as "Let me check."
+      queue([text]);
+    },
     end() {
       queue(sentences(held));
       held = "";
@@ -920,7 +923,7 @@ function speak(text) {
 }
 
 // A chat answer as the model writes it: onPiece gets each piece, the end gets the whole reply.
-async function ask(body, onPiece) {
+async function ask(body, onPiece, onCheck) {
   let response;
   try {
     response = await fetch("/api/chat", {
@@ -953,6 +956,7 @@ async function ask(body, onPiece) {
       if (data.error) throw new Error(data.error);
       if (data.done) return data;
       if (data.piece) onPiece(data.piece);
+      if (data.checking) onCheck?.(data.checking);
     }
     if (chunk.done) throw new Error("The answer was cut off");
   }
@@ -2108,8 +2112,8 @@ onSubmit("chat-form", "chat-send", "chat-message", async () => {
   try {
     // The answer shows, and is spoken, as the model writes it.
     const reply = await ask({ text, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, (piece) => {
-      if (!answer) {
-        answer = bubble("assistant", "");
+      answer ??= bubble("assistant", "");
+      if (!written) {
         document.body.classList.remove("thinking");
         deck.think(false);
         deck.spell();  // BRAM's name forms as it answers you
@@ -2118,6 +2122,11 @@ onSubmit("chat-form", "chat-send", "chat-message", async () => {
       answer.querySelector("p").textContent = written;
       $("chat-log").scrollTop = $("chat-log").scrollHeight;
       voice?.add(piece);
+    }, () => {
+      // The model asked BRAM to look something up; it answers once it has it.
+      answer ??= bubble("assistant", "");
+      if (!written) answer.querySelector("p").textContent = "Let me check…";
+      voice?.now("Let me check.");
     });
     answer?.remove();
     bubble("assistant", reply.text, reply.facts);

@@ -8,6 +8,8 @@ On this page: [Chat](#chat) · [Voice](#voice) · [Personality](#personality) ·
 
 Type to BRAM on its home page. It uses the model and personality from **Settings**. The answer shows as your model writes it, so a long answer starts appearing in a second or two instead of all at once at the end.
 
+Your model reads only a short summary of the home with each question, so questions that are not about the house answer quickly. When it needs more, such as every open door, it asks BRAM to check, and the page shows **Let me check…** (and says it, with **Speak answers** on) while it reads that part.
+
 | It can | It cannot |
 |---|---|
 | Answer about the entities you shared, your monitors, and recent alerts | Unlock, open, or approve anything |
@@ -98,6 +100,7 @@ With Telegram chat on and [hearing](chat.md#voice) set up, send a voice note of 
 | Still thinking | Wait for the last answer |
 | Ollama request failed | Check that Ollama is running and reachable |
 | The answer stops partway, with … | The model or the connection stopped; ask again |
+| "I couldn't find that in what I can see" | The model kept asking to check. Name the device or room, or try another model |
 | It cannot see a device | Add it in BRAM's options in Home Assistant |
 
 ## Voice

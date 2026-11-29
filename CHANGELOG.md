@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.84.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Chat is faster: your model now reads a short summary of the home instead of every device with each question. When it needs more, it asks BRAM to check, and you see and hear **Let me check…** while it does. Smoke, gas, and leak alarms are always in the summary.
+
 ## 0.83.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
