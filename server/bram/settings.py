@@ -14,6 +14,7 @@ DEFAULTS: dict[str, Any] = {
     "model_url": "", "model": "", "context": 8192, "personality": "professional",
     "custom_style": "", "timezone": "", "keep_history": False,
     "history_limit_mb": 2048,
+    "think": False,  # BRAM thinks on its own: off until the owner turns it on (F8)
 }
 
 

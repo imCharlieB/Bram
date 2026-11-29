@@ -35,6 +35,9 @@ USAGE = re.compile(
     r"\b(energy|electric\w*|power\s+(?:use|usage|bill)|kwh|kilowatt\w*|watts?|usage|"
     r"water\s+(?:use|usage|bill)|how\s+much\s+(?:power|water)|bills?|use[ds]?\s+(?:more|less))\b",
     re.I)
+# What BRAM has been thinking about by itself.
+THINKING = re.compile(r"\b(think\w*|thought\w*|on\s+your\s+mind|noticed|notice|worried|"
+                      r"wonder\w*)\b", re.I)
 MAX_LOOKUPS = 3
 
 

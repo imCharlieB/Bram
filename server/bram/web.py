@@ -40,6 +40,7 @@ from .personality import CUSTOM_LIMIT, MODES, messages
 from .router import Router, RouterError
 from .settings import Settings, login_matches, owner_name
 from .speech import MAX_AUDIO, MAX_SPEAK, Speech, SpeechError, describe, find
+from .thinking import Thinker
 from .trends import harder_text
 from .world import World
 
@@ -138,6 +139,7 @@ class ConfigPage:
                          look_up=look_up, past=history, findings=findings,
                          cleanup=self.cleanup, printers=self.printers, look=self.cameras.look,
                          memory=self.memory)
+        self.thinker: Thinker | None = None  # set by the server, which can reach the homes
         self.telegram = Telegram(settings, self._answer, talk=self._telegram_talk,
                                  hear=self.speech.hear)
         self._sessions: dict[str, tuple[float, float, str]] = {}
@@ -641,6 +643,11 @@ class ConfigPage:
             if history else [],
             "harder": [harder_text(i) for h, _ in houses for i in history.harder(h, zone)]
             if history and history.on else [],
+            # what BRAM thought by itself, newest first, each marked seen or guessed (B3)
+            "thoughts": [t for h, _ in houses for t in self.thinker.recent(h)]
+            if self.thinker is not None else [],
+            "thinking": {"on": self.thinker.on, "busy": self.thinker.busy,
+                         "down": self.thinker.down} if self.thinker is not None else None,
             "series": history.series(houses[0][0]) if history and houses else [],
             "climate": history.climate_days(houses[0][0], 1, zone) if history and houses else [],
             # each thermostat against the room's own sensor, for "I noticed"
@@ -1401,6 +1408,8 @@ async def _valid(body: dict) -> dict:
         elif key == "personality" and isinstance(value, str) and value in MODES:
             values[key] = value
         elif key == "custom_style" and isinstance(value, str) and len(value) <= CUSTOM_LIMIT:
+            values[key] = value
+        elif key == "think" and isinstance(value, bool):
             values[key] = value
         else:
             raise ValueError(f"Invalid setting: {str(key)[:40]}")

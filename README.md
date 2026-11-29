@@ -35,6 +35,7 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 | **History and trends** | Temperatures, and every heating and cooling run with its settings. Compares each thermostat with the room's own sensor. Energy and water used by each meter, today and this week against last. Heating or cooling that works harder than it used to for the same weather |
 | **Learning** | Suggests better night hours from BRAM's history, and fewer messages about what you keep hiding. Nothing changes until you approve. Learns by itself what is usual at each hour, and tells you when a door, lock, temperature, or power reading is not |
 | **Cameras** | Connects to Frigate, read only. Tells you about a person while everyone is away, at an open or unlocked door, at night, or not known to Frigate; packages; and cars that stay in your driveway, with Frigate's picture. Zones and doors for each camera |
+| **Thinking on its own** | If you turn it on, your model looks over the home every 15 minutes and soon after a change, writes what it notices on Home, and messages you what is worth it. It never acts, and safety alerts never depend on it |
 | **Chat and voice** | On its page, in Assist, and in Telegram, answering from live state with the facts listed underneath. Hold to talk and spoken answers, with your own Whisper and Piper |
 | **Personality** | Professional, friendly, dry, minimal, unhinged, or your own |
 | **Blueprints** | A yes-or-no check on a schedule, a camera check with its picture, and a house summary, as automations you keep in Home Assistant |
@@ -55,7 +56,7 @@ Everything that shares or stores more is off until you turn it on.
 | Home Assistant 2026.8 or later, with HACS | For this integration |
 | A 64-bit Intel or AMD machine with Docker | For the **BRAM Server**. Best on a different machine, so each can report the other failing |
 | The Home Assistant app on your phone | For home alerts |
-| A chat model | Optional. Your own in [Ollama](https://ollama.com), or a cloud one: OpenAI, Anthropic, Google Gemini, or any OpenAI-compatible service. Only chat, descriptions, and blueprints need it; alerts never do |
+| A chat model | Optional. Your own in [Ollama](https://ollama.com), or a cloud one: OpenAI, Anthropic, Google Gemini, xAI Grok, or any OpenAI-compatible service. Only chat, descriptions, and blueprints need it; alerts never do |
 
 ## Install
 

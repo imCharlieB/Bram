@@ -222,6 +222,7 @@
           <option value="openai">In the cloud: OpenAI</option>
           <option value="anthropic">In the cloud: Anthropic</option>
           <option value="gemini">In the cloud: Google Gemini</option>
+          <option value="xai">In the cloud: xAI Grok</option>
           <option value="other">Another OpenAI-compatible service</option>
         </select>
       </div>
@@ -240,6 +241,11 @@
         <label class="check"><input type="checkbox" id="cloud-images"> Let the cloud model see camera pictures (for Describe and asking a camera)</label>
         <button type="button" id="cloud-save">Save cloud model</button>
         <p class="message" id="cloud-message" role="status"></p>
+      </div>
+      <div class="card" id="think-card">
+        <label class="check"><input type="checkbox" id="think"> Let BRAM think on its own</label>
+        <p class="note">Every 15 minutes, and soon after a door, lock, or person changes, your model looks over the home and writes what it notices, under I noticed on Home. What it thinks is worth telling you goes to your phone as an ordinary message: quiet hours, at most 6 a day, and BRAM's learned quieting apply. It can never turn, lock, or open anything, and safety alerts never depend on it. With a cloud model, a summary of your home goes to that service each time.</p>
+        <p class="message" id="think-message" role="status"></p>
       </div>
       <div class="card" id="local-card">
         <label for="url">Ollama address</label>

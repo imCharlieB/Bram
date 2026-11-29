@@ -280,6 +280,7 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Learns by itself which findings need no window on Home: fixes itself, keeps coming back, hidden, or never acted on; no answers needed | ✅ 0.56, [Using BRAM](guide.md#brams-home-page) |
 | Learns by itself which phone messages to send less of: waits an hour for what usually fixes itself, once a week for what keeps coming back (rule F4, changed with owner approval) | ✅ 0.57, [How often](watching.md#learned-by-itself) |
 | More kinds of suggested rules: a door unlocked at the same time each day | ⬜ |
+| Thinks on its own: every 15 minutes and soon after a change, the model looks over the home, writes what it notices, marked seen or guessed, and tells you what is worth it as an ordinary message | ✅ 0.79, [Thinking on its own](guide.md#thinking-on-its-own) |
 | Describe an automation; BRAM drafts it, checks every device exists, shows it, and installs it only after approval | ⬜ |
 | Watches in your words: "tell me if the garage is open after 10" or "tell me when Mom is near Walmart". The model turns it into a rule once, you approve it, then code runs it with no model | ⬜ |
 | Each suggestion checked against your history first: "this would have fired 12 times in 4 weeks, once wrongly" | ⬜ |

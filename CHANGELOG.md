@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.79.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- **BRAM thinks on its own**, once you turn on **Settings > Model > Let BRAM think on its own**: every 15 minutes, and soon after a door, lock, or person changes, your model looks over the home and writes what it notices on Home under **I noticed**, marked when it is a guess, while the front of the brain glows. What it thinks is worth telling you comes to your phone as **BRAM thinks**, an ordinary message: quiet hours, at most one an hour and 6 a day, and learned quieting apply. It never acts, and safety alerts never depend on it. Ask in chat: "What are you thinking?"
+- **xAI Grok** is now a choice under **Settings > Model > Where your model runs**.
+
 ## 0.78.1
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

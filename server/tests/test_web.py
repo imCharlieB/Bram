@@ -492,7 +492,7 @@ async def test_settings(page):
     assert (await page.post("settings", {**good, "confirm": PASSWORD})).status == 200
     assert page.settings.all() == {
         **good, "model_url": "http://127.0.0.1:11434", "timezone": "", "keep_history": False,
-        "history_limit_mb": 2048}
+        "history_limit_mb": 2048, "think": False}
     log = json.dumps(page.audit.recent(10))
     assert "settings saved" in log and "pirate" not in log
     for bad in ({"_password": "x"}, {"tier": 1}, {"personality": "evil"}, {"personality": []},

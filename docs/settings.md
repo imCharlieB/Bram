@@ -84,6 +84,7 @@ Quiet hours here affect only Home Assistant's messages.
 | | Quiet hours | Off |
 | Settings > Homes | Connected Home Assistants | None |
 | Settings > Model | Ollama address, model, context size | None, 8192 |
+| | Let BRAM think on its own: the model looks over the home every 15 minutes and after changes, and may message you | Off |
 | Settings > Personality | Mode, custom style | Professional |
 | Settings > Voice | Hearing, speaking, voice name | Off |
 | Settings > Memory | On or off; what BRAM remembers, each with Change and Delete; Forget everything | Off |
@@ -120,7 +121,7 @@ How to configure each part, and what each uses. For a plain list, see [Every set
 | Job | Provider | Default | Purpose | Status |
 |---|---|---|---|---|
 | Chat | Ollama | None; you choose | Answers on the page, Assist, and Telegram | Built |
-| Chat | OpenAI, Anthropic, Google Gemini, or another OpenAI-compatible service | Off | Same, for anyone without their own model | Built; off until you choose one |
+| Chat | OpenAI, Anthropic, Google Gemini, xAI Grok, or another OpenAI-compatible service | Off | Same, for anyone without their own model | Built; off until you choose one |
 | Alerts | None | Fixed text | Leak, smoke, locks, doors, monitors, summary | Built; never uses a model |
 | History and problems | None | Code | Looks up and measures; chat words the answer | Built |
 | Hearing | Whisper (Wyoming) | `base-int8`, English | Hold to talk, Telegram voice notes | Built |

@@ -176,6 +176,8 @@ Chat answers from what you shared. It lists the readings it used under each answ
 
 To have BRAM remember things, such as who the neighbors are, turn on **Settings > Memory**, then say "Remember that...". See [Memory](chat.md#memory).
 
+To have BRAM think by itself, not only when you ask, turn on **Settings > Model > Let BRAM think on its own**. See [Thinking on its own](#thinking-on-its-own).
+
 ### 10. Updating
 
 | Part | How |
@@ -241,12 +243,22 @@ Screens down both sides each have a tab. Point at one, or tab into it, and it li
 | **Looking at** | With [cameras](cameras.md) connected, each camera's last event; tap one to open its picture in a window. Without them, how to connect Frigate |
 | **Climate** | Outside temperature, from a weather entity you share with BRAM, such as Pirate Weather's, or else from temperature sensors in your yard or on your porch; the last 24 hours inside and outside; and how long each thermostat has run today. Needs [Keep history](guide.md#history-and-trends). Without a weather entity, it says to share one |
 | **Needs you** | Safety alarms, open alerts, and open [findings](guide.md#findings) that matter, each with what to do. A finding has **Story**, which opens it under Findings; **Stop these** and **Less often** when your phone was given them (see [How often BRAM tells you](watching.md#how-often-bram-tells-you)); and **Hide**, which takes it off the list until it happens again but does not change what is sent to your phone. Hidden findings are under **Findings > Show > Hidden** |
-| **I noticed** | Patterns: something [unusual for this time of day](watching.md#unusual-hours), heating or cooling [working harder](#working-harder) than it used to, a room sensor that reads warmer or cooler than its thermostat over the week, how many nights are learned and the main reason nights did not count, and things not reporting |
+| **I noticed** | What BRAM [thought on its own](#thinking-on-its-own), if you turned that on, and patterns: something [unusual for this time of day](watching.md#unusual-hours), heating or cooling [working harder](#working-harder) than it used to, a room sensor that reads warmer or cooler than its thermostat over the week, how many nights are learned and the main reason nights did not count, and things not reporting |
 | **What I did** | What BRAM told your phone, held back, or was told to stop today, and why something was held. See [How often BRAM tells you](watching.md#how-often-bram-tells-you) |
 
 Screens with nothing to show stay hidden. When a side has more than fits, scroll it. Click a screen's tab to fold it down to just the tab, and again to open it; this browser remembers which are folded.
 
 With history off, **Climate** has **Turn on history**, which goes to the History page.
+
+### Thinking on its own
+
+Off until you turn it on: **Settings > Model > Let BRAM think on its own**. Then BRAM's model looks over your home every 15 minutes, and about 2 minutes after a door, lock, or person changes, never more often than every 5 minutes. It sees what chat sees: your shared devices, who is home, rooms, what is unusual for the hour, heating or cooling working harder, open findings, and what it thought and told before.
+
+- **What it thinks** shows on Home under **I noticed**, marked **(a guess)** when it inferred it rather than saw it. The front of the brain glows while it thinks. Ask in chat: "What are you thinking?"
+- **What it thinks is worth telling you** goes to your phone as **BRAM thinks**: an ordinary message, sent at once or not at all. Quiet hours hold it back, at most one an hour and 6 a day go out, the same thing is not told twice in 12 hours, and [learned quieting](watching.md#learned-by-itself) tells you less about what keeps coming to nothing.
+- **It never acts.** It cannot turn, lock, or open anything, and safety alerts never depend on it. Its words are only a message.
+- **The model you chose does the thinking.** With your own model, nothing leaves your network. With a cloud model, a summary of your home goes to that service every time it thinks.
+- Needs Home Assistant's BRAM and the server both on 0.79.0 or later for the phone messages.
 
 ### A closer look
 

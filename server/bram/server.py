@@ -29,6 +29,8 @@ from .pairing import CODE_LIFETIME, Pairing, ensure_certificate
 from .patterns import unusual_text
 from .personality import MODES
 from .settings import Settings
+from .thinking import Thinker
+from .trends import harder_text
 from .watch import NOTABLE, Watcher, named
 from .web import ConfigPage, _older
 from .world import Event, World
@@ -52,6 +54,10 @@ WORDS = ("unit", "action", "mode", "preset", "fan")
 MAX_PAGES = 60
 PRINTERS = web.AppKey("printers", dict)
 WATCHING = web.AppKey("watching", dict)
+THINKER = web.AppKey("thinker", Thinker)
+# Changes worth a thought soon. Not motion or readings, which change all the time.
+THINK_ABOUT = ("person", "opening", "lock", "valve", "asleep", "leak", "smoke", "co", "gas",
+               "heat", "hazard")
 CONTROLS = web.AppKey("controls", dict)  # house: the lights it says may be asked about
 ACT_TIMEOUT = 15
 WATCH_KINDS = ("rule", "printer", "night", "problem")
@@ -193,6 +199,8 @@ async def _feed(request: web.Request) -> web.WebSocketResponse:
                     event = _event(house_id, data.get("state"))
                     watcher.handle(event)
                     _remember(request.app, event, world)
+                    if event.kind in THINK_ABOUT and request.app.get(THINKER) is not None:
+                        request.app[THINKER].changed(house_id)  # think about it soon
                     await _belief(ws, world, event)
                 elif kind in ("escalate", "deescalate") and ready:
                     _escalate(request.app, world.event(data.get("entity_id")), kind)
@@ -552,6 +560,48 @@ async def _start(app: web.Application) -> None:
     app[TASKS].append(asyncio.create_task(app[CONFIG].router.run()))
     if app.get(HISTORY) is not None:
         app[TASKS].append(asyncio.create_task(_keep(app)))
+    if app.get(THINKER) is not None:
+        app[TASKS].append(asyncio.create_task(_think(app)))
+
+
+async def _think(app: web.Application) -> None:
+    """BRAM thinks on its own, when the owner turned that on. Never stops the server."""
+    while True:
+        await asyncio.sleep(30)
+        try:
+            await app[THINKER].tick()
+        except Exception as err:  # noqa: BLE001
+            print(f"Thinking stopped for now: {type(err).__name__}", file=sys.stderr)
+
+
+def _facts(app: web.Application, house_id: str) -> list[str]:
+    """What the model sees when it thinks: the house as chat sees it, and what BRAM found."""
+    chat, history, findings = app[CHAT], app.get(HISTORY), app.get(FINDINGS)
+    extra: list[str] = []
+    if history is not None and history.on:
+        zone = chat._zone()
+        extra += [f"Unusual for the hour: {unusual_text(i)}"
+                  for i in history.unusual(house_id, zone)]
+        extra += [f"Working harder: {harder_text(i)}" for i in history.harder(house_id, zone)]
+    if findings is not None:
+        extra += [f"Open finding: {r['text']}" for r in findings.list(
+            "open", house_id=house_id, limit=8)]
+    return chat._report("", chat._states(house_id), house_id, extra).split("\n")
+
+
+async def _tell_thought(app: web.Application, house_id: str, text: str, about: str) -> bool:
+    """A thought worth telling goes to Home Assistant, which sends it as an ordinary message,
+    or not at all. Never a safety alert (C1)."""
+    ws, house = app[SOCKETS].get(house_id), app[HOUSES].get(house_id)
+    if ws is None or house is None or _older(house[0].version, (0, 79)):
+        return False
+    try:
+        await ws.send_json({"type": "thought", "id": secrets.token_hex(6), "text": text,
+                            "about": about})
+    except ConnectionError:
+        return False
+    app[AUDIT].record(house_id, "thinking", "asked to tell", text[:200], "sent to Home Assistant")
+    return True
 
 
 async def _stop(app: web.Application) -> None:
@@ -633,6 +683,10 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
         page.chat.act = lambda *a: act_house(app, *a)
         page.chat.controls = lambda house: app[CONTROLS].get(house, [])
         page.chat.factor_on = lambda: settings.factor() is not None
+        app[THINKER] = page.thinker = Thinker(
+            settings, lambda house: _facts(app, house),
+            lambda *a: _tell_thought(app, *a), lambda: list(app[SOCKETS]))
+        page.chat.thoughts = app[THINKER].recent
         app.add_routes(page.routes())
     app.on_shutdown.append(_shutdown)
     return app

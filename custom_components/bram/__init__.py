@@ -26,6 +26,7 @@ from .security_watch import SecurityWatch
 from .shared import disabled, missing
 from .suggestions import Suggestions
 from .teller import Teller
+from .thoughts import Thoughts
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CONVERSATION,
              Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
@@ -64,6 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     feed.printers = PrinterWatch(hass, entry, feed.send_printers, feed.note,
                                  feed.teller)
     entry.async_on_unload(await feed.printers.start())
+    feed.thoughts = Thoughts(hass, entry, feed.note, feed.teller)
     feed.learner = Learner(hass, entry, feed)
     feed.checks = Checks(hass, entry, feed.note)
     await feed.checks.start()

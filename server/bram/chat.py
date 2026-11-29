@@ -28,6 +28,7 @@ from .lookup import (
     MAX_LOOKUPS,
     PROBLEMS,
     SECURITY,
+    THINKING,
     USAGE,
     WHERE,
     climate_lines,
@@ -100,6 +101,7 @@ PRINTS = re.compile(r"\b(print\w*|filament|spool)\b", re.I)
 STOP = {"the", "is", "are", "my", "a", "an", "of", "in", "on", "off", "and", "or", "to", "sensor",
         "what", "who", "any", "all", "did", "was", "it", "at", "do", "you", "can", "open", "closed"}
 
+SEEN = {"saw": "seen", "guess": "a guess"}
 RULES = """You are BRAM, a household butler, talking privately with your owner. Be brief: one to \
 four sentences unless asked for more.
 
@@ -200,6 +202,7 @@ class Chat:
     act: Callable | None = None
     controls: Callable[[str], list[dict]] = staticmethod(lambda house: [])
     factor_on: Callable[[], bool] = staticmethod(lambda: False)
+    thoughts: Callable[[str], list[dict]] = staticmethod(lambda house: [])  # BRAM's own
 
     async def _control(self, text: str, house: str | None, person: str) -> Reply | None:
         """A command in the owner's own words, read by code. The model never sees it, and
@@ -431,6 +434,11 @@ class Chat:
                 lines += [f"Working harder: {h}" for h in harder]
                 facts += harder[:2] + [climate_text(d) for d in days[:4]] + [
                     compare_text(p) for p in pairs[:2]]
+        if THINKING.search(text):
+            for home, _ in self._pairing.houses():
+                if house in (None, home):
+                    lines += [f"Your own earlier thought ({SEEN.get(t['kind'], 'a guess')}): "
+                              f"{t['text']}" for t in self.thoughts(home)]
         if self._past is not None and USAGE.search(text):
             for home, _ in self._pairing.houses():
                 if house not in (None, home):

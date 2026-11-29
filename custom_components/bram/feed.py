@@ -131,6 +131,7 @@ class Feed:
         self.teller: Any = None
         self.camera_watch: Any = None
         self.checks: Any = None
+        self.thoughts: Any = None
         self._queue: asyncio.Queue[dict] | None = None
         self._queries: set[asyncio.Task] = set()
         self._asked: dict[str, asyncio.Future[str]] = {}
@@ -372,6 +373,16 @@ class Feed:
             if len(found) == len(data["items"]):
                 self.rules.unusual = found
                 return
+        if (isinstance(data, dict) and data.keys() == {"type", "id", "text", "about"}
+                and data["type"] == "thought" and self.thoughts is not None
+                and isinstance(data["text"], str) and isinstance(data["about"], str)
+                and 0 < len(data["text"]) <= 300 and len(data["about"]) <= 40):
+            # Words from the owner's model: only ever a message, never an order (A1, D1).
+            task = self._hass.async_create_task(
+                self.thoughts.tell(data["text"], data["about"] or "thought"))
+            self._queries.add(task)
+            task.add_done_callback(self._queries.discard)
+            return
         if (isinstance(data, dict) and data.keys() == {"type", "names"}
                 and data["type"] == "camera_judged" and self.camera_watch is not None):
             found = cameras.names(data["names"])

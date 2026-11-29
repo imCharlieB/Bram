@@ -225,6 +225,7 @@ async function loadSettings() {
     }));
     return chip;
   }));
+  $("think").checked = Boolean(settings.think);
   $("url").value = settings.model_url;
   $("context").value = settings.context;
   fillModels([], settings.model);
@@ -1327,8 +1328,13 @@ function showNeeds(brain) {
   $("hud-needs").replaceChildren(...rows.flat());
 }
 
+let thinkingAlone = false;  // BRAM thinking by itself, not answering you
 function showNoticed(brain) {
   const notes = [];
+  // What BRAM thought by itself: the newest two, each marked when it is a guess.
+  for (const thought of (brain.thoughts || []).slice(0, 2)) notes.push(["Thinking", thought.text + (thought.kind === "guess" ? " (a guess)" : "")]);
+  const busy = Boolean(brain.thinking?.busy) && !document.body.classList.contains("thinking");
+  if (busy !== thinkingAlone) { thinkingAlone = busy; deck.think(busy); }
   for (const text of brain.unusual || []) notes.push(["Unusual", text]);
   for (const text of brain.harder || []) notes.push(["Working harder", text]);
   for (const c of brain.compare || []) {
@@ -2068,6 +2074,11 @@ onClick("find", "model-message", async () => {
   fillModels(models, models.includes($("model").value) ? $("model").value : models[0]);
   return models.length ? `Found ${models.length}` : "No local models found there";
 });
+
+$("think").addEventListener("change", () => busy($("think"), "think-message", async () => {
+  await api("settings", { think: $("think").checked });
+  return $("think").checked ? "BRAM thinks on its own now. Its thoughts show on Home under I noticed." : "BRAM thinks only when you ask it something.";
+}));
 
 onClick("save-model", "model-message", async () => {
   const confirm = await askPassword("The model will see what BRAM says about your home.");

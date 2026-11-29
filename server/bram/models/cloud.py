@@ -18,6 +18,7 @@ PROVIDERS = {
     "openai": ("OpenAI", "https://api.openai.com/v1"),
     "anthropic": ("Anthropic", "https://api.anthropic.com/v1"),
     "gemini": ("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"),
+    "xai": ("xAI Grok", "https://api.x.ai/v1"),
     "other": ("Another OpenAI-compatible service", ""),
 }
 ANTHROPIC_VERSION = "2023-06-01"
