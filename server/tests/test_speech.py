@@ -164,5 +164,27 @@ async def test_settings():
     with pytest.raises(SpeechError):
         await speech.save({"speak": "127.0.0.1", "voice": "../x"})
     await speech.save({"hear": "127.0.0.1", "speak": "", "voice": "en_US-a-medium"})
-    assert speech.config() == {"hear": "127.0.0.1:10300", "speak": "", "voice": "en_US-a-medium"}
+    assert speech.config() == {"hear": "127.0.0.1:10300", "speak": "", "voice": "en_US-a-medium",
+                                "server": "", "server_voice": ""}
     settings.close()
+
+
+async def test_a_voice_server_speaks_instead_of_piper(monkeypatch):
+    import httpx
+
+    from bram import speech
+    wav = b"RIFF\x00\x00\x00\x00WAVEfmt "
+    seen = []
+
+    def answer(request):
+        seen.append(request)
+        return httpx.Response(200, content=wav)
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(speech.httpx, "AsyncClient",
+                        lambda **kw: real(transport=httpx.MockTransport(answer)))
+    assert await speech.synthesize_server("http://10.0.0.5:8880", "Go Dawgs", "af_bella") == wav
+    body = seen[0].read().decode()
+    assert seen[0].url.path == "/v1/audio/speech" and '"voice":"af_bella"' in body.replace(" ", "")
+    with pytest.raises(speech.SpeechError):
+        await speech.check_voice_server("http://8.8.8.8:8880")  # only on your own network

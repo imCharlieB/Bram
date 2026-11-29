@@ -141,6 +141,10 @@ Their models are downloaded on first start, so allow a few minutes. Optional sta
 
 If nothing is found, the page shows how to add them. If they run on another machine, open **Advanced**, enter their addresses, and press **Use these addresses**.
 
+### A voice server
+
+Instead of Piper, BRAM can speak through any voice server on your network that speaks OpenAI's speech format: Kokoro, for a more natural everyday voice, or Chatterbox, with a voice you cloned from your own clips. BRAM includes no voices. Run the server yourself, then on **Settings > Voice**, open **Voice server**, enter its address, such as `http://HOST:8880`, and the voice name, press **Listen**, then **Use this voice**. **Back to Piper** returns to Piper. Move it to another machine, such as one with a GPU, by changing the address.
+
 ### Use it
 
 On the home page, hold **Hold to talk** (or hold Space or Enter on it), speak, and let go. To hear answers, press **Speak answers**, the round switch in the dock along the bottom; it lights up when on, and this browser remembers it. Your browser asks for the microphone the first time.

@@ -772,19 +772,22 @@ async function loadVoice() {
   const voice = await api("speech");
   $("voice-hear").value = voice.hear;
   $("voice-speak").value = voice.speak;
+  $("voice-server").value = voice.server || "";
+  $("voice-server-voice").value = voice.server_voice || "";
   voiceName = voice.voice;
   for (const [id, address] of [["hear", voice.hear], ["speak", voice.speak]]) {
     $(`${id}-dot`).className = address ? "dot up" : "dot";
     $(`${id}-state`).textContent = address ? `On, using ${address}` : "Not set up";
   }
-  const on = Boolean(voice.hear || voice.speak);
+  if (voice.server) { $("speak-dot").className = "dot up"; $("speak-state").textContent = `On, using the voice server ${voice.server}`; }
+  const on = Boolean(voice.hear || voice.speak || voice.server);
   $("voice-find").textContent = on ? "Look again" : "Set up voice";
   $("voice-tests").hidden = !on;
-  $("voice-test").hidden = !voice.speak;
+  $("voice-test").hidden = !voice.speak && !voice.server;
   $("hear-test").hidden = !voice.hear;
   $("voice-choose").hidden = $("voice-missing").hidden = true;
   $("talk").hidden = !voice.hear;
-  $("aloud-box").hidden = !voice.speak;
+  $("aloud-box").hidden = !voice.speak && !voice.server;
 }
 
 let voiceName = "";
@@ -2029,6 +2032,21 @@ onClick("voice-load", "voice-message", async () => {
   showFound($("voice-hear").value, $("voice-speak").value);
   showVoices(voices);
   return "Now press Turn on voice.";
+});
+onClick("voice-server-preview", "voice-message", async () => {
+  await play("speech-server-preview", { server: $("voice-server").value, voice: $("voice-server-voice").value });
+});
+onClick("voice-server-save", "voice-message", async () => {
+  const confirm = await askPassword("BRAM's words will be sent to this voice server on your network.");
+  await api("speech-server", { confirm, server: $("voice-server").value, server_voice: $("voice-server-voice").value });
+  await loadVoice();
+  return "BRAM speaks through the voice server now.";
+});
+onClick("voice-server-off", "voice-message", async () => {
+  const confirm = await askPassword("Go back to Piper?");
+  await api("speech-server", { confirm, server: "", server_voice: "" });
+  await loadVoice();
+  return "Back to Piper.";
 });
 onClick("voice-preview", "voice-message", async () => {
   await play("speech-preview", { address: $("voice-speak").value, voice: $("voice-list").value });

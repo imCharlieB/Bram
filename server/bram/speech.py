@@ -12,6 +12,8 @@ import wave
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import httpx
+
 from .local_model import check_local
 from .models.base import ModelError
 from .settings import Settings
@@ -206,6 +208,43 @@ async def synthesize(address: str, text: str, voice: str = "") -> bytes:
         file.writeframes(b"".join(frames))
     return out.getvalue()
 
+# --- a voice server that speaks OpenAI's speech format: Kokoro, Chatterbox, and others ---
+
+VOICE_TIMEOUT = 120  # seconds: a cloned voice on a Mac can take a while
+
+
+async def check_voice_server(address: object) -> str:
+    """A voice server on the owner's own network, such as http://HOST:8880 for Kokoro."""
+    if not isinstance(address, str) or not address.strip():
+        raise SpeechError("Enter the voice server's address, such as http://HOST:8880")
+    text = address.strip().rstrip("/").removesuffix("/v1/audio/speech").removesuffix("/v1")
+    if not text.startswith(("http://", "https://")):
+        text = f"http://{text}"
+    try:
+        return (await check_local(text, 8880)).rstrip("/")
+    except ModelError as err:
+        raise SpeechError(str(err)) from None
+
+
+async def synthesize_server(url: str, text: str, voice: str, model: str = "") -> bytes:
+    """Text to a WAV file, from a voice server: POST /v1/audio/speech, as OpenAI's API."""
+    text = " ".join(text.split())[:MAX_SPEAK]
+    if not text:
+        raise SpeechError("There is nothing to say")
+    body = {"model": model or "tts-1", "input": text, "voice": voice or "default",
+            "response_format": "wav"}
+    try:
+        async with httpx.AsyncClient(timeout=VOICE_TIMEOUT, follow_redirects=False) as client:
+            reply = await client.post(f"{url}/v1/audio/speech", json=body)
+    except httpx.HTTPError:
+        raise SpeechError("The voice server did not answer") from None
+    if reply.status_code != 200:
+        raise SpeechError(f"The voice server said no ({reply.status_code}). Check the voice name")
+    audio = reply.content
+    if len(audio) > MAX_REPLY or audio[:4] != b"RIFF" or audio[8:12] != b"WAVE":
+        raise SpeechError("The voice server did not send a WAV sound")
+    return audio
+
 
 class Speech:
     def __init__(self, settings: Settings) -> None:
@@ -215,7 +254,22 @@ class Speech:
     def config(self) -> dict:
         c = self._settings.channel("speech")
         return {"hear": c.get("hear", ""), "speak": c.get("speak", ""),
-                "voice": c.get("voice", "")}
+                "voice": c.get("voice", ""), "server": c.get("server", ""),
+                "server_voice": c.get("server_voice", "")}
+
+    async def use_server(self, body: dict) -> None:
+        """A voice server such as Kokoro or Chatterbox, or none to go back to Piper."""
+        url = await check_voice_server(body["server"]) if body.get("server") else ""
+        voice = body.get("server_voice") or ""
+        if voice and not valid_voice(voice):
+            raise SpeechError("That voice name is not valid")
+        self._settings.update_channel("speech", {"server": url, "server_voice": voice})
+
+    async def preview_server(self, address: str, voice: str) -> bytes:
+        if voice and not valid_voice(voice):
+            raise SpeechError("That voice name is not valid")
+        url = await check_voice_server(address)
+        return await synthesize_server(url, "Good evening. I am BRAM, at your service.", voice)
 
     async def save(self, body: dict) -> None:
         values = {k: await check_address(k, body[k]) if body.get(k) else "" for k in PORTS}
@@ -233,6 +287,9 @@ class Speech:
 
     async def speak(self, text: str) -> bytes:
         c = self.config()
+        if c["server"]:  # a voice server, such as Kokoro or a cloned voice
+            async with self._lock:
+                return await synthesize_server(c["server"], text, c["server_voice"])
         if not c["speak"]:
             raise SpeechError("Speaking is not set up")
         async with self._lock:

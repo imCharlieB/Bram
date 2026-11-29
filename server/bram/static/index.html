@@ -505,6 +505,19 @@
           <input id="voice-speak" placeholder="HOST:10200">
           <button id="voice-load" class="quiet">Use these addresses</button>
         </details>
+        <details id="voice-server-box">
+          <summary>Voice server: Kokoro, Chatterbox, or a voice of your own</summary>
+          <p class="note">Any voice server on your network that speaks OpenAI's speech format, such as Kokoro (port 8880) or Chatterbox with a voice you cloned. BRAM includes no voices. It speaks through this instead of Piper.</p>
+          <label for="voice-server">Address</label>
+          <input id="voice-server" placeholder="http://HOST:8880">
+          <label for="voice-server-voice">Voice name</label>
+          <input id="voice-server-voice" placeholder="Such as af_bella">
+          <div class="row">
+            <button id="voice-server-preview" class="quiet">Listen</button>
+            <button id="voice-server-save">Use this voice</button>
+            <button id="voice-server-off" class="quiet">Back to Piper</button>
+          </div>
+        </details>
       </div>
     </section>
 

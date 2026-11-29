@@ -78,7 +78,7 @@ PRIVATE = [("GET", "status"), ("GET", "log"), ("GET", "settings"), ("POST", "set
            ("GET", "camera-picture"), ("POST", "camera-describe"), ("POST", "camera-home"),
            ("POST", "camera-quiet"), ("POST", "camera-allow"),
            ("POST", "camera-scene"), ("POST", "camera-learn"), ("POST", "camera-forget"),
-           ("POST", "camera-setup"),
+           ("POST", "camera-setup"), ("POST", "speech-server-preview"),
            ("GET", "camera-live"), ("GET", "router"), ("POST", "router"), ("POST", "router-off"),
            ("GET", "memory"), ("POST", "memory-on"), ("POST", "memory-add"),
            ("POST", "memory-edit"), ("POST", "memory-delete"), ("POST", "memory-forget-all"),
@@ -312,7 +312,8 @@ async def test_voice_on_the_page(page, monkeypatch):
     assert (await page.post("speech", {**good, "hear": "8.8.8.8"})).status == 400
     assert (await page.post("speech", good)).status == 200
     saved = await (await page.get("/api/speech")).json()
-    assert saved == {"hear": "127.0.0.1:10300", "speak": "127.0.0.1:10200", "voice": ""}
+    assert saved == {"hear": "127.0.0.1:10300", "speak": "127.0.0.1:10200", "voice": "",
+                     "server": "", "server_voice": ""}
     heard = []
 
     async def transcribe(address, pcm):

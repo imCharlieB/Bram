@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.81.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- **Voice server**: BRAM can speak through any voice server on your network that speaks OpenAI's speech format, such as Kokoro, for a more natural voice, or Chatterbox, with a voice you cloned. Under **Settings > Voice > Voice server**. BRAM includes no voices; Piper stays as before.
+
 ## 0.80.1
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

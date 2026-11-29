@@ -167,6 +167,8 @@ class ConfigPage:
             web.post("/api/speech-find", self._private(self._find_speech)),
             web.post("/api/speech-voices", self._private(self._voices)),
             web.post("/api/speech-preview", self._private(self._preview)),
+            web.post("/api/speech-server", self._confirmed(self._speech_server)),
+            web.post("/api/speech-server-preview", self._private(self._server_preview)),
             web.post("/api/hear", self._private(self._hear)),
             web.post("/api/speak", self._private(self._speak)),
             web.get("/api/brain", self._private(self._brain)),
@@ -874,6 +876,24 @@ class ConfigPage:
             return _json({"error": "Find Piper first"}, 400)
         try:
             wav = await self.speech.preview(address, voice)
+        except SpeechError as err:
+            return _json({"error": str(err)}, 400)
+        return web.Response(body=wav, content_type="audio/wav", headers=HEADERS)
+
+    async def _speech_server(self, body: dict) -> web.Response:
+        try:
+            await self.speech.use_server(body)
+        except SpeechError as err:
+            return _json({"error": str(err)}, 400)
+        self._audit.record("server", "config page", "voice server saved",
+                           "on" if body.get("server") else "off", "ok", approver="owner")
+        return _json({"ok": True})
+
+    async def _server_preview(self, request: web.Request) -> web.Response:
+        body = await _body(request)
+        address, voice = body.get("server"), body.get("voice") or ""
+        try:
+            wav = await self.speech.preview_server(address, voice)
         except SpeechError as err:
             return _json({"error": str(err)}, 400)
         return web.Response(body=wav, content_type="audio/wav", headers=HEADERS)
