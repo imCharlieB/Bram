@@ -966,7 +966,9 @@ class ConfigPage:
             wav = await self.speech.speak(text[:MAX_SPEAK])
         except SpeechError as err:
             return _json({"error": str(err)}, 400)
-        return web.Response(body=wav, content_type="audio/wav", headers=HEADERS)
+        problem = getattr(self.speech, "problem", "")
+        return web.Response(body=wav, content_type="audio/wav", headers={
+            **HEADERS, **({"X-Voice-Problem": problem[:200]} if problem else {})})
 
     async def _house(self, request: web.Request) -> web.Response:
         return _json({"homes": self.chat.house(), "rooms": self.chat.rooms(),

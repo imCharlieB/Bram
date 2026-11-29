@@ -841,6 +841,8 @@ async function sound(path, body) {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error((await response.json()).error || "BRAM could not speak");
+  const problem = response.headers.get("X-Voice-Problem");
+  if (problem) say("chat-message", `${problem}, so Piper spoke instead.`, "bad");
   return player.decodeAudioData(await response.arrayBuffer());
 }
 
@@ -2107,7 +2109,7 @@ onSubmit("chat-form", "chat-send", "chat-message", async () => {
   document.body.classList.add("thinking");
   deck.think(true);
   const aloud = $("aloud").checked && !$("aloud-box").hidden;
-  const voice = aloud ? talker() : null;
+  let voice = aloud ? talker() : null;
   let answer = null, written = "";
   try {
     // The answer shows, and is spoken, as the model writes it.
@@ -2125,7 +2127,11 @@ onSubmit("chat-form", "chat-send", "chat-message", async () => {
     }, () => {
       // The model asked BRAM to look something up; it answers once it has it.
       answer ??= bubble("assistant", "");
-      if (!written) answer.querySelector("p").textContent = "Let me check…";
+      written = "";  // anything written before it checked is not the answer
+      answer.querySelector("p").textContent = "Let me check…";
+      document.body.classList.add("thinking");
+      deck.think(true);
+      if (voice) voice = talker();  // stops anything already said
       voice?.now("Let me check.");
     });
     answer?.remove();

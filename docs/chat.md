@@ -8,7 +8,7 @@ On this page: [Chat](#chat) · [Voice](#voice) · [Personality](#personality) ·
 
 Type to BRAM on its home page. It uses the model and personality from **Settings**. The answer shows as your model writes it, so a long answer starts appearing in a second or two instead of all at once at the end.
 
-Your model reads only a short summary of the home with each question, so questions that are not about the house answer quickly. When it needs more, such as every open door, it asks BRAM to check, and the page shows **Let me check…** (and says it, with **Speak answers** on) while it reads that part.
+Your model reads only a short summary of the home with each question, plus every device and room your question names, so questions that are not about the house answer quickly. Replies in a long conversation stay quick too: the model reuses what it already read. When it needs more, such as every open door, it asks BRAM to check, and the page shows **Let me check…** (and says it, with **Speak answers** on) while it reads that part.
 
 | It can | It cannot |
 |---|---|
@@ -172,6 +172,7 @@ Wyoming has no login or encryption. Keep ports 10300 and 10200 on your own netwo
 | Microphone was not allowed | Allow it in the browser for BRAM's page; use `https` |
 | The speech server did not answer | Wait for the first download; check the address and port |
 | Slow or wrong words | Try another `BRAM_WHISPER_MODEL`; move closer |
+| "..., so Piper spoke instead" | The voice server, such as Kokoro, failed for the reason shown. *Could not be reached*: check its address and that it runs, with `http`, not `https`. *Took over 120 seconds*: it is too slow on that machine. *Said no*: check the voice name |
 
 ## Personality
 

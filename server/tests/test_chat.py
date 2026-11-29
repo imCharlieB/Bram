@@ -11,7 +11,7 @@ import pytest
 from bram.audit import Audit
 from bram.channels import Telegram
 from bram.chat import IDLE, MAX_HISTORY, Busy, Chat
-from bram.models.base import ModelError, Reply
+from bram.models.base import Message, ModelError, Reply
 from bram.pairing import Pairing
 from bram.settings import Settings
 from bram.speech import SpeechError
@@ -659,3 +659,38 @@ async def test_a_check_is_never_shown_as_it_is_written(env):
     env.set("Front door", "lock", "locked")
     reply = await env.chat.ask("k", "is it locked?", on_text=show)
     assert shown == ["Yes", ", it is."] and reply.text == "Yes, it is."
+
+
+async def test_a_model_that_says_it_has_no_access_is_shown_everything(env):
+    env.set("Front door", "lock", "locked")
+    env.check = ""
+    env.answer = "I don't have access to your Home Assistant."
+    heard = []
+
+    async def checking(what):
+        heard.append(what)
+
+    await env.chat.ask("k", "anything left open?", on_check=checking)
+    assert heard == ["everything"] and len(env.seen) == 2
+    assert "Front door (Home): locked" in env.seen[-1][0][-1].content
+
+
+async def test_what_the_question_names_comes_along(env):
+    env.set("Bedroom thermostat", "temperature", "on", area="Master",
+            values={"now": 71, "unit": "°F"})
+    env.set("Front door", "lock", "locked")
+    env.check = ""
+    await env.chat.ask("k", "what's the temp in master?")
+    assert len(env.seen) == 1 and "Bedroom thermostat" in env.system
+    assert "Front door" not in env.system
+
+
+async def test_the_unchanging_part_comes_first_so_the_model_can_reuse_it(env):
+    env.check = ""
+    await env.chat.ask("k", "hello")
+    env.now += 60
+    await env.chat.ask("k", "and now?")
+    first, second = env.seen[0][0], env.seen[1][0]
+    assert first[0] == second[0]  # the same rules, word for word
+    assert second[1:3] == [Message("user", "hello"), Message("assistant", "Hello.")]
+    assert "<<<REPORT" in second[-1].content and second[-1].content.endswith("and now?")

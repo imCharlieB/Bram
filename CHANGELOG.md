@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.85.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Replies later in a conversation are faster: your model no longer reads the whole conversation again with each question.
+- The devices and rooms your question names, such as "temp in master", go along with it, so fewer questions need **Let me check…**.
+- If the model says it has no access to your home, BRAM checks everything for it and asks again, instead of passing that answer on.
+- When a voice server such as Kokoro fails and Piper speaks instead, the page says why.
+
 ## 0.84.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

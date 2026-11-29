@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import logging
 import wave
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -17,6 +18,8 @@ import httpx
 from .local_model import check_local
 from .models.base import ModelError
 from .settings import Settings
+
+_LOGGER = logging.getLogger(__name__)
 
 RATE = 16000
 MAX_SECONDS = 30
@@ -236,8 +239,11 @@ async def synthesize_server(url: str, text: str, voice: str, model: str = "") ->
     try:
         async with httpx.AsyncClient(timeout=VOICE_TIMEOUT, follow_redirects=False) as client:
             reply = await client.post(f"{url}/v1/audio/speech", json=body)
-    except httpx.HTTPError:
-        raise SpeechError("The voice server did not answer") from None
+    except httpx.TimeoutException:
+        raise SpeechError(f"The voice server took over {VOICE_TIMEOUT} seconds") from None
+    except httpx.HTTPError as err:
+        raise SpeechError(f"The voice server at {url} could not be reached "
+                          f"({type(err).__name__})") from None
     if reply.status_code != 200:
         raise SpeechError(f"The voice server said no ({reply.status_code}). Check the voice name")
     audio = reply.content
@@ -287,6 +293,7 @@ class Speech:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._lock = asyncio.Lock()
+        self.problem = ""  # why the voice server did not speak the last time, if it did not
 
     def config(self) -> dict:
         c = self._settings.channel("speech")
@@ -334,15 +341,19 @@ class Speech:
             return await transcribe(address, pcm)
 
     async def speak(self, text: str) -> bytes:
+        self.problem = ""
         c = self.config()
         if c["server"]:  # a voice server, such as Kokoro or a cloned voice
             try:
                 async with self._lock:
                     return await synthesize_server(c["server"], text, c["server_voice"])
-            except SpeechError:
+            except SpeechError as err:
                 if not c["speak"]:
                     raise  # nothing to fall back to
-                # Stopped, such as while its GPU is busy with something else: Piper speaks.
+                # Stopped, such as while its GPU is busy with something else: Piper speaks,
+                # and the page says why.
+                self.problem = str(err)
+                _LOGGER.warning("The voice server did not speak, so Piper did: %s", err)
         if not c["speak"]:
             raise SpeechError("Speaking is not set up")
         async with self._lock:

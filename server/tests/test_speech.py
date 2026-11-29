@@ -211,7 +211,9 @@ async def test_a_stopped_voice_server_falls_back_to_piper(tmp_path, monkeypatch)
 
     monkeypatch.setattr(speech, "synthesize_server", down)
     monkeypatch.setattr(speech, "synthesize", piper)
-    assert await speech.Speech(settings).speak("Hello") == b"piper 10.0.0.5:10200"
+    voice = speech.Speech(settings)
+    assert await voice.speak("Hello") == b"piper 10.0.0.5:10200"
+    assert voice.problem == "The voice server did not answer"  # said on the page, not hidden
     settings.update_channel("speech", {"speak": ""})
     with pytest.raises(speech.SpeechError):
         await speech.Speech(settings).speak("Hello")  # nothing to fall back to
