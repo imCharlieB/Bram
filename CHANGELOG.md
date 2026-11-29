@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.82.1
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- BRAM starts speaking sooner: its answer is spoken a sentence or two at a time, the first as soon as it is ready, the next made while one plays, instead of waiting for the whole answer to become sound.
+
 ## 0.82.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

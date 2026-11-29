@@ -825,23 +825,30 @@ function chosenVoice() {
   return { kind, name: rest.join(":") };
 }
 
+let speaking = 0;  // each new reply, or hush, ends the one before
+
 function hush() {
+  speaking += 1;
   if (playing) playing.stop();
   playing = null;
   deck.listen(null);
 }
 
-async function play(path, body) {
+async function sound(path, body) {
   player ??= new AudioContext();
   await player.resume();
   const response = await fetch("/api/" + path, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error((await response.json()).error || "BRAM could not speak");
-  const sound = await player.decodeAudioData(await response.arrayBuffer());
-  hush();
+  return player.decodeAudioData(await response.arrayBuffer());
+}
+
+// Plays one sound; done when it ends.
+function playSound(buffer) {
+  if (playing) playing.stop();
   playing = player.createBufferSource();
-  playing.buffer = sound;
+  playing.buffer = buffer;
   // BRAM's core moves with its own voice.
   const ear = player.createAnalyser();
   ear.fftSize = 256;
@@ -849,11 +856,40 @@ async function play(path, body) {
   ear.connect(player.destination);
   deck.listen(ear, "speaking");
   const mine = playing;
-  playing.addEventListener("ended", () => { if (playing === mine || !playing) deck.listen(null); });
-  playing.start();
+  return new Promise((done) => {
+    playing.addEventListener("ended", () => { if (playing === mine || !playing) deck.listen(null); done(); });
+    playing.start();
+  });
 }
 
-const speak = (text) => play("speak", { text: text.slice(0, 1500) });
+async function play(path, body) {
+  const buffer = await sound(path, body);
+  hush();
+  playSound(buffer);
+}
+
+// The first sentence plays as soon as it is ready; the next is made while one plays.
+function sentences(text) {
+  const parts = [], words = text.slice(0, 1500).match(/[^.!?]+[.!?]*\s*/g) || [text];
+  for (const part of words) {
+    if (parts.length && parts[parts.length - 1].length < 25) parts[parts.length - 1] += part;  // no tiny pieces
+    else parts.push(part);
+  }
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+async function speak(text) {
+  hush();
+  const mine = speaking, parts = sentences(text);
+  let next = parts.length ? sound("speak", { text: parts[0] }) : null;
+  for (let i = 0; i < parts.length; i += 1) {
+    const buffer = await next;
+    if (mine !== speaking) return;  // hushed, or a newer reply
+    next = i + 1 < parts.length ? sound("speak", { text: parts[i + 1] }) : null;
+    await playSound(buffer);
+    if (mine !== speaking) return;
+  }
+}
 
 async function openMicrophone() {
   if (!navigator.mediaDevices) throw new Error("This browser only allows the microphone over https");
