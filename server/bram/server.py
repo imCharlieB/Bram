@@ -584,9 +584,25 @@ def _facts(app: web.Application, house_id: str) -> list[str]:
                   for i in history.unusual(house_id, zone)]
         extra += [f"Working harder: {harder_text(i)}" for i in history.harder(house_id, zone)]
     if findings is not None:
-        extra += [f"Open finding: {r['text']}" for r in findings.list(
-            "open", house_id=house_id, limit=8)]
+        # Only what was confirmed lately, with how long ago: an old note is not the house now.
+        now = time.time()
+        extra += [f"Finding noted earlier (first {_ago(now - r['first'])}, last confirmed "
+                  f"{_ago(now - r['last'])}): {r['text']}"
+                  for r in findings.list("open", house_id=house_id, limit=12)
+                  if now - r["last"] < FRESH][:8]
     return chat._report("", chat._states(house_id), house_id, extra).split("\n")
+
+
+FRESH = 6 * 3600  # a finding not confirmed for this long is left out of thinking
+
+
+def _ago(seconds: float) -> str:
+    minutes = max(0, round(seconds / 60))
+    if minutes < 90:
+        return f"{minutes} minutes ago"
+    if minutes < 2880:
+        return f"{round(minutes / 60)} hours ago"
+    return f"{round(minutes / 1440)} days ago"
 
 
 async def _tell_thought(app: web.Application, house_id: str, text: str, about: str) -> bool:

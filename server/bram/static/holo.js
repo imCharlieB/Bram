@@ -45,7 +45,7 @@ const bramHolo = (() => {
     }
     const fold = ridged(d[0] * 3.1 + side * 9, d[1] * 3.1, d[2] * 3.1);
     const r = .93 + fold * .12;
-    return { p: [x * r + side * .3, y * r + .12, z * r], fold };  // the halves close, a narrow groove
+    return { p: [x * r + side * .17, y * r + .12, z * r], fold };  // the halves nearly touch, a narrow groove
   }
   function cerebellum(d) {
     const folia = 1 + .035 * Math.sin(d[1] * 55);          // fine leaves, row on row

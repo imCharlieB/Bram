@@ -74,6 +74,7 @@ CAMERA_ZONES = (0, 41)  # and offers Frigate's zones in its settings from this o
 CAMERA_WORDS = (0, 42)  # and the model's description of an event from this one
 ROUTER_IN_HOME = (0, 49)  # Home Assistant takes the router's device list from this one
 CAMERA_JUDGE = (0, 58)  # and holds routine camera messages the model says don't matter
+CAMERA_SETUP = (0, 80)  # and takes each camera's setup from BRAM's page from this one
 CAMERA_QUIET = (0, 44)  # and what the owner said is not news from this one
 DESCRIBE_PICTURE = (
     "You describe one picture from a home security camera. Say what is visible in one or two "
@@ -207,6 +208,7 @@ class ConfigPage:
             web.post("/api/camera-describe", self._confirmed(self._camera_describe)),
             web.post("/api/camera-quiet", self._private(self._camera_quiet)),
             web.post("/api/camera-scene", self._private(self._camera_scene)),
+            web.post("/api/camera-setup", self._private(self._camera_setup)),
             web.post("/api/camera-learn", self._private(self._camera_learn)),
             web.post("/api/camera-forget", self._private(self._camera_forget)),
             web.get("/api/camera-live", self._private(self._camera_live)),
@@ -1126,7 +1128,28 @@ class ConfigPage:
                 await self._send_house(house_id, found)
 
     async def _list_cameras(self, request: web.Request) -> web.Response:
-        return _json(self.cameras.view())
+        return _json({**self.cameras.view(), "doors": self._doors()})
+
+    def _doors(self) -> list[dict[str, str]]:
+        """The doors and locks the cameras' home shares, to link to a camera."""
+        world = self._worlds().get(self.cameras.house() or "")
+        if world is None:
+            return []
+        return sorted(({"entity_id": e.entity_id, "name": e.name or e.entity_id}
+                       for e in world.all() if e.kind in ("opening", "lock")),
+                      key=lambda d: d["name"].lower())
+
+    async def _camera_setup(self, request: web.Request) -> web.Response:
+        body = await _body(request)
+        try:
+            self.cameras.set_setup(body.get("camera"), body.get("doors"), body.get("zones"),
+                                   body.get("rules"))
+        except FrigateError as err:
+            return _json({"error": str(err)}, 400)
+        self._audit.record("server", "config page", "camera set up", str(body["camera"])[:80],
+                           "ok", approver="owner")
+        await self.tell_cameras()
+        return _json({**self.cameras.view(), "doors": self._doors()})
 
     async def _connect_cameras(self, body: dict) -> web.Response:
         try:
@@ -1191,6 +1214,11 @@ class ConfigPage:
                     await self._send_house(house_id, {"type": "camera_quiet", "patterns": [
                         {"camera": q["camera"], "label": q["label"], "zones": q["zones"]}
                         for q in self.cameras.quiet() if q["camera"] in names]})
+                if not _older(self._worlds()[house_id].version, CAMERA_SETUP):
+                    # Each camera's doors, zones, and messages, set on this page. They only
+                    # narrow: Home Assistant decides which kinds are on, and logs each change.
+                    await self._send_house(house_id, {"type": "camera_setup", "cameras": {
+                        n: s for n, s in self.cameras.setups().items() if n in names}})
                 if not _older(self._worlds()[house_id].version, CAMERA_ZONES):
                     await self._send_house(house_id, {"type": "camera_zones", "zones": {
                         n: self.cameras.zones.get(n, []) for n in names}})

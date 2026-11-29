@@ -29,6 +29,10 @@ from .settings import Settings
 
 _LOGGER = logging.getLogger(__name__)
 CHANNEL = "cameras"
+# The kinds of camera message, each turned on only in Home Assistant.
+CAMERA_RULES = ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package",
+                "camera_car")
+DOOR = re.compile(r"(lock|binary_sensor|cover)\.[a-z0-9_]{1,200}")
 EVERY = 10  # seconds between looks at Frigate's events
 CONFIG_EVERY = 600  # cameras added in Frigate show up within ten minutes
 FAILURES = 3  # looks in a row before Frigate is shown as not answering
@@ -439,6 +443,29 @@ class Cameras:
             raise FrigateError("That is no longer listed")
         self._settings.update_channel(CHANNEL, {"quiet": items[:index] + items[index + 1:]})
 
+    # --- each camera's setup: its doors, its zones, which messages it may send ---
+
+    def setups(self) -> dict[str, dict[str, list[str]]]:
+        return {c: s for c, s in self.saved().get("setup", {}).items() if c in self.chosen()}
+
+    def set_setup(self, camera: object, doors: object, zones: object, rules: object) -> None:
+        """Only narrows: Home Assistant still decides which kinds of message are on (A10)."""
+        if not isinstance(camera, str) or camera not in self.chosen():
+            raise FrigateError("Choose a camera BRAM watches")
+        if (not isinstance(doors, list) or len(doors) > 20 or not all(
+                isinstance(d, str) and DOOR.fullmatch(d) for d in doors)):
+            raise FrigateError("Choose doors and locks from the list")
+        known = set(self.zones.get(camera, []))
+        if (not isinstance(zones, list) or len(zones) > 20
+                or not all(isinstance(z, str) and z in known for z in zones)):
+            raise FrigateError("Choose zones from the list")
+        if not isinstance(rules, list) or not all(r in CAMERA_RULES for r in rules):
+            raise FrigateError("Choose messages from the list")
+        setups = dict(self.saved().get("setup", {}))
+        setups[camera] = {"doors": list(dict.fromkeys(doors)), "zones": list(dict.fromkeys(zones)),
+                          "rules": [r for r in CAMERA_RULES if r in rules]}
+        self._settings.update_channel(CHANNEL, {"setup": setups})
+
     # --- teaching: what a camera sees, and does it matter ---
 
     def scene(self, camera: str) -> str:
@@ -524,6 +551,8 @@ class Cameras:
             "cameras": [{"name": c, "on": c in on, "offline": c in self.offline,
                          "describe": c in saved.get("describe", []),
                          "scene": saved.get("scenes", {}).get(c, ""),
+                         "setup": saved.get("setup", {}).get(c),
+                         "zones": self.zones.get(c, []),
                          "last": self._with_words(self.last(c)),
                          "shot": c in self.pictures} for c in self.found],
         }

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.79.1
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Fixed: when thinking, BRAM could repeat an old finding, such as a door offline for days, after the door came back. It now sees only findings confirmed in the last 6 hours, with how long ago, and trusts each device's live state over them.
+- The two halves of the brain on Home now nearly touch.
+
 ## 0.79.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).

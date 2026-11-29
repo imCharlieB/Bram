@@ -252,7 +252,7 @@ With history off, **Climate** has **Turn on history**, which goes to the History
 
 ### Thinking on its own
 
-Off until you turn it on: **Settings > Model > Let BRAM think on its own**. Then BRAM's model looks over your home every 15 minutes, and about 2 minutes after a door, lock, or person changes, never more often than every 5 minutes. It sees what chat sees: your shared devices, who is home, rooms, what is unusual for the hour, heating or cooling working harder, open findings, and what it thought and told before.
+Off until you turn it on: **Settings > Model > Let BRAM think on its own**. Then BRAM's model looks over your home every 15 minutes, and about 2 minutes after a door, lock, or person changes, never more often than every 5 minutes. It sees what chat sees: your shared devices, who is home, rooms, what is unusual for the hour, heating or cooling working harder, findings confirmed in the last 6 hours, and what it thought and told before. A device's live state always wins over an older finding.
 
 - **What it thinks** shows on Home under **I noticed**, marked **(a guess)** when it inferred it rather than saw it. The front of the brain glows while it thinks. Ask in chat: "What are you thinking?"
 - **What it thinks is worth telling you** goes to your phone as **BRAM thinks**: an ordinary message, sent at once or not at all. Quiet hours hold it back, at most one an hour and 6 a day go out, the same thing is not told twice in 12 hours, and [learned quieting](watching.md#learned-by-itself) tells you less about what keeps coming to nothing.

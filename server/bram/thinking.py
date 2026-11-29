@@ -52,6 +52,11 @@ interrupting them now and was not told before. Otherwise "".
 - "about": two or three words naming what "tell" is about, such as "garage door"; "" when \
 "tell" is "".
 
+The devices' states are live: they are the truth now. A finding is something noted \
+earlier; when a device's live state shows it is fine, that finding is over, so do not \
+report it. Never call something offline, open, or unlocked unless its live state says \
+so now.
+
 You cannot act: never say you did, will, or can turn, lock, open, or change anything. Safety \
 alarms such as leaks, smoke, and gas are handled without you; do not repeat them."""
 
