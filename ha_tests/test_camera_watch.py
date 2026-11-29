@@ -164,6 +164,25 @@ async def test_a_car_must_stay_in_its_zone(hass, env):
     assert env.texts() == ["A car at driveway. In driveway."]
 
 
+@pytest.mark.rule("A10")
+async def test_brams_page_sets_each_camera_and_can_only_narrow(hass, env, caplog):
+    await env.start(camera_package=True, camera_stranger=False, entities=["lock.front"])
+    env.watch.from_page({"porch": {"doors": ["lock.front", "lock.not_shared"], "zones": [],
+                                   "rules": ["camera_package", "camera_stranger"]}},
+                        ["lock.front"])
+    await hass.async_block_till_done()
+    assert env.watch.setup("porch")["doors"] == ["lock.front"]  # only what is shared
+    await env.see("porch", event(1))  # a stranger: turned off in Home Assistant, so never
+    await env.see("porch", event(2, "package"))
+    assert env.texts() == ["A package at porch."]
+    assert ("BRAM's page set porch: messages: a package, a person Frigate does not know; "
+            "zones: the whole picture; doors: lock.front") in caplog.text
+    env.watch.from_page({"porch": {"doors": [], "zones": [], "rules": []}}, [])
+    env.now += datetime.timedelta(hours=1)  # past the wait before the same message again
+    await env.see("porch", event(3, "package", at=env.now))  # none chosen: all
+    assert len(env.texts()) == 2
+
+
 async def test_each_camera_its_own_messages(env):
     await env.start(camera_package=True, camera_stranger=True,
                     camera_setup={"porch": {"rules": ["camera_package"]}})

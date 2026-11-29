@@ -445,3 +445,24 @@ async def test_one_summary_from_the_pictures_while_an_event_lasts(env, monkeypat
     assert env.cameras.description({"id": "1.1-a"}) == (
         "A person walked to the door and left a box.")
     assert "1.1-a" not in env.cameras.frames  # dropped once summed up
+
+
+
+async def test_each_camera_is_set_up_on_brams_page(env):
+    from bram.cameras import CAMERA_RULES
+    await env.cameras.connect(env.url)
+    env.cameras.choose("front_door", True)
+    env.cameras.zones["front_door"] = ["porch", "street"]
+    env.cameras.set_setup("front_door", ["lock.front"], ["porch"], ["camera_away", "camera_door"])
+    (camera,) = [c for c in env.cameras.view()["cameras"] if c["name"] == "front_door"]
+    assert camera["setup"] == {"doors": ["lock.front"], "zones": ["porch"],
+                               "rules": ["camera_away", "camera_door"]}
+    assert env.cameras.setups() == {"front_door": camera["setup"]}
+    for bad in (("yard", [], [], []),  # not watched
+                ("front_door", ["switch.x"], [], []),  # not a door or lock
+                ("front_door", [], ["garden"], []),  # not one of its zones
+                ("front_door", [], [], ["unlock"]),  # not a kind of message
+                ("front_door", "lock.front", [], [])):
+        with pytest.raises(FrigateError):
+            env.cameras.set_setup(*bad)
+    assert len(CAMERA_RULES) == 6

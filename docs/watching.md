@@ -105,7 +105,7 @@ Home Assistant and each of Telegram and ntfy send at most 10 routine messages a 
 
 1. Install the Home Assistant app on your phone and allow notifications.
 2. **Settings > Devices & services > BRAM > Configure > People and times**. Choose your phones.
-3. Set quiet hours if you want them. They apply only to Home Assistant's messages and never to safety alerts.
+3. Quiet hours: left empty, they follow your night hours and asleep helper; set your own, or the same time twice for never. They apply only to Home Assistant's messages and never to safety alerts.
 4. On BRAM's device page, press **Send test message**.
 
 Safety alerts have **Acknowledge**. Lock, door, and silent-sensor messages have **Stop these**, and a message you get often also has **Less often**. To see the buttons, expand the message: drag it down on Android, or press and hold it on iPhone.

@@ -10,8 +10,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
-from .const import CONF_PHONES, CONF_QUIET_FROM, CONF_QUIET_TO, CONF_SECURITY_WATCH, DOMAIN
-from .home_alerts import waits
+from .const import CONF_PHONES, CONF_SECURITY_WATCH, DOMAIN
+from .home_alerts import Quiet, waits
 from .notifier import notify
 from .security import check
 
@@ -32,7 +32,7 @@ class SecurityWatch:
         self._hass = hass
         self._on: bool = entry.options.get(CONF_SECURITY_WATCH, False)
         self._phones: list[str] = entry.options.get(CONF_PHONES, [])
-        self._quiet = (entry.options.get(CONF_QUIET_FROM), entry.options.get(CONF_QUIET_TO))
+        self._quiet = Quiet(hass, entry.options)
         self._important = entry.options.get("quiet_important", False)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.security")
         self._known: dict[str, list[str]] | None = None

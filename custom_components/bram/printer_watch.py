@@ -20,11 +20,9 @@ from .const import (
     CONF_PHONES,
     CONF_PRINTERS,
     CONF_PRINTERS_CHOSEN,
-    CONF_QUIET_FROM,
-    CONF_QUIET_TO,
     DOMAIN,
 )
-from .home_alerts import waits
+from .home_alerts import Quiet, waits
 from .notifier import notify
 from .printers import Printer, find, read
 from .teller import EACH_TIME, UNTIL_FIXED, Teller
@@ -58,7 +56,7 @@ class PrinterWatch:
         self._phones: list[str] = entry.options.get(CONF_PHONES, [])
         # Only a printer the owner switched on is watched or shown.
         self._chosen: list[str] = entry.options.get(CONF_PRINTERS_CHOSEN, [])
-        self._quiet = (entry.options.get(CONF_QUIET_FROM), entry.options.get(CONF_QUIET_TO))
+        self._quiet = Quiet(hass, entry.options)
         self._important = entry.options.get("quiet_important", False)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.printers")
         self._jobs: dict[str, dict[str, Any]] = {}

@@ -19,7 +19,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import printers
-from .camera_watch import DEFAULT_REPEAT, place
+from .camera_watch import DEFAULT_REPEAT, describe_setup, place
 from .camera_watch import RULES as CAMERA_RULES
 from .checks import spoken_hour
 from .client import CannotConnect, InvalidCode, pair
@@ -478,27 +478,17 @@ class BramOptionsFlow(OptionsFlowWithReload):
 
     async def async_step_camera_one(self, user_input: dict[str, Any] | None = None,
                                     ) -> ConfigFlowResult:
-        options = dict(self.config_entry.options)
-        setups = dict(options.get("camera_setup", {}))
-        now = setups.get(self._camera, {})
-        if user_input is not None and "rules" in user_input:
-            setups[self._camera] = {
-                "doors": list(user_input.get("doors", [])),
-                "zones": [z.strip() for z in user_input.get("zones", []) if z.strip()][:20],
-                "rules": [r for r in user_input["rules"] if r in CAMERA_RULES]}
-            return self.async_create_entry(data={**options, "camera_setup": setups})
-        return self.async_show_form(step_id="camera_one", data_schema=vol.Schema({
-            vol.Optional("doors", description={"suggested_value": now.get("doors", [])}):
-                selector.EntitySelector(selector.EntitySelectorConfig(
-                    domain=["lock", "binary_sensor", "cover"], multiple=True)),
-            vol.Optional("zones", description={"suggested_value": now.get("zones", [])}):
-                selector.SelectSelector(selector.SelectSelectorConfig(
-                    options=sorted({*self._zones(), *now.get("zones", [])}), multiple=True,
-                    custom_value=True)),
-            vol.Required("rules", default=now.get("rules") or list(CAMERA_RULES)):
-                selector.SelectSelector(selector.SelectSelectorConfig(
-                    options=list(CAMERA_RULES), multiple=True, translation_key="camera_rules")),
-        }), description_placeholders={"camera": place(self._camera)})
+        """What this camera is set to. It is set on BRAM's page, next to its picture."""
+        if user_input is not None:
+            return await self.async_step_cameras()
+        feed = getattr(self.config_entry, "runtime_data", None)
+        watch = getattr(feed, "camera_watch", None)
+        now = watch.setup(self._camera) if watch is not None else self.config_entry.options.get(
+            "camera_setup", {}).get(self._camera, {})
+        return self.async_show_form(step_id="camera_one", data_schema=vol.Schema({}),
+                                    description_placeholders={
+                                        "camera": place(self._camera),
+                                        "now": describe_setup(now)})
 
     def _zones(self) -> list[str]:
         feed = getattr(self.config_entry, "runtime_data", None)

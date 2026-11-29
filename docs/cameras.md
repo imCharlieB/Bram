@@ -41,7 +41,7 @@ A person Frigate knows is named in the message, such as "Alex at front door, and
 
 ### Set up one camera
 
-**Configure > What BRAM watches > Cameras > Set up one camera**, then choose the camera:
+On BRAM's page, **Settings > Cameras**: under each camera you watch, open **What it tells you**, choose, and **Save**:
 
 | Setting | Does |
 |---|---|
@@ -50,6 +50,8 @@ A person Frigate knows is named in the message, such as "Alex at front door, and
 | Messages from this camera | Which of the messages you turned on this camera sends. All, unless you choose |
 
 A camera you have not set up sends every message you turned on, for its whole picture.
+
+It can only narrow: a camera never sends a message that is off under **What to tell me** in Home Assistant. Home Assistant writes each change to its log, and shows what each camera is set to under **Configure > What BRAM watches > Cameras > See one camera**. Cameras you set up in Home Assistant before 0.80 keep that setup until you save one on BRAM's page.
 
 ## Fewer messages
 
@@ -61,7 +63,7 @@ A camera that moves, or Frigate losing sight of a parked car for a moment, makes
 
 Frigate sees everything in the picture, so a person in the neighbors' driveway is still "a person". Two ways to fix that, best first:
 
-1. **Draw a zone in Frigate** over only your own driveway, porch, or path (Frigate's settings, the camera, **Zones**). Then in BRAM, under **Set up one camera**, choose that zone under **Frigate zones that count**. Anything outside it is never told.
+1. **Draw a zone in Frigate** over only your own driveway, porch, or path (Frigate's settings, the camera, **Zones**). Then on BRAM's page, under the camera's **What it tells you**, choose that zone under **Frigate zones that count**. Anything outside it is never told.
 2. **Teach it.** For a camera that moves, zones do not stay put. Describe what it sees and answer **Does it matter?**; see [Teach BRAM a camera](#teach-bram-a-camera). Things you said were not news before 0.47 are listed under **Settings > Cameras > Not news**, each with **Tell me again**. New answers go to [Teach BRAM a camera](#teach-bram-a-camera) instead.
 
 - **Same thing, once.** A person or package already told about on that camera is not told again for 30 minutes. Change it with **Not again on the same camera for**.
@@ -193,7 +195,7 @@ On BRAM's page, **Settings > Cameras**:
 | Frigate address | Such as `http://HOST:5000`, or the login port `https://HOST:8971` with a Frigate user that can only view | None |
 | Each camera | Watch events | Off |
 | In Home Assistant, Configure > What BRAM watches > Cameras > What to tell me | Each rule above, and **Not again on the same camera for** | Off; 30 minutes |
-| In Home Assistant, Configure > What BRAM watches > Cameras > Set up one camera | Its doors and locks, the Frigate zones that count, and its messages | None; whole picture; all |
+| What it tells you, for each watched camera | Its messages, the Frigate zones that count, and the doors and locks it looks at. Only narrows what is on in Home Assistant | All; whole picture; none |
 | Describe | For each watched camera: the event's picture goes to your own model to be put into words | Off |
 | Cloud model may see pictures | Only if you also use a cloud model | Off |
 | Keep pictures | The latest event per camera, or the last 7 days | Latest only |

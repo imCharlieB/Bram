@@ -14,8 +14,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_PHONES, CONF_QUIET_FROM, CONF_QUIET_TO
-from .home_alerts import within
+from .const import CONF_PHONES
+from .home_alerts import Quiet, within
 from .notifier import notify
 
 DAILY = 6
@@ -31,7 +31,7 @@ class Thoughts:
                  note: Callable[..., None], teller: Any) -> None:
         self._hass, self._note, self._teller = hass, note, teller
         self._phones: list[str] = entry.options.get(CONF_PHONES, [])
-        self._quiet = (entry.options.get(CONF_QUIET_FROM), entry.options.get(CONF_QUIET_TO))
+        self._quiet = Quiet(hass, entry.options)
         self._sent: list[float] = []
 
     async def tell(self, text: str, about: str) -> bool:

@@ -330,6 +330,7 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Speak through a satellite or any media player, then restore what was playing | ⬜ |
 | Two-way conversation where the satellite supports it | ⬜ |
 | Room-aware announcements: BRAM speaks on the speaker in the room where someone is, from room tracking such as Bermuda or motion, picks no room when nobody is seen, and keeps quiet hours. Personal messages never play on a shared speaker (E4) | ⬜ |
+| Voices of your own: a local voice-cloning engine, such as XTTS-v2, F5-TTS, or Chatterbox, running on your own machine, speaks in a voice made from clips you provide, for spoken answers and announcements. Off the internet, for your home only | ⬜ |
 
 ## Not doing
 

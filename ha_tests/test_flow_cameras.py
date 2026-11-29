@@ -18,9 +18,10 @@ async def step(hass, flow_id, *names):
     return result
 
 
-async def test_set_up_one_camera(hass):
+async def test_one_camera_shows_what_brams_page_set(hass):
     entry = MockConfigEntry(domain="bram", data={"host": "x", "port": 1}, options={
-        "entities": [], "camera_car": True})
+        "entities": [], "camera_car": True, "camera_setup": {"RoofCamera": {
+            "doors": ["lock.front"], "zones": ["driveway"], "rules": ["camera_car"]}}})
     entry.add_to_hass(hass)
     entry.runtime_data = SimpleNamespace(camera_names=["RoofCamera", "front_door"],
                                          camera_zones={"RoofCamera": ["driveway", "street"]})
@@ -31,15 +32,14 @@ async def test_set_up_one_camera(hass):
         assert names == ["RoofCamera", "front_door"]
         form = await hass.config_entries.options.async_configure(flow["flow_id"],
                                                                  {"camera": "RoofCamera"})
-        assert form["description_placeholders"] == {"camera": "roof camera"}
-        zones = next(v for k, v in form["data_schema"].schema.items() if str(k) == "zones")
-        assert zones.config["options"] == ["driveway", "street"]  # from Frigate
-        done = await hass.config_entries.options.async_configure(flow["flow_id"], {
-            "doors": ["lock.front"], "zones": ["driveway"], "rules": ["camera_car"]})
-    assert done["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options["camera_setup"] == {"RoofCamera": {
-        "doors": ["lock.front"], "zones": ["driveway"], "rules": ["camera_car"]}}
-    assert entry.options["camera_car"]  # the rest kept
+        # Shown, not changed here: it is set on BRAM's page, next to the camera's picture.
+        assert form["description_placeholders"] == {
+            "camera": "roof camera",
+            "now": "messages: a car; zones: driveway; doors: lock.front"}
+        assert not form["data_schema"].schema
+        back = await hass.config_entries.options.async_configure(flow["flow_id"], {})
+    assert back["type"] is FlowResultType.MENU
+    assert entry.options["camera_car"]  # nothing changed
     for item in hass.config_entries.async_entries():
         item.mock_state(hass, ConfigEntryState.NOT_LOADED)
 

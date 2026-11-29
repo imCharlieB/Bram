@@ -78,6 +78,7 @@ PRIVATE = [("GET", "status"), ("GET", "log"), ("GET", "settings"), ("POST", "set
            ("GET", "camera-picture"), ("POST", "camera-describe"), ("POST", "camera-home"),
            ("POST", "camera-quiet"), ("POST", "camera-allow"),
            ("POST", "camera-scene"), ("POST", "camera-learn"), ("POST", "camera-forget"),
+           ("POST", "camera-setup"),
            ("GET", "camera-live"), ("GET", "router"), ("POST", "router"), ("POST", "router-off"),
            ("GET", "memory"), ("POST", "memory-on"), ("POST", "memory-add"),
            ("POST", "memory-edit"), ("POST", "memory-delete"), ("POST", "memory-forget-all"),

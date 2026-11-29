@@ -18,8 +18,6 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
     CONF_PHONES,
-    CONF_QUIET_FROM,
-    CONF_QUIET_TO,
     CONF_WEEKEND_FROM,
     CONF_WEEKEND_TO,
     DEFAULT_NIGHT_FROM,
@@ -29,7 +27,7 @@ from .const import (
     OPEN_TYPES,
 )
 from .feed import kind_of
-from .home_alerts import GROUP_MAX, within
+from .home_alerts import GROUP_MAX, Quiet, within
 from .names import name_of
 from .notifier import notify
 from .shared import shared
@@ -121,7 +119,7 @@ class HouseRules:
         self._moved: set[str] = set()
         self._entities: list[str] = shared(hass, options)
         self._phones: list[str] = options.get(CONF_PHONES, [])
-        self._quiet = (options.get(CONF_QUIET_FROM), options.get(CONF_QUIET_TO))
+        self._quiet = Quiet(hass, options)
         self._night = (options.get("night_from", DEFAULT_NIGHT_FROM),
                        options.get("night_to", DEFAULT_NIGHT_TO))
         self._weekend = (options.get(CONF_WEEKEND_FROM) or self._night[0],

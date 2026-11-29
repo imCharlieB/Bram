@@ -13,8 +13,8 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_PHONES, CONF_PROBLEM_WATCH, CONF_QUIET_FROM, CONF_QUIET_TO, DOMAIN
-from .home_alerts import GROUP_MAX, GROUP_MIN, waits, within
+from .const import CONF_PHONES, CONF_PROBLEM_WATCH, DOMAIN
+from .home_alerts import GROUP_MAX, GROUP_MIN, Quiet, waits, within
 from .notifier import notify
 from .problems import Finder, Problem
 from .teller import Teller
@@ -41,7 +41,7 @@ class ProblemWatch:
         self._teller = teller or Teller(hass, entry)
         self._on: bool = entry.options.get(CONF_PROBLEM_WATCH, False)
         self._phones: list[str] = entry.options.get(CONF_PHONES, [])
-        self._quiet = (entry.options.get(CONF_QUIET_FROM), entry.options.get(CONF_QUIET_TO))
+        self._quiet = Quiet(hass, entry.options)
         self._important = entry.options.get("quiet_important", False)
         self._finder = Finder(hass, entry)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.problems")

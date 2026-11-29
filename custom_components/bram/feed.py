@@ -404,6 +404,12 @@ class Feed:
                 self.router = {"update": data["update"], "version": " ".join(
                     data["version"].split())}
                 return
+        if (isinstance(data, dict) and data.keys() == {"type", "cameras"}
+                and data["type"] == "camera_setup" and self.camera_watch is not None):
+            found = cameras.setups(data["cameras"])
+            if found is not None:
+                self.camera_watch.from_page(found, self._entities)
+                return
         if (isinstance(data, dict) and data.keys() == {"type", "zones"}
                 and data["type"] == "camera_zones"):
             found = cameras.zones(data["zones"])

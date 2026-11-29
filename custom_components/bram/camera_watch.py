@@ -6,6 +6,7 @@ camera entities of its own.
 """
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable
 from typing import Any
@@ -16,14 +17,28 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_PHONES, CONF_QUIET_FROM, CONF_QUIET_TO, DOMAIN
-from .home_alerts import within
+from .const import CONF_PHONES, DOMAIN
+from .home_alerts import Quiet, within
 from .names import name_of
 from .notifier import notify
 from .teller import EACH_TIME, Teller
 
+_LOGGER = logging.getLogger(__name__)
 RULES = ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package",
          "camera_car")
+SAID = {"camera_away": "a person while everyone is away", "camera_door": "a person at an open "
+        "or unlocked door", "camera_night": "a person at night", "camera_stranger": "a person "
+        "Frigate does not know", "camera_package": "a package", "camera_car": "a car"}
+
+
+def describe_setup(setup: dict) -> str:
+    """A camera's setup in words, for Home Assistant's log and its settings."""
+    rules = setup.get("rules") or list(RULES)
+    return "; ".join([
+        "messages: " + (", ".join(SAID[r] for r in rules) if len(rules) < len(RULES)
+                        else "all you turned on"),
+        "zones: " + (", ".join(setup.get("zones") or []) or "the whole picture"),
+        "doors: " + (", ".join(setup.get("doors") or []) or "none")])
 # A person while everyone is away, at an open or unlocked door, or at night does not wait.
 URGENT = ("camera_away", "camera_door", "camera_night")
 OPEN = {"on": "open", "open": "open", "opening": "opening", "unlocked": "unlocked",
@@ -77,6 +92,9 @@ class CameraWatch:
         self._on = {r for r in RULES if options.get(r)}
         # For each camera: the doors it looks at, the Frigate zones that count, and its rules.
         self._setup: dict[str, dict] = dict(options.get("camera_setup", {}))
+        # Set on BRAM's page, once the server sends it. It can only narrow what is turned on
+        # here, and every change is written to Home Assistant's log (A10).
+        self._from_page: dict[str, dict] | None = None
         # Said on BRAM's page to be not news: (camera, kind of thing, zones).
         self.quiet: list[tuple[str, str, tuple[str, ...]]] = []
         # Cameras whose routine messages wait for the owner's model to say whether they
@@ -85,7 +103,7 @@ class CameraWatch:
         self._judging: set[str] = set()
         self._repeat = int(options.get("camera_repeat", DEFAULT_REPEAT)) * 60
         self._phones: list[str] = options.get(CONF_PHONES, [])
-        self._quiet = (options.get(CONF_QUIET_FROM), options.get(CONF_QUIET_TO))
+        self._quiet = Quiet(hass, options)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.cameras")
         self._seen: dict[str, float] = {}  # event id: when it was weighed
         self._last: dict[str, float] = {}  # camera:what, and what alone: when it was told
@@ -139,9 +157,27 @@ class CameraWatch:
                 return f"{name_of(self._hass, entity_id)} is {OPEN[state.state]}"
         return None
 
+    def setup(self, camera: str) -> dict:
+        """This camera's doors, zones, and messages: from BRAM's page, or as set here before."""
+        if self._from_page is not None and camera in self._from_page:
+            return self._from_page[camera]
+        return self._setup.get(camera, {})
+
+    def from_page(self, found: dict[str, dict], shared: list[str]) -> None:
+        """The setups from BRAM's page. Only shared doors count. Each change is logged."""
+        found = {c: {**s, "doors": [d for d in s["doors"] if d in shared]}
+                 for c, s in found.items()}
+        before = self._from_page or {}
+        for camera in sorted(found.keys() | before.keys()):
+            if found.get(camera) != before.get(camera) and camera in found:
+                # Home Assistant's log, not an event: nothing here may set anything off (A1).
+                _LOGGER.warning("BRAM's page set %s: %s", place(camera),
+                                describe_setup(found[camera]))
+        self._from_page = found
+
     def _rule(self, event: dict) -> tuple[str, str] | None:
         """Which rule this event meets, and what to say. The most urgent first."""
-        setup = self._setup.get(event["camera"], {})
+        setup = self.setup(event["camera"])
         on = self._on & set(setup.get("rules") or RULES)
         zones = set(setup.get("zones") or [])
         if zones and not zones & set(event["zones"]):

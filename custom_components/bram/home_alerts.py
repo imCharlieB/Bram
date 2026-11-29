@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -19,6 +19,10 @@ from .const import (
     CONF_QUIET_FROM,
     CONF_QUIET_TO,
     CONF_SAFETY_PHONES,
+    CONF_WEEKEND_FROM,
+    CONF_WEEKEND_TO,
+    DEFAULT_NIGHT_FROM,
+    DEFAULT_NIGHT_TO,
     DOMAIN,
 )
 from .feed import Feed, kind_of
@@ -46,14 +50,40 @@ CLEAR = {"leak": "is dry", "heat": "is normal"}
 ACK, MUTE = "BRAM_ACK_", "BRAM_MUTE_"
 
 
-def within(hours: tuple[str | None, str | None], now: datetime.time) -> bool:
+class Quiet:
+    """Quiet hours. With none set, they follow night: its hours, Friday and Saturday's, and
+    while anyone's asleep helper is on. A helper that is unavailable changes nothing (B2)."""
+
+    def __init__(self, hass: Any, options: Mapping[str, Any]) -> None:
+        self._hass = hass
+        self.hours = (options.get(CONF_QUIET_FROM), options.get(CONF_QUIET_TO))
+        night = (options.get("night_from", DEFAULT_NIGHT_FROM),
+                 options.get("night_to", DEFAULT_NIGHT_TO))
+        self._night = night
+        self._weekend = (options.get(CONF_WEEKEND_FROM) or night[0],
+                         options.get(CONF_WEEKEND_TO) or night[1])
+        self._asleep: list[str] = list(options.get("asleep", []))
+
+    def active(self, now: datetime.time) -> bool:
+        if self.hours[0] and self.hours[1]:
+            return within(self.hours, now)
+        if any((s := self._hass.states.get(e)) is not None and s.state == "on"
+               for e in self._asleep):
+            return True
+        weekend = (dt_util.now() - datetime.timedelta(hours=12)).weekday() in (4, 5)
+        return within(self._weekend if weekend else self._night, now)
+
+
+def within(hours: tuple[str | None, str | None] | Quiet, now: datetime.time) -> bool:
+    if isinstance(hours, Quiet):
+        return hours.active(now)
     start, end = (dt_util.parse_time(t) if t else None for t in hours)
     if start is None or end is None or start == end:
         return False
     return start <= now < end if start < end else now >= start or now < end
 
 
-def waits(hours: tuple[str | None, str | None], level: str, important: bool) -> bool:
+def waits(hours: tuple[str | None, str | None] | Quiet, level: str, important: bool) -> bool:
     """Whether quiet hours hold a message of this level: high never waits, and medium does
     not when the owner chose to hear about important things in quiet hours."""
     if level == "high" or (important and level == "medium"):
@@ -70,7 +100,7 @@ class HomeAlerts:
         # These get leak, smoke, and other safety alerts, and nothing else.
         self._safety_phones = [*dict.fromkeys(
             [*self._phones, *options.get(CONF_SAFETY_PHONES, [])])]
-        self._quiet = (options.get(CONF_QUIET_FROM), options.get(CONF_QUIET_TO))
+        self._quiet = Quiet(hass, options)
         self._escalate: bool = options.get(CONF_ESCALATE, False)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self._alerts: dict[str, dict[str, Any]] = {}

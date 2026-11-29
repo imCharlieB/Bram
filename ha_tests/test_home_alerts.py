@@ -21,8 +21,10 @@ class Env:
         self.calls = async_mock_service(hass, "notify", "mobile_app_phone")
 
     async def start(self, entry=None, **options):
+        # Never quiet, unless a test says otherwise: the same time twice (empty follows night).
         self.entry = entry or MockConfigEntry(domain="bram", options={
-            "entities": [LEAK], "phones": ["mobile_app_phone"], **options})
+            "entities": [LEAK], "phones": ["mobile_app_phone"], "quiet_from": "00:00:00",
+            "quiet_to": "00:00:00", **options})
         self.feed = Feed(self.hass, self.entry)
         self.feed.connected = True
         self.feed.send = lambda m: self.to_server.append(m) or True
@@ -341,3 +343,19 @@ async def test_when_unsure_actions_stop_and_safety_goes_on(env):
     assert env.feed.gate.lights == []
     await env.set("on")
     assert env.texts() == ["Water leak detected: Laundry leak."] and lights == []
+
+
+
+async def test_no_quiet_hours_set_means_quiet_at_night(hass):
+    from custom_components.bram.home_alerts import Quiet
+    night = Quiet(hass, {"night_from": "22:00:00", "night_to": "06:00:00",
+                         "asleep": ["input_boolean.bed"]})
+    assert night.active(datetime.time(23)) and not night.active(datetime.time(15))
+    hass.states.async_set("input_boolean.bed", "on")  # asleep early: quiet already
+    assert night.active(datetime.time(20))
+    hass.states.async_set("input_boolean.bed", "unavailable")  # unknown changes nothing (B2)
+    assert not night.active(datetime.time(20))
+    own = Quiet(hass, {"quiet_from": "21:00:00", "quiet_to": "07:00:00"})
+    assert own.active(datetime.time(21, 30)) and not own.active(datetime.time(8))
+    never = Quiet(hass, {"quiet_from": "00:00:00", "quiet_to": "00:00:00"})
+    assert not never.active(datetime.time(3))

@@ -295,7 +295,53 @@ function cameraLine(camera) {
   return [`${what}${where}, ${when}`, true];
 }
 
+// The kinds of camera message. Each is turned on in Home Assistant; a camera can only narrow them.
+const CAMERA_KINDS = [["camera_away", "A person while everyone is away"], ["camera_door", "A person at an open or unlocked door"],
+  ["camera_night", "A person at night"], ["camera_stranger", "A person Frigate does not know"],
+  ["camera_package", "A package"], ["camera_car", "A car that stays"]];
+let cameraDoors = [];
+
+// One camera's messages, Frigate zones, and doors, saved together.
+function cameraSetup(camera) {
+  const setup = camera.setup || { doors: [], zones: [], rules: CAMERA_KINDS.map(([id]) => id) };
+  const box = element("details", undefined, "scene"), boxes = {};
+  const chosen = [setup.rules.length < CAMERA_KINDS.length ? `${setup.rules.length} messages` : "all messages",
+    setup.zones.length ? setup.zones.join(", ") : "whole picture", setup.doors.length ? `${setup.doors.length} doors` : ""].filter(Boolean);
+  box.append(element("summary", `What it tells you: ${chosen.join(" · ")}`));
+  const group = (title, items, on, note) => {
+    const set = element("fieldset");
+    set.append(element("legend", title));
+    if (note) set.append(element("p", note, "note"));
+    boxes[title] = items.map(([id, label]) => {
+      const row = element("label", undefined, "check"), input = element("input");
+      input.type = "checkbox";
+      input.value = id;
+      input.checked = on.includes(id);
+      row.append(input, ` ${label}`);
+      set.append(row);
+      return input;
+    });
+    box.append(set);
+  };
+  group("Messages", CAMERA_KINDS, setup.rules, "Only those turned on in Home Assistant, under What to tell me, are ever sent.");
+  group("Frigate zones that count", camera.zones.map((z) => [z, z.replaceAll("_", " ")]), setup.zones,
+    camera.zones.length ? "None chosen: the whole picture counts. With zones, a person or car outside them is left out, such as on the sidewalk or street." : "This camera has no zones in Frigate, so the whole picture counts.");
+  group("Doors and locks it looks at", cameraDoors.map((d) => [d.entity_id, d.name]), setup.doors,
+    "For a person at a door that is open or unlocked.");
+  const save = element("button", "Save");
+  save.type = "button";
+  const picked = (title) => boxes[title].filter((input) => input.checked).map((input) => input.value);
+  save.addEventListener("click", () => busy(save, "camera-message", async () => {
+    showCameras(await api("camera-setup", { camera: camera.name, rules: picked("Messages"),
+      zones: picked("Frigate zones that count"), doors: picked("Doors and locks it looks at") }));
+    return "Saved. Home Assistant uses it from now on, and notes the change in its log.";
+  }));
+  box.append(save);
+  return box;
+}
+
 function showCameras(view) {
+  if (view.doors) cameraDoors = view.doors;
   $("frigate-url").value = view.url;
   $("frigate-user").value = view.user;
   $("frigate-password").value = "";
@@ -358,7 +404,7 @@ function showCameras(view) {
         last.append(element("small", `What it looked at last: ${cameraLine(camera)[0]}`, "note"), notNews(camera, camera.last, `camera:${camera.last.id}`));
         left.append(last);
       }
-      left.append(scene);
+      left.append(scene, cameraSetup(camera));
       const words = element("label", undefined, "check"), say = element("input");
       say.type = "checkbox";
       say.checked = camera.describe;

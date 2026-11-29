@@ -266,7 +266,7 @@
           },
           "quiet": {
             "name": "Quiet hours and summary",
-            "description": "Routine messages wait for quiet hours to end. Safety alerts and anything urgent never wait.",
+            "description": "Routine messages wait for quiet hours to end. Safety alerts and anything urgent never wait. Empty: quiet whenever it is night, by the night hours above and your asleep helper. To never be quiet, set both to the same time.",
             "data": {
               "quiet_from": "Quiet from",
               "quiet_to": "Quiet until",
@@ -274,7 +274,8 @@
               "digest": "Daily summary at (empty means none)"
             },
             "data_description": {
-              "quiet_important": "Off: only urgent things come during quiet hours. On: important ones too, such as an integration that failed, a full disk, a failed print, or someone failing to sign in. Routine ones always wait."
+              "quiet_important": "Off: only urgent things come during quiet hours. On: important ones too, such as an integration that failed, a full disk, a failed print, or someone failing to sign in. Routine ones always wait.",
+              "quiet_from": "Empty: quiet whenever it is night, by the night hours above and your asleep helper. To never be quiet, set both to the same time."
             }
           }
         }
@@ -384,15 +385,15 @@
       },
       "cameras": {
         "title": "Cameras",
-        "description": "BRAM's server reads Frigate for the cameras you turn on under Settings, Cameras on BRAM's page. Choose what to be told about, then set up each camera.",
+        "description": "BRAM's server reads Frigate for the cameras you turn on under Settings, Cameras on BRAM's page. Choose here what you can be told about. Each camera's doors, zones, and messages are set on BRAM's page.",
         "menu_options": {
           "camera_rules": "What to tell me",
-          "camera_pick": "Set up one camera",
+          "camera_pick": "See one camera",
           "watching": "Back"
         },
         "menu_option_descriptions": {
           "camera_rules": "A person while everyone is away, at an open or unlocked door, or at night; a stranger; a package; a car.",
-          "camera_pick": "The doors a camera looks at, the Frigate zones that count, and which messages it sends.",
+          "camera_pick": "What a camera is set to on BRAM's page: its doors, zones, and messages.",
           "watching": "To the other things BRAM watches."
         }
       },
@@ -404,17 +405,7 @@
       },
       "camera_one": {
         "title": "Camera: {camera}",
-        "description": "Each message also has to be turned on under What to tell me.",
-        "data": {
-          "doors": "Doors and locks this camera looks at",
-          "zones": "Frigate zones that count",
-          "rules": "Messages from this camera"
-        },
-        "data_description": {
-          "doors": "For a person at a door that is open or unlocked.",
-          "zones": "Frigate's zones for this camera, such as porch or driveway. Empty: the whole picture counts. With zones, a person or car outside them is left out.",
-          "rules": "Leave all chosen to use every message you turned on."
-        }
+        "description": "Set on BRAM's page, under Settings, Cameras, next to its picture: {now}.\n\nThat can only narrow what you turned on under What to tell me; only messages turned on there are ever sent. Each change from BRAM's page is written to Home Assistant's log."
       },
       "add_devices": {
         "title": "Add devices",

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.80.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- Each camera is set up in one place: on BRAM's page, **Settings > Cameras**, under the camera, **What it tells you**: its messages, the Frigate zones that count, and the doors and locks it looks at, next to its picture. Which kinds of camera message exist is still turned on in Home Assistant, under **What to tell me**, and a camera can only narrow those. Home Assistant writes each change to its log, and **See one camera** there shows what each camera is set to. Hard rule A10 changed with the owner's approval to allow this.
+- **Quiet hours left empty now follow your night**: the night hours and your asleep helper. Routine messages, including BRAM's thoughts, wait while you sleep; safety alerts and urgent ones never do. To never be quiet, set **Quiet from** and **Quiet until** to the same time.
+
 ## 0.79.1
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

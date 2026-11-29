@@ -29,14 +29,14 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | Night hours | Night starts, night ends | 10 PM, 6 AM |
 | | Friday and Saturday night starts, ends | Empty: same as other nights |
 | | Also night while any of these is on: helpers or sensors that are on while someone is asleep | None |
-| Quiet hours and summary | Quiet from, quiet until | Off |
+| Quiet hours and summary | Quiet from, quiet until | Empty: follows night, its hours and the asleep helper. The same time twice: never quiet |
 | | Also tell me about important things during quiet hours | Off |
 | | Daily summary at | Off |
 | What BRAM watches > Home Assistant and security | Watch Home Assistant for problems | Off; on in Quick setup |
 | | Run the security check every hour | Off |
 | What BRAM watches > Cameras > What to tell me | A person while everyone is away, at an open or unlocked door, or at night; a person Frigate does not know; a package; a car | Off |
 | | Not again on the same camera for | 30 minutes |
-| What BRAM watches > Cameras > Set up one camera | Doors and locks it looks at; Frigate zones that count; its messages | None; whole picture; all |
+| What BRAM watches > Cameras > See one camera | What a camera is set to on BRAM's page, under Settings, Cameras, What it tells you: its messages, zones, and doors. Set there, not here | All; whole picture; none |
 | What BRAM watches > Locks, doors, and windows: Locks | Unlocked at night | Off; on in Quick setup |
 | | A lock or door sensor goes offline | Off; on in Quick setup |
 | Doors and windows | Left open | Off; on in Quick setup |

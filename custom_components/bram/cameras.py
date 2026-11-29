@@ -34,6 +34,31 @@ def names(raw: object) -> list[str] | None:
     return list(dict.fromkeys(raw))
 
 
+RULES = ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package",
+         "camera_car")  # the kinds of camera message; the same as camera_watch.RULES
+
+
+def setups(raw: object, rules: tuple[str, ...] = RULES) -> dict[str, dict[str, list[str]]] | None:
+    """Each camera's setup from BRAM's page: doors, zones, and which messages it may send.
+    Checked here; the doors must also be shared, which the caller checks."""
+    if not isinstance(raw, dict) or len(raw) > MAX_CAMERAS:
+        return None
+    found = {}
+    for camera, setup in raw.items():
+        if (not isinstance(camera, str) or not NAME.fullmatch(camera) or not isinstance(setup, dict)
+                or setup.keys() != {"doors", "zones", "rules"}):
+            return None
+        doors, zones, kinds = setup["doors"], setup["zones"], setup["rules"]
+        if (not isinstance(doors, list) or len(doors) > 20 or not all(
+                isinstance(d, str) and len(d) <= 255 for d in doors)
+                or not isinstance(zones, list) or len(zones) > 20 or not all(
+                isinstance(z, str) and 0 < len(z) <= 64 for z in zones)
+                or not isinstance(kinds, list) or not all(k in rules for k in kinds)):
+            return None
+        found[camera] = {"doors": doors, "zones": zones, "rules": kinds}
+    return found
+
+
 def patterns(raw: object) -> list[tuple[str, str, tuple[str, ...]]] | None:
     """What the owner said is not news: a camera, a kind of thing, and its zones."""
     if not isinstance(raw, list) or len(raw) > 50:

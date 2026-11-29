@@ -97,3 +97,15 @@ async def test_the_routers_devices_reach_home_assistant(hass, server):  # noqa: 
     feed = entry.runtime_data
     await until(lambda: feed.network == {"router:aa:bb:cc:00:00:02": "thermostat on IOT"})
     assert feed.router == {"update": True, "version": "25.7.3"}
+
+
+def test_setups_from_brams_page_are_checked():
+    from custom_components.bram.cameras import setups
+    good = {"porch": {"doors": ["lock.front"], "zones": ["porch"], "rules": ["camera_package"]}}
+    assert setups(good) == good
+    for bad in ({"porch": {"doors": [], "zones": [], "rules": ["unlock"]}},
+                {"porch": {"doors": [], "zones": []}},
+                {"porch; rm": {"doors": [], "zones": [], "rules": []}},
+                {"porch": {"doors": "lock.front", "zones": [], "rules": []}},
+                ["porch"]):
+        assert setups(bad) is None
