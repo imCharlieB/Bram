@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import re
 from typing import Any
 
 from homeassistant.auth.models import TOKEN_TYPE_LONG_LIVED_ACCESS_TOKEN
@@ -30,6 +31,13 @@ ROUTERS = {"opnsense", "pfsense", "unifi", "fritz", "eero", "netgear", "asuswrt"
 RADIOS = {"zha": "Zigbee", "deconz": "Zigbee", "zwave_js": "Z-Wave", "matter": "Matter",
           "thread": "Thread", "homekit_controller": "HomeKit"}
 
+
+
+def _device_name(name: str) -> str:
+    """A device's own name, without where it is: "Tesla_Model_3 on SKYNET" is tesla model 3.
+    A name that is only an address is no name."""
+    plain = " ".join(re.sub(r"[_\-.]+", " ", name.split(" on ")[0]).lower().split())
+    return "" if not plain or plain.startswith("a device at") else plain
 
 def _sensitive(state: State) -> bool:
     domain = state.entity_id.split(".", 1)[0]
@@ -205,15 +213,24 @@ async def check(hass: HomeAssistant, known: dict[str, list[str]] | None = None,
                           "BRAM's page to see every network")
             return
         sources = sorted({source for source, _ in seen.values()})
+        # A car or phone can use a different address on each network, so names count too.
+        names = {_device_name(name) for _, name in seen.values()} - {""}
         ids["network"], ids["network_sources"] = sorted(seen), sources
+        ids["network_names"] = sorted(names | set((known or {}).get("network_names", [])))[-2000:]
         if known is None or "network" not in known:
             return  # the first look learns what is already there
         # Learned before 0.52.3: keys were dhcp:<mac>; trackers and discovery had been seen.
         before = {k.replace("dhcp:", "mac:", 1) for k in known["network"]}
         learned = set(known.get("network_sources") or ["trackers", "discovery"])
-        for key, (source, name) in seen.items():
+        named = set(known.get("network_names", []))
+        # The router's own report first: it names the network the device joined.
+        for key, (source, name) in sorted(seen.items(), key=lambda kv: kv[1][0] != "router"):
             if key in before or source not in learned:
                 continue  # known, or a source seen for the first time: learned, not told
+            plain = _device_name(name)
+            if plain and plain in named:
+                continue  # the same device under another address, or told already this time
+            named.add(plain)
             where = " while everyone is away" if away else ""
             found.append(_finding(f"new:network:{key}", "high" if away else "medium",
                                   f"A new device joined your network{where}: {name}"))

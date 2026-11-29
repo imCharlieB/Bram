@@ -139,6 +139,28 @@ async def test_new_devices_on_the_network_and_paired(hass):
     del hass.data[DATA_DHCP]
 
 
+
+async def test_one_device_under_two_addresses_is_told_once(hass):
+    """A car joins Wi-Fi with a new address on each network: the router and Home Assistant's
+    own discovery see it under different addresses, but it is one new device."""
+    DATA_DHCP = "dhcp"
+    hass.data[DATA_DHCP] = SimpleNamespace(address_data={})
+    first = await check(hass, {}, own=({"router:aa:aa": "laptop on HOME"}, {}))
+    known = dict(first["ids"])
+    hass.data[DATA_DHCP].address_data["bb:bb:bb:00:00:01"] = {"hostname": "Tesla_Model_3",
+                                                              "ip": "10.0.0.7"}
+    later = await check(hass, known, own=({"router:aa:aa": "laptop on HOME",
+                                           "router:cc:cc": "Tesla_Model_3 on SKYNET"}, {}))
+    news = [f["text"] for f in later["findings"] if f["key"].startswith("new:network:")]
+    assert news == ["A new device joined your network: Tesla_Model_3 on SKYNET"]
+    known = dict(later["ids"])
+    # Days later it joins again with yet another address: known by its name now.
+    hass.data[DATA_DHCP].address_data["dd:dd:dd:00:00:02"] = {"hostname": "Tesla_Model_3",
+                                                              "ip": "10.0.0.8"}
+    again = await check(hass, known, own=({"router:aa:aa": "laptop on HOME"}, {}))
+    assert not [f for f in again["findings"] if f["key"].startswith("new:network:")]
+    del hass.data[DATA_DHCP]
+
 async def test_router_update_guest_wifi_and_weak_zwave_locks(hass):
     router = MockConfigEntry(domain="opnsense")
     router.add_to_hass(hass)

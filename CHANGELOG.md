@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.80.1
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- Fixed: a new device on your network could be told twice, such as a car that uses a different address on each network, once from your router and once from Home Assistant's own discovery. BRAM now knows a device by its name as well as its address, so it is told once.
+- The brain on Home: systems next to each other on the orbit now sit at different heights, so they no longer pile on top of each other, and where two names would overlap, the one further back fades until they part.
+
 ## 0.80.0
 
 Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
