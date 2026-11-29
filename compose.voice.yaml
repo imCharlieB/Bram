@@ -35,22 +35,19 @@ services:
       replicas: ${BRAM_KOKORO:-0}
     security_opt: ["no-new-privileges:true"]
 
-  # Voice cloning, for a machine with an NVIDIA GPU only: built from its source, a large
-  # download. Off unless the stack sets COMPOSE_PROFILES=clone. Upload a clip with a name, then
-  # use that name on BRAM's page, Settings, Voice, Voice server, http://HOST:4123.
-  chatterbox:
-    build:
-      context: https://github.com/travisvn/chatterbox-tts-api.git
-      dockerfile: docker/Dockerfile.gpu
+  # Voice cloning with VibeVoiceFusion, for a machine with an NVIDIA GPU only (about 14 GB of
+  # its memory while loaded; stop this container when you need the card). Off unless the stack
+  # sets COMPOSE_PROFILES=clone. Put the VibeVoice model in its workspace as its own page at
+  # http://HOST:9527 explains, add your voice clip there, then on BRAM's page, Settings, Voice,
+  # Voice server, use http://HOST:9527 and that voice's name. With it stopped, BRAM uses Piper.
+  vibevoice:
+    image: zhaokundev/vibevoicefusion:latest
     profiles: ["clone"]
     restart: unless-stopped
     ports:
-      - "4123:4123"
-    environment:
-      DEVICE: cuda
+      - "9527:9527"
     volumes:
-      - chatterbox-voices:/voices
-      - chatterbox-cache:/cache
+      - vibevoice-workspace:/workspace/zhao-kun/vibevoice/workspace
     deploy:
       resources:
         reservations:
@@ -58,10 +55,8 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-    security_opt: ["no-new-privileges:true"]
 
 volumes:
   whisper-data:
   piper-data:
-  chatterbox-voices:
-  chatterbox-cache:
+  vibevoice-workspace:

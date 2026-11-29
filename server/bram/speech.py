@@ -288,8 +288,13 @@ class Speech:
     async def speak(self, text: str) -> bytes:
         c = self.config()
         if c["server"]:  # a voice server, such as Kokoro or a cloned voice
-            async with self._lock:
-                return await synthesize_server(c["server"], text, c["server_voice"])
+            try:
+                async with self._lock:
+                    return await synthesize_server(c["server"], text, c["server_voice"])
+            except SpeechError:
+                if not c["speak"]:
+                    raise  # nothing to fall back to
+                # Stopped, such as while its GPU is busy with something else: Piper speaks.
         if not c["speak"]:
             raise SpeechError("Speaking is not set up")
         async with self._lock:

@@ -188,3 +188,25 @@ async def test_a_voice_server_speaks_instead_of_piper(monkeypatch):
     assert seen[0].url.path == "/v1/audio/speech" and '"voice":"af_bella"' in body.replace(" ", "")
     with pytest.raises(speech.SpeechError):
         await speech.check_voice_server("http://8.8.8.8:8880")  # only on your own network
+
+
+async def test_a_stopped_voice_server_falls_back_to_piper(tmp_path, monkeypatch):
+    from bram import speech
+    from bram.settings import Settings
+    settings = Settings(tmp_path / "s.db")
+    settings.update_channel("speech", {"speak": "10.0.0.5:10200", "server": "http://10.0.0.6:4123",
+                                       "server_voice": "mine"})
+
+    async def down(*args):
+        raise speech.SpeechError("The voice server did not answer")
+
+    async def piper(address, text, voice=""):
+        return b"piper " + address.encode()
+
+    monkeypatch.setattr(speech, "synthesize_server", down)
+    monkeypatch.setattr(speech, "synthesize", piper)
+    assert await speech.Speech(settings).speak("Hello") == b"piper 10.0.0.5:10200"
+    settings.update_channel("speech", {"speak": ""})
+    with pytest.raises(speech.SpeechError):
+        await speech.Speech(settings).speak("Hello")  # nothing to fall back to
+    settings.close()

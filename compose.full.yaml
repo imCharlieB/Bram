@@ -61,8 +61,30 @@ services:
       - "8880:8880"
     security_opt: ["no-new-privileges:true"]
 
+  # Voice cloning with VibeVoiceFusion, for a machine with an NVIDIA GPU only (about 14 GB of
+  # its memory while loaded; stop this container when you need the card). Off unless the stack
+  # sets COMPOSE_PROFILES=clone. Put the VibeVoice model in its workspace as its own page at
+  # http://HOST:9527 explains, add your voice clip there, then on BRAM's page, Settings, Voice,
+  # Voice server, use http://HOST:9527 and that voice's name. With it stopped, BRAM uses Piper.
+  vibevoice:
+    image: zhaokundev/vibevoicefusion:latest
+    profiles: ["clone"]
+    restart: unless-stopped
+    ports:
+      - "9527:9527"
+    volumes:
+      - vibevoice-workspace:/workspace/zhao-kun/vibevoice/workspace
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
 volumes:
   bram-data:
   ntfy-data:
   whisper-data:
   piper-data:
+  vibevoice-workspace:

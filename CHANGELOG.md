@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.81.1
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- If the voice server is stopped, BRAM speaks with Piper instead of not at all.
+- `compose.full.yaml` installs Kokoro too, and VibeVoiceFusion for a cloned voice with `COMPOSE_PROFILES=clone` on a machine with an NVIDIA GPU. `compose.voice.yaml` lets you choose Piper, Kokoro, or both (`BRAM_PIPER`, `BRAM_KOKORO`), and offers VibeVoiceFusion for a cloned voice on a machine with an NVIDIA GPU (`COMPOSE_PROFILES=clone`).
+
 ## 0.81.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
