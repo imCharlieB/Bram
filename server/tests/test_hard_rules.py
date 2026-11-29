@@ -133,6 +133,7 @@ KNOWN = {
     "nominatim.openstreetmap.org",  # places by name, only with its own switch on
     "github.com", "frigate.video",  # links shown on the page, never fetched
     "api.example.com", "www.w3.org",  # an example in a hint, and the SVG namespace
+    "poly.pizza", "en.wikipedia.org",  # credits for the 3D models, and a comment in three.js
 }
 
 

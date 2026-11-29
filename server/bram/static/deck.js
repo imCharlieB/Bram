@@ -96,6 +96,15 @@ const deck = (() => {
   let ear = null, earKind = "", heard = null, talking = 0, voice = [], sayTimer = 0, outdoor = null;
   let talkUntil = 0;  // without real audio, BRAM "speaks" for as long as the answer would take
   let spoken = "", talkFrom = 0, ringPhase = 0;
+  let brainLook = "holo";
+  try { brainLook = localStorage.getItem("brain") === "threads" ? "threads" : "holo"; } catch { /* the default */ }
+  const holoOn = () => (brainLook === "holo" && window.bramHolo) || null;
+  function setBrain(which) {
+    brainLook = which === "threads" ? "threads" : "holo";
+    try { localStorage.setItem("brain", brainLook); } catch { /* for this visit */ }
+    window.bramHolo?.show(!!holoOn());
+    wake();
+  }
 
   function colors() {
     const style = getComputedStyle(document.body);
@@ -119,7 +128,7 @@ const deck = (() => {
   }
 
   // The systems on the orbit: [{name, value, hot: "" | "warn" | "bad"}]
-  function orbit(list) { systems = list; }
+  function orbit(list) { systems = list; window.bramHolo?.orbit(list); }
 
   // Something happened in one system: it flashes and a pulse runs into the brain.
   function pulse(name, kind = "main") {
@@ -129,6 +138,7 @@ const deck = (() => {
     if (i >= 0) pulses.push({ i, born: now, color: hue });
     else waves.push({ born: now, color: hue });
     tint = { color: hue, born: now, hold: kind === "bad" ? 6000 : 3500 };
+    window.bramHolo?.pulse(name, hue);
     wake();
   }
 
@@ -250,6 +260,13 @@ const deck = (() => {
     const worst = alarm === "bad" || mood === "bad" ? "bad" : alarm === "warn" || mood === "warn" ? "warn" : "ok";
     const base = worst === "bad" ? color.bad : worst === "warn" ? color.warn : color.main;
     g.clearRect(0, 0, w, h);
+    const H = holoOn();
+    if (H) {
+      bramHolo.alarm(worst === "ok" ? "" : worst);
+      bramHolo.mode(speed > 1 ? "think" : (talking || ear) && earKind !== "listening" ? "speak" : "idle");
+      bramHolo.render();
+    }
+    if (!H) {
     const glow = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, Math.max(w, h) * .55);
     glow.addColorStop(0, "rgba(60,80,255,.18)"); glow.addColorStop(.4, "rgba(47,230,255,.05)"); glow.addColorStop(1, "rgba(1,5,16,0)");
     g.fillStyle = glow; g.fillRect(0, 0, w, h);
@@ -257,9 +274,11 @@ const deck = (() => {
       if (!still.matches) { d.y -= d.v; if (d.y < 0) { d.y = h; d.x = Math.random() * w; } }
       g.globalAlpha = .15 + d.z * .45; g.fillStyle = color.main; g.fillRect(d.x, d.y, 1 + d.z * 1.4, 1 + d.z * 1.4);
     }
+    }
     g.globalAlpha = 1;
     g.lineCap = "round";
 
+    if (!H) {
     // the housing around the brain
     ellipse(g, o.x, o.y, orbitWidth(o), r * 1.5, 0, TAU, 1, color.main, .22, [3, 9]);
     g.save(); g.translate(o.x, o.y); g.rotate(t * .03);
@@ -272,6 +291,7 @@ const deck = (() => {
     for (let s = 0; s < 4; s += 1) { const a0 = -t * .12 + s * TAU / 4; ellipse(g, o.x, o.y, r * 2.5, r * 2.5, a0, a0 + .9, 3, base, .55); }
     for (let s = 0; s < 3; s += 1) { const a0 = t * .2 + s * 2.1; ellipse(g, o.x, o.y, r * 1.95, r * 1.95, a0, a0 + 1.2, 6, base, .3); }
 
+    }
     const nodes = systems.map((s, i) => ({ s, i, ...place(i, t, o) })).sort((a, b) => a.depth - b.depth);
     const node = (n) => {
       const hot = n.s.hot === "bad" ? color.bad : n.s.hot === "warn" ? color.warn : color.main;
@@ -289,8 +309,9 @@ const deck = (() => {
       g.globalAlpha = 1;
     };
     placed = nodes.map((n) => ({ name: n.s.name, x: n.x, y: n.y }));
-    nodes.filter((n) => n.depth < .5).forEach(node);
+    if (!H) nodes.filter((n) => n.depth < .5).forEach(node);
 
+    if (!H) {
     // the brain of light
     const lit = tint ? Math.max(0, 1 - (now - tint.born) / tint.hold) : 0;
     // While BRAM's name forms, the threads and core dim so the name can be read.
@@ -324,6 +345,7 @@ const deck = (() => {
     }
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
 
+    }
     // the voice: rings of glowing dots that wave with it, drifting apart and back together
     let heardNow = 0;
     if (ear) {
@@ -342,7 +364,9 @@ const deck = (() => {
     }
     const target = talking || ear ? heardNow : 0;
     level += (target - level) * (target > level ? .35 : .08);  // quick to rise, slow to fall
+    if (H) bramHolo.voice(talking || ear ? Math.min(1, level) : null);
     const ringColor = earKind === "listening" ? color.sky : talking ? color.main : base;
+    if (!H) {
     g.globalCompositeOperation = "lighter";
     const speak = Math.min(1, level), fast = now / 1000;
     ringPhase += dt * (.8 + speak * 7);
@@ -368,6 +392,8 @@ const deck = (() => {
     g.globalCompositeOperation = "source-over";
     g.globalAlpha = 1;
 
+    }
+    if (!H) {
     // the core: a turning geodesic sphere, brighter while BRAM speaks
     const spinY = t * .35, tiltX = .45 + Math.sin(t * .2) * .15;
     const cy = Math.cos(spinY), sy = Math.sin(spinY), cx = Math.cos(tiltX), sx = Math.sin(tiltX);
@@ -384,6 +410,7 @@ const deck = (() => {
     }
     g.globalAlpha = 1;
 
+    }
     // BRAM's name, forming from dots when it starts to speak, then scattering again
     if (name.born) {
       // Held while BRAM speaks, at least four seconds; then it drifts apart and fades.
@@ -413,6 +440,7 @@ const deck = (() => {
     // callouts: a line draws out from the brain to a labeled reading, like POWER LEVEL 45.4%
     callout(g, o, r, now);
 
+    if (!H) {
     // pulses running in, and the wave when one arrives
     pulses = pulses.filter((p) => now - p.born < 1400);
     for (const p of pulses) {
@@ -443,8 +471,9 @@ const deck = (() => {
     }
     waves = waves.filter((v) => now - v.born < 1800);
     for (const v of waves) { const k = (now - v.born) / 1800; ellipse(g, o.x, o.y, r * (1.2 + k * 3), r * (1.2 + k * 3), 0, TAU, 3 * (1 - k), v.color, 1 - k); }
-    nodes.filter((n) => n.depth >= .5).forEach(node);
+    if (!H) nodes.filter((n) => n.depth >= .5).forEach(node);
 
+    }
     // each side screen is wired to the brain
     const box = canvas().getBoundingClientRect();
     for (const panel of document.querySelectorAll("#hud .side .glass")) {
@@ -495,6 +524,7 @@ const deck = (() => {
 
   // Which system is under a point on the canvas, for clicking one.
   function at(x, y) {
+    if (holoOn()) return bramHolo.at(x, y);
     let best = null, near = 30;
     for (const p of placed) {
       const d = Math.hypot(p.x - x, p.y - y);
@@ -505,9 +535,10 @@ const deck = (() => {
 
   function start() {
     colors();
+    window.bramHolo?.show(!!holoOn());
     addEventListener("resize", () => draw());
     wake();
   }
 
-  return { at, start, update, orbit, pulse, alert, points, spell, say, think, listen, house, weather, state, colors, draw: () => { draw(); wake(); } };
+  return { setBrain, brain: () => (holoOn() ? "holo" : "threads"), at, start, update, orbit, pulse, alert, points, spell, say, think, listen, house, weather, state, colors, draw: () => { draw(); wake(); } };
 })();

@@ -93,7 +93,7 @@ Quiet hours here affect only Home Assistant's messages.
 | Settings > Cameras, each camera | Describe what it sees, in your words, for your model | Empty |
 | Settings > Cameras > What you taught BRAM | Your answers to Does it matter?, each with Forget | None |
 | Settings > Cameras > Not news | What you said was not news before 0.47, each with Tell me again | None |
-| Profile | Look: Command or Classic, and the Command color, in this browser | Command, cyan |
+| Profile | Look: Command or Classic, the Command color, and the brain (Hologram or Threads of light), in this browser | Command, cyan, Hologram |
 | | Username, password, signed-in devices | |
 
 These ask for your password again: homes, model, Telegram, ntfy, voice, connecting or disconnecting Frigate or the router, turning Describe or memory on or off, forgetting everything, username, and password.

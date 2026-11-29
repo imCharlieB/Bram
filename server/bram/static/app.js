@@ -2274,3 +2274,12 @@ onClick("logout-others", "session-message", async () => {
 });
 
 start().catch((error) => { show("login"); say("login-message", error.message, "bad"); });
+
+// The brain on Home: the 3D hologram, or the threads of light, for this browser.
+function showBrains() {
+  for (const chip of document.querySelectorAll("#brains button")) chip.classList.toggle("on", chip.dataset.brain === deck.brain());
+}
+for (const chip of document.querySelectorAll("#brains button")) {
+  chip.addEventListener("click", () => { deck.setBrain(chip.dataset.brain); showBrains(); });
+}
+showBrains();

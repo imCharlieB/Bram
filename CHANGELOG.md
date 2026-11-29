@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.73.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- A new brain on Home: a 3D hologram of glowing points that builds itself, turns, and ripples with signals, on a projector that turns amber or red when something needs you. The systems BRAM watches orbit it as small holograms of what they are, drawing themselves on, each linked to the brain by a line with data flowing in; events light them and their part of the brain. A synth equalizer rises while BRAM speaks. **Threads of light** stays available under **Profile > Look > Brain**, and is used on devices that cannot show 3D. Credits for the free models are under How BRAM works.
+
 ## 0.72.1
 
 Update BRAM in HACS, then restart Home Assistant. The server needs no update.

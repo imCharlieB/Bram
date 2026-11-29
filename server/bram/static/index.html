@@ -7,6 +7,10 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="deck.css">
+<script src="three.js" defer></script>
+<script src="gltf.js" defer></script>
+<script src="models.js" defer></script>
+<script src="holo.js" defer></script>
 <script src="deck.js" defer></script>
 <script src="app.js" defer></script>
 </head>
@@ -91,6 +95,8 @@
         </div>
       </div>
       <div id="hud" class="command-only">
+        <canvas id="holo" aria-hidden="true"></canvas>
+        <div id="holo-names" aria-hidden="true"></div>
         <canvas id="scope" role="img" aria-label="BRAM, the house brain, with the home's systems around it. What it shows is listed on the screens beside it."></canvas>
         <div id="hud-days" aria-hidden="true"></div>
         <div id="hud-title">B·R·A·M <small id="clock"></small> <span id="hud-pulse"></span> <small id="hud-version" title="What is running"></small></div>
@@ -625,6 +631,11 @@
         <div id="looks">
           <button class="chip" data-look="command">Command</button>
           <button class="chip" data-look="classic">Classic</button>
+        </div>
+        <p class="note">Brain</p>
+        <div id="brains">
+          <button class="chip" data-brain="holo">Hologram</button>
+          <button class="chip" data-brain="threads">Threads of light</button>
         </div>
         <p class="note">Command color</p>
         <div id="hues">

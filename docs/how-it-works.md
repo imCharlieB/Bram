@@ -2,7 +2,7 @@
 
 How BRAM is built, how it keeps you safe, and what it stores.
 
-On this page: [How BRAM works](#how-bram-works-1) · [Security](#security) · [What BRAM stores](#what-bram-stores) · [Testing your model](#testing-your-model) · [Development](#development)
+On this page: [How BRAM works](#how-bram-works-1) · [Security](#security) · [What BRAM stores](#what-bram-stores) · [Credits](#credits) · [Testing your model](#testing-your-model) · [Development](#development)
 
 ## How BRAM works
 
@@ -166,6 +166,28 @@ Whisper and Piper download their models when first started. Docker and HACS down
 ### Deleting it
 
 Remove the integration in Home Assistant, then delete the stack and its `bram-data` volume. To forget one home, use **Remove** under **Settings > Homes**; its log entries remain.
+
+## Credits
+
+BRAM's page uses [three.js](https://threejs.org) (MIT license) for the 3D brain. The holograms of the systems on Home are free 3D models from [Poly Pizza](https://poly.pizza), shown as shapes only:
+
+| System | Model | By | License |
+|---|---|---|---|
+| Security | [Padlock](https://poly.pizza/m/2ZSHgKVr3F) | Quaternius | CC0 1.0 |
+| People | [HeadRef](https://poly.pizza/m/9c-7mribNvi) | Christian Venables | CC-BY 3.0 |
+| Climate | [Air Conditioner](https://poly.pizza/m/amFuyE3IF6) | Quaternius | CC0 1.0 |
+| Cameras | [Security Camera](https://poly.pizza/m/a6J7IDufQP) | J-Toastie | CC-BY 3.0 |
+| Safety | [Fire Extinguisher](https://poly.pizza/m/LtrzDvRya9) | dook | CC-BY 3.0 |
+| Lights | [Light bulb](https://poly.pizza/m/6ssvUix7Ycr) | Poly by Google | CC-BY 3.0 |
+| Printers | [Ultimaker 3](https://poly.pizza/m/9E_ItHeURbb) | Brian Yu | CC-BY 3.0 |
+| Monitors | [server rack](https://poly.pizza/m/6ijQclm8jxw) | Jeremy Eyring | CC-BY 3.0 |
+| Home Assistant | [House](https://poly.pizza/m/6PGyqELX8M-) | Poly by Google | CC-BY 3.0 |
+| Router | [Modern Router](https://poly.pizza/m/6UHtXKKQJy) | J-Toastie | CC-BY 3.0 |
+| Model | [Microchip](https://poly.pizza/m/tIp60lIg43) | iPoly3D | CC0 1.0 |
+| Messages | [Smartphone](https://poly.pizza/m/4DRZmTs3jq) | smallbigsquare | CC0 1.0 |
+| Learning | [Graduation cap](https://poly.pizza/m/epKzelwHjN6) | Poly by Google | CC-BY 3.0 |
+
+All of it ships with the BRAM Server; nothing is fetched from the internet when the page opens.
 
 ## Testing your model
 
