@@ -374,7 +374,10 @@ const bramHolo = (() => {
     if (!box.width || (box.width === w && box.height === h)) return box.width > 0;
     w = box.width; h = box.height;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    camera.position.z = w / h < .8 ? 8.2 : 6.7;  // further back on a phone
+    // A phone: further back and centred, so the whole brain and its ring fit the small space.
+    const narrow = w < 700 || w / h < .8;
+    camera.position.set(0, narrow ? .4 : .15, narrow ? 7.4 : 6.7);
+    camera.lookAt(0, narrow ? .05 : -.5, 0);
     camera.updateProjectionMatrix();
     return true;
   }

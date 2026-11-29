@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.77.2
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Fixed: on a phone, the brain on Home was cut off at the top and its names piled on each other since 0.74.1. It now fits on a phone again, showing just each system's name.
+
 ## 0.77.1
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
