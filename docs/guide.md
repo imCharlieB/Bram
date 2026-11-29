@@ -331,7 +331,16 @@ Without it, BRAM has no trends, no climate graph on Home, and nothing to learn f
 
 ### Past readings
 
-If **History of shared devices** is on in Home Assistant, under **BRAM > Configure > Privacy**, BRAM brings in the hourly averages Home Assistant already keeps for those sensors. Heating and cooling runs have no past to bring in.
+If **History of shared devices** is on in Home Assistant, under **BRAM > Configure > Privacy**, BRAM brings in the hourly averages Home Assistant already keeps for those sensors, and each energy or water meter's reading at the end of every hour. Heating and cooling runs have no past to bring in.
+
+### Energy and water
+
+**History > Energy and water** lists each energy, power, and water meter you share: what it used today, yesterday, in the last 7 days, and in the 7 days before that, and the change between them. The last 7 days are the 7 full days before today, so half a day never looks like less.
+
+- A meter, such as kWh, Wh, gallons, liters, or cubic meters, counts what went by each hour. A meter that starts again from zero is counted from where it restarted, not as a loss.
+- A power reading in W or kW with no meter of its own is worked out as energy over each hour it was seen, marked **from power**. A plug that has both, such as Washer power and Washer energy, is counted once, by its meter.
+- The 7 days before show **not all seen** until BRAM has two full weeks of that meter. With past readings brought in, that is right away.
+- Ask in chat: "How much energy did we use this week?" or "Did we use more water than last week?"
 
 ### Two sensors in one room
 
@@ -339,7 +348,7 @@ BRAM compares each thermostat's own sensor with other temperature sensors in the
 
 ### Ask
 
-"How long did the AC run each day?" "Is the bedroom thermostat reading right?" Answers list the measured numbers below.
+"How long did the AC run each day?" "Is the bedroom thermostat reading right?" "How much power did we use this week?" Answers list the measured numbers below.
 
 ### Space
 

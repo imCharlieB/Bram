@@ -275,3 +275,21 @@ def test_a_reading_far_from_its_usual_hour_is_unusual(env):
     (found,) = env.h.unusual("h1", UTC)
     assert found["entity_id"] == "sensor.freezer"
     assert found["text"].startswith("Freezer is 18°F at ")
+
+
+def test_meters_are_asked_again_once_home_assistant_can_send_them(env):
+    env.say("sensor.energy", "other", "900", "House energy", values={"now": 900.0, "unit": "kWh"})
+    env.say("sensor.t", "temperature", "70", values={"now": 70.0, "unit": "°F"})
+    env.minutes(70)
+    ids = {entity: device for device, entity in env.h.to_import("h1")}
+    for device in ids.values():
+        env.h.imported(device)  # tried before Home Assistant sent meters
+    assert env.h.to_import("h1") == []
+    assert env.h.to_import("h1", meters=True) == [(ids["sensor.energy"], "sensor.energy")]
+    env.h.add_past(ids["sensor.energy"], [[T0 - 3 * HOUR, 880, 880, 880],
+                                          [T0 - 2 * HOUR, 890, 890, 890]])
+    env.h.imported(ids["sensor.energy"], meters=True)
+    assert env.h.to_import("h1", meters=True) == []
+    (meter,) = env.h.usage("h1", UTC)
+    assert meter["name"] == "House energy" and meter["unit"] == "kWh"
+    assert sum(meter["days"]) == 20  # 880 to 890, then up to the 900 it reads now

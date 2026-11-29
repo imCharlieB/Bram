@@ -1,0 +1,113 @@
+blueprint:
+  name: BRAM camera check
+  description: >-
+    Has BRAM look at a camera on a schedule and answer a yes-or-no question, such as
+    "Is there a package on the porch?". Your phone gets the answer and the camera's
+    picture only when the answer is yes, and not again for the same yes until the
+    answer has been no. BRAM only looks; this automation only sends a message.
+  domain: automation
+  author: BRAM
+  source_url: https://github.com/imCharlieB/Bram/blob/main/custom_components/bram/blueprints/automation/camera_check.yaml
+  input:
+    camera:
+      name: Camera
+      description: >-
+        A Frigate camera that is turned on for BRAM's model on BRAM's page, under
+        Settings, Cameras.
+      selector:
+        entity:
+          filter:
+            - domain: camera
+    question:
+      name: Question
+      description: A question about what the camera sees, that BRAM can answer yes or no.
+      default: Is there a package?
+      selector:
+        text:
+    every:
+      name: Every
+      description: How often to look, in minutes. Counted from midnight.
+      default: 60
+      selector:
+        number:
+          min: 5
+          max: 1440
+          step: 5
+          unit_of_measurement: min
+          mode: box
+    agent:
+      name: BRAM's assistant
+      description: BRAM's conversation agent, usually called BRAM Assist.
+      selector:
+        conversation_agent:
+    notify:
+      name: Phone
+      description: The notify action for your phone, such as notify.mobile_app_my_phone.
+      default: notify.notify
+      selector:
+        text:
+    title:
+      name: Title
+      default: BRAM camera check
+      selector:
+        text:
+
+# While a yes is being followed, the next scheduled look is part of this run, not a new one.
+mode: single
+max_exceeded: silent
+
+variables:
+  camera: !input camera
+  every: !input every
+  question: !input question
+  notify: !input notify
+  title: !input title
+  where: "{{ state_attr(camera, 'friendly_name') or camera.split('.')[1].replace('_', ' ') }}"
+  asked: >-
+    Look at the {{ where }} camera. {{ question }} Start your answer with yes or no,
+    then say what you see in one short sentence.
+  first: ""
+
+triggers:
+  - trigger: time_pattern
+    minutes: "/5"
+
+conditions:
+  - condition: template
+    value_template: "{{ (now().hour * 60 + now().minute) % (every | int(60)) == 0 }}"
+
+actions:
+  - action: conversation.process
+    data:
+      agent_id: !input agent
+      text: "{{ asked }}"
+    response_variable: reply
+  - variables:
+      said: "{{ reply.response.speech.plain.speech | default('') | trim }}"
+  - variables:
+      first: "{{ ((said | lower | regex_replace('[^a-z ]', ' ')).split() + [''])[0] }}"
+  - condition: template
+    value_template: "{{ first == 'yes' }}"
+  - action: "{{ notify }}"
+    data:
+      title: "{{ title }}"
+      message: "{{ said }}"
+      data:
+        image: "/api/camera_proxy/{{ camera }}"
+  # The same yes is not sent again: keep looking on the same schedule until the answer is no.
+  - repeat:
+      sequence:
+        - delay:
+            minutes: "{{ every | int(60) }}"
+        - action: conversation.process
+          data:
+            agent_id: !input agent
+            text: "{{ asked }}"
+          response_variable: again
+        - variables:
+            first: >-
+              {{ ((again.response.speech.plain.speech | default('') | lower
+                  | regex_replace('[^a-z ]', ' ')).split() + [''])[0] }}
+      until:
+        - condition: template
+          value_template: "{{ first == 'no' or repeat.index >= 288 }}"

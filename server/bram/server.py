@@ -416,7 +416,9 @@ async def tell_habits(app: web.Application, house_id: str) -> None:
 
 
 async def bring_past(app: web.Application, house_id: str, tries: dict[int, float]) -> None:
-    for device, entity_id in app[HISTORY].to_import(house_id):
+    house = app[HOUSES].get(house_id)
+    meters = house is not None and not _older(house[0].version, (0, 75))  # sends meter totals
+    for device, entity_id in app[HISTORY].to_import(house_id, meters):
         if time.monotonic() - tries.get(device, -1e9) < 3600:
             continue
         tries[device] = time.monotonic()
@@ -426,7 +428,7 @@ async def bring_past(app: web.Application, house_id: str, tries: dict[int, float
                 break
             app[HISTORY].add_past(device, result.get("rows"))
             if not result.get("more"):
-                app[HISTORY].imported(device)
+                app[HISTORY].imported(device, meters)
                 break
 
 

@@ -1659,6 +1659,17 @@ async function loadHistory() {
   $("history-compare").replaceChildren(...pairs.map((pair) => cells([
     pair.area, `${pair.climate}: ${pair.climate_avg}${pair.unit}`, `${pair.sensor}: ${pair.sensor_avg}${pair.unit}`,
     `${pair.apart > 0 ? "+" : ""}${pair.apart}${pair.unit}`, `${pair.most}${pair.unit}`])));
+  const meters = data.homes.flatMap((home) => home.usage || []);
+  const used = (value, unit) => `${value >= 100 ? Math.round(value).toLocaleString() : +value.toFixed(1)} ${unit}`;
+  $("history-usage").replaceChildren(...meters.map((meter) => {
+    const week = meter.days.slice(1, 8).reduce((a, b) => a + b, 0), before = meter.days.slice(8, 15);
+    const seen = before.length === 7 && meter.hours.slice(8, 15).every((h) => h >= 20), last = before.reduce((a, b) => a + b, 0);
+    const change = seen && last ? Math.round((week - last) / last * 100) : null;
+    return cells([meter.name + (meter.from_power ? " (from power)" : ""), used(meter.days[0], meter.unit), used(meter.days[1], meter.unit),
+      used(week, meter.unit), seen ? used(last, meter.unit) : "not all seen",
+      change === null ? "" : Math.abs(change) < 5 ? "about the same" : `${change > 0 ? "+" : ""}${change}%`]);
+  }));
+  if (!meters.length) $("history-usage").append(cells(["Share an energy, power, or water meter to see what is used"]));
   const nights = Math.max(0, ...data.homes.map((home) => home.nights)), waiting = data.homes.map((home) => home.suggestion).filter(Boolean);
   const why = data.homes[0]?.why;
   $("learning-card").hidden = !nights && !waiting.length && !why?.no_quiet && !why?.unwatched;

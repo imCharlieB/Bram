@@ -179,7 +179,8 @@ async def history(hass: HomeAssistant, entity_id: str, kind: str) -> dict[str, A
 
 
 async def past(hass: HomeAssistant, entity_id: str, page: int) -> dict[str, Any]:
-    """Hourly averages Home Assistant already keeps, 60 days at a time, newest first."""
+    """Hourly averages Home Assistant already keeps, 60 days at a time, newest first. A meter,
+    such as energy in kWh, has no average: its reading at the end of each hour is sent."""
     if "recorder" not in hass.config.components:
         return {"error": "off"}
     from homeassistant.components.recorder.statistics import (
@@ -199,15 +200,17 @@ async def past(hass: HomeAssistant, entity_id: str, page: int) -> dict[str, Any]
         if not known or (units is None and known[entity_id][1]["unit_of_measurement"] != unit):
             return [], False
         rows = statistics_during_period(hass, start, end, {entity_id}, "hour", units,
-                                        {"min", "mean", "max"}).get(entity_id, [])
+                                        {"min", "mean", "max", "state"}).get(entity_id, [])
         older = statistics_during_period(
             hass, start - datetime.timedelta(days=3650), start, {entity_id}, "month", units,
             {"mean"}).get(entity_id, [])
         return rows, bool(older)
 
     rows, more = await get_instance(hass).async_add_executor_job(read)
-    return {"rows": [[r["start"], r["min"], r["mean"], r["max"]] for r in rows
-                     if r.get("mean") is not None], "more": more}
+    found = [[r["start"], r["min"], r["mean"], r["max"]] if r.get("mean") is not None
+             else [r["start"], *[r["state"]] * 3] for r in rows
+             if r.get("mean") is not None or r.get("state") is not None]
+    return {"rows": found, "more": more}
 
 
 def length(seconds: float) -> str:

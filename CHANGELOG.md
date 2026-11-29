@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.75.0
+
+Update BRAM in HACS, then restart Home Assistant. Update the BRAM Server (pull the new image).
+
+- **Energy and water** on the History page: each energy, power, and water meter you share, with what it used today, yesterday, the last 7 days, and the 7 days before, and the change. Ask in chat too: "How much energy did we use this week?" With **History of shared devices** on, Home Assistant's past meter readings are brought in, so the two weeks are there right away.
+- New blueprint, **BRAM camera check**: has BRAM look at a camera on a schedule, such as "Is there a package?" on the porch every hour. Your phone gets the answer and the picture only when it is yes, and the same yes only once until the answer has been no.
+- Fixed: the chat help said BRAM cannot control or see cameras; it can control lights and switches you allow, and look at cameras you named.
+
 ## 0.74.1
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

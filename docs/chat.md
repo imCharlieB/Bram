@@ -10,8 +10,10 @@ Type to BRAM on its home page. It uses the model and personality from **Settings
 
 | It can | It cannot |
 |---|---|
-| Answer about the entities you shared, your monitors, and recent alerts | Control, unlock, or approve anything |
-| Answer general questions from the model's own knowledge | Search the internet, see cameras, or set reminders |
+| Answer about the entities you shared, your monitors, and recent alerts | Unlock, open, or approve anything |
+| Turn the lights and switches you shared on or off, once you turn on [Control](#control) | Search the internet or set reminders |
+| Look at a camera you named, if it has **Describe** on: see [Ask a camera](cameras.md#ask-a-camera) | |
+| Answer general questions from the model's own knowledge | |
 | Keep up with the current conversation | Remember it later |
 
 - BRAM [finds problems](watching.md#problems-with-home-assistant) by itself; chat is for asking about them.
@@ -192,7 +194,7 @@ Blueprints are automations you add in Home Assistant, where you can see, change,
 BRAM puts its blueprints in Home Assistant for you; there is nothing to import.
 
 1. In Home Assistant, go to **Settings > Automations & scenes > Blueprints**.
-2. Choose **BRAM scheduled check** or **BRAM house summary**.
+2. Choose **BRAM scheduled check**, **BRAM house summary**, or **BRAM camera check**.
 3. Fill in the settings below and press **Save**.
 
 Make as many automations from each as you like, such as one check for doors at night and another for the garage.
@@ -201,6 +203,7 @@ Make as many automations from each as you like, such as one check for doors at n
 |---|---|
 | **BRAM scheduled check** | Every so many minutes, asks a yes-or-no question, such as "Is any door or window open?", and tells your phone only when the answer is yes |
 | **BRAM house summary** | At a time you choose, asks how the home is doing and sends the answer |
+| **BRAM camera check** | Every so many minutes, has BRAM look at a camera and answer a question, such as "Is there a package?". Your phone gets the answer and the camera's picture only when it is yes, and the same yes only once |
 
 If a blueprint is missing, restart Home Assistant once after updating BRAM.
 
@@ -213,7 +216,9 @@ If a blueprint is missing, restart Home Assistant once after updating BRAM.
 | BRAM's assistant | Choose **BRAM Assist** | Same |
 | Phone | Your phone's notify action, such as `notify.mobile_app_my_phone` | Same |
 
-The scheduled check sends only when the answer's first word is yes. An answer that does not start with yes or no is not sent, so try a new check once with **Run actions** from the automation's menu.
+The camera check has the same settings as the scheduled check, plus **Camera**: pick the Frigate camera. It needs **Describe** on for that camera on BRAM's page, under **Settings > Cameras**, since the picture goes to your model. After a yes, it keeps looking on the same schedule and sends nothing more until the answer is no; the next yes is then sent. A box left on the porch all day is one message, not one an hour.
+
+The scheduled check and the camera check send only when the answer's first word is yes. An answer that does not start with yes or no is not sent, so try a new check once with **Run actions** from the automation's menu.
 
 Answers come from the model, so word questions about what BRAM can see. These do not replace BRAM's own rules in [How BRAM watches your home](watching.md#how-bram-watches-your-home), which need no model.
 
@@ -221,7 +226,7 @@ Answers come from the model, so word questions about what BRAM can see. These do
 
 They are kept in your Home Assistant folder under `blueprints/automation/bram`. A BRAM update replaces a blueprint only if you have not changed it. If you edited one, yours stays, and the new version is not added; delete your copy and restart Home Assistant to get it. Automations made from a blueprint pick up its changes on their own.
 
-Camera blueprints come with cameras; see the [plan](roadmap.md).
+More blueprints are on the [plan](roadmap.md).
 
 ## Control
 

@@ -32,12 +32,12 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 | **3D printers** | Found by itself: progress, time left, temperatures. Told when a print finishes, fails, or pauses, or a heater is left on |
 | **Security check** | New devices on every network and VLAN, with your OPNsense router connected, new paired Zigbee and Z-Wave devices, weak Z-Wave locks, router updates, app ports, new admins and tokens, failed sign-ins, locks exposed to voice assistants, public webhooks, offline cameras, and more |
 | **Findings** | One list of everything it found, with the story of each |
-| **History and trends** | Temperatures, and every heating and cooling run with its settings. Compares each thermostat with the room's own sensor |
-| **Learning** | Suggests better night hours from BRAM's history, and fewer messages about what you keep hiding. Nothing changes until you approve |
+| **History and trends** | Temperatures, and every heating and cooling run with its settings. Compares each thermostat with the room's own sensor. Energy and water used by each meter, today and this week against last |
+| **Learning** | Suggests better night hours from BRAM's history, and fewer messages about what you keep hiding. Nothing changes until you approve. Learns by itself what is usual at each hour, and tells you when a door, lock, temperature, or power reading is not |
 | **Cameras** | Connects to Frigate, read only. Tells you about a person while everyone is away, at an open or unlocked door, at night, or not known to Frigate; packages; and cars that stay in your driveway, with Frigate's picture. Zones and doors for each camera |
 | **Chat and voice** | On its page, in Assist, and in Telegram, answering from live state with the facts listed underneath. Hold to talk and spoken answers, with your own Whisper and Piper |
 | **Personality** | Professional, friendly, dry, minimal, unhinged, or your own |
-| **Blueprints** | A yes-or-no check on a schedule, and a house summary, as automations you keep in Home Assistant |
+| **Blueprints** | A yes-or-no check on a schedule, a camera check with its picture, and a house summary, as automations you keep in Home Assistant |
 | **Outside Home Assistant** | Telegram or ntfy if Home Assistant, Ollama, Frigate, or another device goes down |
 
 Everything that shares or stores more is off until you turn it on.
@@ -94,11 +94,11 @@ BRAM has two halves. HACS installs the integration; the server runs in Docker.
 | **Watch and tell** | Safety alerts, silent sensors, locks, doors, windows, motion while away, temperature and humidity, phone messages with buttons, quiet hours, daily summary, Telegram, ntfy, monitors | Severity for every finding, safety acknowledge from BRAM's page |
 | **Find problems** | Home Assistant health, 3D printers, the security check with new devices on every network and VLAN | Power and energy, poor air |
 | **Remember** | Findings with their stories, history and trends, heating and cooling runs, prints; memory of what you ask it to remember, for each person, and your conversation, if you turn it on | Search by meaning |
-| **Learn** | Suggested night hours and left-open time, nightly checks for what is often left open, things left on while away, fewer messages about what you keep hiding; all approved on a review page | Usual routines, automations it drafts |
+| **Learn** | Suggested night hours and left-open time, nightly checks for what is often left open, things left on while away, fewer messages about what you keep hiding; all approved on a review page. What is usual at each hour for doors, locks, and readings | Usual arrivals and lockup, automations it drafts |
 | **Talk** | Chat on its page, in Assist, and in Telegram; voice; personalities; blueprints; your own model or a cloud one | Speakers in rooms |
-| **Explain** | Likely cause and what to do for each finding, how often it happened and how long it lasted, and what started just before; ask about any of it in chat | Energy and usage reports |
+| **Explain** | Likely cause and what to do for each finding, how often it happened and how long it lasted, and what started just before; ask about any of it in chat. Energy and water used by each meter | Longer totals |
 | **Control and fix** | The lights and switches you share, on, off, and dimmed when you ask in chat, Assist, or Telegram, with an off switch in Home Assistant | One-tap repairs, more kinds of devices, then locks with your approval |
-| **Cameras and people** | Frigate events, camera messages with pictures, zones and doors for each camera, descriptions from your own model, asking a camera in chat, a dashboard card | The right message to the right person, faces |
+| **Cameras and people** | Frigate events, camera messages with pictures, zones and doors for each camera, descriptions from your own model, asking a camera in chat, scheduled camera checks, a dashboard card | The right message to the right person, faces |
 
 [The whole plan](https://github.com/imCharlieB/Bram/blob/main/docs/roadmap.md)
 

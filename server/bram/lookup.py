@@ -30,6 +30,11 @@ SECURITY = re.compile(r"\b(secur\w*|hack\w*|exposed|intru\w*|safe|vulnerab\w*)\b
 CLIMATE = re.compile(
     r"\b(a/?c|hvac|air ?con\w*|heat(ing|er|ed)?|cool(ing|ed)?|furnace|thermostats?|climate|"
     r"temperatures?|run ?time|trends?)\b", re.I)
+# Energy and water used: per day and week, from the meters' history.
+USAGE = re.compile(
+    r"\b(energy|electric\w*|power\s+(?:use|usage|bill)|kwh|kilowatt\w*|watts?|usage|"
+    r"water\s+(?:use|usage|bill)|how\s+much\s+(?:power|water)|bills?|use[ds]?\s+(?:more|less))\b",
+    re.I)
 MAX_LOOKUPS = 3
 
 

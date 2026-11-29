@@ -558,3 +558,24 @@ async def test_asking_why_about_a_finding(env, tmp_path):
     assert "Front lock" not in env.system.split("Finding asked about")[1]  # only what was asked
     assert reply.facts[0].startswith("Every Zigbee device stopped reporting: 1 time")
     found.close()
+
+
+async def test_energy_use_is_in_the_report(env, tmp_path):
+    from bram.history import History
+    history = History(tmp_path / "h.db", lambda: True)
+    env.chat._past = history
+    await env.chat.ask("k", "how much energy did we use this week?")
+    assert "no energy, power, or water meter is shared" in env.system
+    world = World(env.house)
+    event = Event(env.house, "sensor.house_energy", "other", "1000", "House energy",
+                  {"values": {"now": 1000.0, "unit": "kWh"}})
+    world.update(event)
+    history.record(event, world)
+    history.sample([world])
+    history.flush()
+    (device, _), = history.to_import(env.house)
+    history.add_past(device, [[time.time() - 3 * 3600, 990, 990, 990],
+                              [time.time() - 2 * 3600, 995, 995, 995]])
+    reply = await env.chat.ask("k", "what's our power usage like?")
+    assert "Use: House energy: " in env.system and reply.facts[0].startswith("House energy")
+    history.close()

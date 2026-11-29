@@ -195,7 +195,7 @@ Done when: a failed integration, a dead battery, and a repeating error are each 
 | Likely cause worded by the model from the record, marked as a guess | ⬜ |
 | What to do, from a fixed list per problem | ✅ 0.62 |
 | Ask about a finding: "why?", "what changed?", "has it happened before?" | ✅ 0.71, [Chat](chat.md#chat) |
-| Energy and usage reports | ⬜ |
+| Energy and usage reports: each meter's use today, yesterday, and this week against last, on the History page and in chat | ✅ 0.75, [History](guide.md#energy-and-water) |
 | Longer history and totals, from phase 1 | ⬜ |
 
 ## 4. Control and fix
@@ -248,7 +248,7 @@ Optional, for the installation and per person.
 | One summary per event: pictures while the event lasts, unchanged ones dropped, then the vision model sums it up | ✅ 0.65, [Cameras](cameras.md#descriptions-from-your-model) |
 | Tell only when unusual: the same scene (a parked car, an empty porch) is not told again, the same person not within 30 minutes; a cooldown per camera and across cameras | ⬜ |
 | A BRAM camera card for dashboards: Frigate's picture with BRAM's description. No camera entities of BRAM's own; the Frigate integration has those | ✅ 0.43 |
-| Scheduled camera checks, such as "any packages on the porch?" every hour, told only when the answer is yes | ⬜ |
+| Scheduled camera checks, such as "any packages on the porch?" every hour, told only when the answer is yes, with the picture, and the same yes once | ✅ 0.75, [BRAM camera check](chat.md#blueprints) |
 
 Blueprints keep these in Home Assistant, where you can see and change them:
 

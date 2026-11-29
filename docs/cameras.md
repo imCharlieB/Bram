@@ -153,7 +153,7 @@ The list starts when Home Assistant starts, and keeps up to 20 events for each c
 
 In chat, on BRAM's page, in Assist, or in Telegram: "Is anyone on the porch?" or "What's in the driveway?" BRAM finds the camera by its name, or by one of its Frigate zones, takes its picture now, and your model answers from it, saying it is what the picture shows. If you have one camera that can be asked, "Any packages on the camera?" works too.
 
-Only cameras with **Describe** on can be asked, since the picture goes to your model. The picture is not kept with the chat. The scheduled check [blueprint](chat.md#blueprints) can ask, for example, "Is there a package on the porch?" every hour, and tell your phone only when the answer is yes.
+Only cameras with **Describe** on can be asked, since the picture goes to your model. The picture is not kept with the chat. The **BRAM camera check** [blueprint](chat.md#blueprints) does this on a schedule: for example, "Is there a package?" on the porch camera every hour. Your phone gets the answer and the picture only when it is yes, and the same yes only once, until the answer has been no.
 
 ## Connect Frigate
 

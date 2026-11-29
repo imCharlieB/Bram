@@ -28,6 +28,7 @@ from .lookup import (
     MAX_LOOKUPS,
     PROBLEMS,
     SECURITY,
+    USAGE,
     WHERE,
     climate_lines,
     climate_text,
@@ -48,6 +49,7 @@ from .pairing import Pairing
 from .patterns import unusual_text
 from .personality import style
 from .settings import Settings
+from .usage import usage_text
 from .world import READINGS, SAFETY, Answer, Event, World
 
 MAX_TEXT = 2000
@@ -425,6 +427,19 @@ class Chat:
                 pairs = self._past.compare(home)
                 lines += climate_lines(days, pairs)
                 facts += [climate_text(d) for d in days[:4]] + [compare_text(p) for p in pairs[:2]]
+        if self._past is not None and USAGE.search(text):
+            for home, _ in self._pairing.houses():
+                if house not in (None, home):
+                    continue
+                if not self._past.on:
+                    lines.append("Energy and water use: history is turned off; the owner can "
+                                 "turn it on under History on BRAM's page")
+                    break
+                meters = self._past.usage(home, self._zone())
+                lines += ([f"Use: {usage_text(m)}" for m in meters[:8]] or [
+                    "Energy and water use: no energy, power, or water meter is shared, or none "
+                    "has history yet"])
+                facts += [usage_text(m) for m in meters[:3]]
         if self._look_up is None:
             return lines, facts[:MAX_FACTS]
         worlds = self._worlds()

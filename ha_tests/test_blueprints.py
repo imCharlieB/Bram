@@ -1,4 +1,5 @@
 """BRAM's blueprints load in Home Assistant, ask BRAM, and message only as they say."""
+import asyncio
 import datetime
 import shutil
 from pathlib import Path
@@ -87,3 +88,31 @@ def test_copied_once_updated_when_untouched_and_never_over_the_owners(tmp_path):
     (source / "a.yaml").write_text("three", encoding="utf-8")
     assert copy(source, target, written) == {"a.yaml": _mark("two")}
     assert (target / "a.yaml").read_text(encoding="utf-8") == "mine"
+
+
+async def test_camera_check_sends_a_yes_once_with_the_picture(hass, freezer, setup):
+    start, asked, answer, sent = setup
+    hass.states.async_set("camera.front_porch", "idle", {"friendly_name": "Front porch"})
+    freezer.move_to(datetime.datetime(2026, 1, 1, 9, 59, tzinfo=datetime.UTC))
+    await start("camera_check", camera="camera.front_porch", question="Is there a package?",
+                every=60)
+
+    async def at(when, said):
+        # Not tick(): after a yes the automation keeps running, so waiting for it would not end.
+        answer["text"] = said
+        moment = dt_util.parse_datetime(f"2026-01-01T{when}:00+00:00")
+        freezer.move_to(moment)
+        async_fire_time_changed(hass, moment)
+        for _ in range(50):
+            await asyncio.sleep(0)
+
+    await at("10:00", "No, the porch is empty.")
+    assert asked[0]["text"].startswith("Look at the Front porch camera. Is there a package?")
+    await at("11:00", "Yes, a box by the door.")
+    assert [c.data["message"] for c in sent] == ["Yes, a box by the door."]
+    assert sent[0].data["data"]["image"] == "/api/camera_proxy/camera.front_porch"
+    await at("12:00", "Yes, the box is still there.")  # the same yes: not sent again
+    await at("13:00", "No, it was taken in.")
+    await at("14:00", "Yes, another box.")  # after a no, a yes is news again
+    assert [c.data["message"] for c in sent] == ["Yes, a box by the door.", "Yes, another box."]
+    assert len(asked) == 5

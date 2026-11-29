@@ -16,6 +16,8 @@ from .nights import KEEP_DAYS, summarize
 from .nights import KINDS as LEARN_KINDS
 from .patterns import DAYS as CHECK_DAYS
 from .patterns import evening_checks, left_on_away, unusual, unusual_readings
+from .usage import DAYS as USAGE_DAYS
+from .usage import TOTALS, per_day
 from .world import MEANING, UNUSABLE, Event, World
 
 SLOT, HOUR = 300, 3600
@@ -295,12 +297,17 @@ class History:
 
     # --- past readings from Home Assistant ---
 
-    def to_import(self, house_id: str) -> list[tuple[int, str]]:
+    def to_import(self, house_id: str, meters: bool = False) -> list[tuple[int, str]]:
+        """Readings whose past is still to be brought from Home Assistant. With meters, also
+        meters tried before Home Assistant could send them (imported 1, not 2)."""
         if not self.on:
             return []
-        return [(r["id"], r["entity_id"]) for r in self._db.execute(
-            "SELECT id, entity_id FROM device WHERE house_id = ? AND metric = '' "
-            "AND imported = 0 AND entity_id LIKE 'sensor.%' AND unit != ''", (house_id,))]
+        totals = tuple(TOTALS) if meters else ("",)  # no unit is "": none tried again
+        marks = ",".join("?" * len(totals))
+        query = ("SELECT id, entity_id FROM device WHERE house_id = ? AND metric = '' "  # noqa: S608
+                 "AND entity_id LIKE 'sensor.%' AND unit != '' AND (imported = 0 OR "
+                 f"(imported = 1 AND unit IN ({marks})))")
+        return [(r["id"], r["entity_id"]) for r in self._db.execute(query, (house_id, *totals))]
 
     def add_past(self, device: int, rows: object) -> int:
         kept = []
@@ -313,9 +320,10 @@ class History:
             self._db.executemany("INSERT OR IGNORE INTO hourly VALUES (?, ?, ?, ?, ?)", kept)
         return len(kept)
 
-    def imported(self, device: int) -> None:
+    def imported(self, device: int, meters: bool = False) -> None:
         with self._db:
-            self._db.execute("UPDATE device SET imported = 1 WHERE id = ?", (device,))
+            self._db.execute("UPDATE device SET imported = ? WHERE id = ?",
+                             (2 if meters else 1, device))
 
     # --- reading ---
 
@@ -471,6 +479,14 @@ class History:
             found.append({"entity_id": devices[item["device"]][1], "text": item["text"]})
         self._unusual[house_id] = ((slot, str(zone)), found)
         return found
+
+    def usage(self, house_id: str, zone: ZoneInfo) -> list[dict]:
+        """Energy and water used each day, per meter, newest first."""
+        since = self._clock() - (USAGE_DAYS + 2) * 86400
+        return per_day(((r[0], r[1], r[2], r[3], r[4], r[5], r[6]) for r in self._db.execute(
+            "SELECT h.device, d.name, d.unit, h.at, h.lo, h.avg, h.hi FROM hourly h "
+            "JOIN device d ON d.id = h.device WHERE d.house_id = ? AND d.metric = '' "
+            "AND h.at >= ?", (house_id, since))), zone, self._clock())
 
     def checks(self, house_id: str, zone: ZoneInfo) -> list[dict]:
         """Doors, windows, and locks often still open late, for suggested checks. Hourly."""

@@ -708,6 +708,7 @@ class ConfigPage:
         zone = ZoneInfo(self._settings.all()["timezone"] or "UTC")
         homes = [{"name": name, "days": self.history.climate_days(house, 7, zone),
                   "compare": self.history.compare(house),
+                  "usage": self.history.usage(house, zone),
                   "prints": self.findings.prints(house) if self.findings is not None else [],
                   "nights": len(self.history.learning(house, zone)["nights"])
                   if self.history.on else 0,
