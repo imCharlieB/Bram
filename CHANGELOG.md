@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.77.1
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- **I noticed** on Home now says why nights are not being learned, such as "12 nights were never quiet for 3 hours", instead of only the count. Tap **Learning** on the brain for the details.
+
 ## 0.77.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
