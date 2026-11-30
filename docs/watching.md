@@ -326,7 +326,7 @@ BRAM finds your printers by itself from the integration each one uses: Bambu Lab
 
 ### Shown on Home
 
-The **3D printers** screen appears only while a print is running or paused: state, progress, time left, file, and the nozzle, bed, and chamber temperatures with their targets. Click it, or **Printers** on the orbit, to see every printer you switched on, printing or not. A printer whose integration is unreachable shows **Off**. A printer whose integration is failing is reported by [Problems with Home Assistant](watching.md#problems-with-home-assistant), if you turned it on.
+The **3D printers** screen appears only while a print is running or paused: state, progress, time left, file, and the nozzle, bed, and chamber temperatures with their targets. Click it, or **Printers** on the orbit, to see every printer you switched on, printing or not. A printer shows **Finished** or **Stopped** for 30 minutes after a print ends, then **Idle**, even if the printer itself keeps saying finished. A printer whose integration is unreachable shows **Off**. A printer whose integration is failing is reported by [Problems with Home Assistant](watching.md#problems-with-home-assistant), if you turned it on.
 
 ### Messages
 

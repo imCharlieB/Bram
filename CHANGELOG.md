@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.87.3
+
+Update Home Assistant's BRAM in HACS. The server needs no update.
+
+- A printer shows **Finished** or **Stopped** for 30 minutes after a print, then **Idle**, instead of Finished until the next print.
+
 ## 0.87.2
 
 Update Home Assistant's BRAM in HACS. The server needs no update.

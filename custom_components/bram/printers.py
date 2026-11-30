@@ -49,6 +49,7 @@ STATES = {
     "off": {"offline", "open_serial", "detect_serial", "connecting"},
 }
 MEANS = {word: name for name, words in STATES.items() for word in words}
+DONE_FOR = 30 * 60  # Finished or Stopped this long with no new print is just idle
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,10 @@ def read(hass: HomeAssistant, printer: Printer) -> dict[str, Any]:
         result["state"] = "off"
     if result["state"] in ("off", "unknown"):
         return result
+    # Some printers say Finished until the next print, even a day later.
+    if (result["state"] in ("finished", "stopped") and status is not None
+            and (dt_util.utcnow() - status.last_changed).total_seconds() >= DONE_FOR):
+        result["state"] = "idle"
     for role in ("nozzle", "nozzle2", "nozzle_target", "nozzle2_target", "bed", "bed_target",
                  "chamber"):
         if (value := number(role)) is not None:

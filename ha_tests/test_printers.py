@@ -147,6 +147,17 @@ async def test_a_print_from_start_to_finish(env):
         "open", "closed", "sent"]
 
 
+async def test_finished_becomes_idle_after_30_minutes(env):
+    await env.run(status="printing", progress=99, file="boat.gcode")
+    await env.run(status="complete", progress=100)
+    assert env.now()["state"] == "finished" and env.now()["file"] == "boat.gcode"
+    await env.run(29 * 60)
+    assert env.now()["state"] == "finished"
+    await env.run(60)
+    assert env.now()["state"] == "idle" and "file" not in env.now()
+    assert len(env.texts()) == 1  # told once that it finished, not again
+
+
 @pytest.mark.parametrize(("status", "progress", "word"), [
     ("error", 40, "failed"), ("cancelled", 40, "was stopped"), ("standby", 40, "was stopped"),
     ("standby", 100, "is finished")])
