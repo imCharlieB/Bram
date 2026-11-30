@@ -414,7 +414,7 @@ class HouseRules:
         return TOGETHER[rule].format(names=listed, minutes=self._open_seconds // 60)
 
     def _watching(self, facts: dict, now: float, quiet: bool) -> None:
-        """What is counting down, for BRAM's page. Holds are written down once, with why."""
+        """What is being watched now, for BRAM's page. Holds are written down once, with why."""
         items = []
         names = {"left_open": "open", "night": "unlocked at night",
                  "away": "open while everyone is away", "offline": "offline",
@@ -439,15 +439,9 @@ class HouseRules:
                                "rules", "low")
             items.append(item)
         self._held &= facts.keys()
-        if "night" in self._on and not within(self._night, dt_util.now().time()):
-            start = dt_util.parse_time(self._night[0])
-            if start is not None:
-                at = dt_util.now().replace(hour=start.hour, minute=start.minute, second=0,
-                                           microsecond=0)
-                if at <= dt_util.now():
-                    at += datetime.timedelta(days=1)
-                items.append({"kind": "night", "text": "Night starts: every lock is checked",
-                              "due": at.timestamp()})
+        if "night" in self._on and self.is_night():
+            # Only while it is being watched for: night hours, or someone's asleep switch.
+            items.append({"kind": "night", "text": "Night mode: every lock is checked"})
         if items != self._last_report and self._report(items):
             self._last_report = items
 

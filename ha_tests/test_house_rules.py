@@ -404,3 +404,17 @@ async def test_leaving_out_one_reading_leaves_out_its_whole_device(hass, env):
     await env.wait(40)
     assert env.calls == []
     assert not [f for f in env.rules._facts() if f[1] in (HEAT, HUMID)]  # not watched at all
+
+
+async def test_watching_shows_night_mode_only_while_it_is_night(env):
+    reports = []
+    await env.start(**ALL)
+    env.rules._report = lambda items: reports.append(items) or True
+    await env.wait(1)  # 14:00: not night, so not watched for
+    assert not any(i["kind"] == "night" for r in reports for i in r)
+    env.clock(23)
+    await env.wait(1)
+    assert {"kind": "night", "text": "Night mode: every lock is checked"} in reports[-1]
+    env.clock(9)
+    await env.wait(1)
+    assert not any(i["kind"] == "night" for i in reports[-1])

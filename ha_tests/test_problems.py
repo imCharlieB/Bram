@@ -14,6 +14,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.bram.problem_watch import DAILY, STARTING, ProblemWatch
 from custom_components.bram.problems import Finder, Problem
 
+# Empty quiet hours follow night; these tests are about something else.
+NEVER_QUIET = {"quiet_from": "00:00:00", "quiet_to": "00:00:00"}
+
 
 @pytest.fixture(autouse=True)
 def roomy_disk():
@@ -29,7 +32,7 @@ pytestmark = pytest.mark.usefixtures("custom")
 class Env:
     def __init__(self, hass, freezer):
         self.hass, self.freezer = hass, freezer
-        self.entry = MockConfigEntry(domain="bram", options={
+        self.entry = MockConfigEntry(domain="bram", options={**NEVER_QUIET,
             "problem_watch": True, "phones": ["mobile_app_phone"], "entities": []})
         self.finder = Finder(hass, self.entry)
 
@@ -201,7 +204,7 @@ class Watch:
         self.hass, self.freezer, self.found, self.notes = hass, freezer, [], []
         self.calls = async_mock_service(hass, "notify", "mobile_app_phone")
         self.watch = ProblemWatch(hass, MockConfigEntry(domain="bram", options={
-            "problem_watch": True, "phones": ["mobile_app_phone"], **options}),
+            **NEVER_QUIET, "problem_watch": True, "phones": ["mobile_app_phone"], **options}),
             lambda: False, lambda *a: self.notes.append(a[:2]))
         self.watch._finder = SimpleNamespace(find=self.find, not_run=[])
 

@@ -9,6 +9,9 @@ from custom_components.bram.feed import Feed
 from custom_components.bram.house_rules import HouseRules
 from custom_components.bram.outbox import MAX_WAITING, RESEND, SETTLED, Outbox
 
+# Empty quiet hours follow night; these tests are about something else.
+NEVER_QUIET = {"quiet_from": "00:00:00", "quiet_to": "00:00:00"}
+
 pytestmark = pytest.mark.usefixtures("custom")
 NOTE = ("Front lock is unlocked", "rules", "low")
 
@@ -100,7 +103,7 @@ async def test_rules_note_found_told_and_over(hass):
     async_mock_service(hass, "notify", "mobile_app_phone")
     notes = []
     now = [datetime.datetime(2026, 1, 1, 12, tzinfo=datetime.UTC)]
-    rules = HouseRules(hass, MockConfigEntry(domain="bram", options={
+    rules = HouseRules(hass, MockConfigEntry(domain="bram", options={**NEVER_QUIET,
         "entities": ["lock.a"], "phones": ["mobile_app_phone"], "offline": True}),
         lambda *a: notes.append(a[:2]))
     with patch("homeassistant.util.dt.utcnow", side_effect=lambda: now[0]):

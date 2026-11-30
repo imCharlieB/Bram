@@ -9,6 +9,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.bram.checks import Checks
 from custom_components.bram.house_rules import HouseRules
 
+# Empty quiet hours follow night; these tests are about something else.
+NEVER_QUIET = {"quiet_from": "00:00:00", "quiet_to": "00:00:00"}
+
 pytestmark = pytest.mark.usefixtures("custom")
 GARAGE = "cover.garage"
 FOUND = {"entity_id": GARAGE, "name": "Garage door", "kind": "opening", "hour": 23,
@@ -17,7 +20,7 @@ FOUND = {"entity_id": GARAGE, "name": "Garage door", "kind": "opening", "hour": 
 
 @pytest.fixture
 async def entry(hass):
-    made = MockConfigEntry(domain="bram", options={
+    made = MockConfigEntry(domain="bram", options={**NEVER_QUIET,
         "learn": True, "entities": [GARAGE, "lock.front"], "phones": ["mobile_app_phone"]})
     made.add_to_hass(hass)
     hass.states.async_set(GARAGE, "closed", {"device_class": "garage",
@@ -71,7 +74,7 @@ async def test_an_approved_check_tells_at_its_hour(hass):
     calls = async_mock_service(hass, "notify", "mobile_app_phone")
     zone = dt_util.get_default_time_zone()
     now = [dt_util.as_utc(datetime.datetime(2026, 1, 1, 22, 50, tzinfo=zone))]
-    entry = MockConfigEntry(domain="bram", options={
+    entry = MockConfigEntry(domain="bram", options={**NEVER_QUIET,
         "entities": [GARAGE], "phones": ["mobile_app_phone"],
         "checks": [{"entity_id": GARAGE, "hour": 23}]})
     hass.states.async_set(GARAGE, "open", {"device_class": "garage",
@@ -110,7 +113,7 @@ async def test_left_on_while_away(hass, entry):
     now = [dt_util.utcnow()]
     hass.states.async_set("person.al", "not_home")
     hass.states.async_set("light.kitchen", "on", {"friendly_name": "Kitchen light"})
-    options = {**entry.options, "entities": ["person.al", "light.kitchen"],
+    options = {**NEVER_QUIET, **entry.options, "entities": ["person.al", "light.kitchen"],
                "phones": ["mobile_app_phone"]}
     with patch("homeassistant.util.dt.utcnow", side_effect=lambda: now[0]):
         rules = HouseRules(hass, MockConfigEntry(domain="bram", options=options))

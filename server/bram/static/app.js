@@ -1417,10 +1417,12 @@ function happenings(devices) {
   seen.states = new Map([...now].map(([id, d]) => [id, { says: d.says, state: d.state }]));
 }
 
-const WHY = { rule: "I tell you when the time is up.", night: "From then I check every lock.", problem: "It is a problem if it lasts." };
+const WHY = { rule: "I tell you when the time is up.", night: "Until night ends, I tell you about any lock left unlocked.", problem: "It is a problem if it lasts." };
 
 function showWatching(brain) {
   const printers = world.printersNow || [];
+  // Night shows only while it is night; an older Home Assistant sends a countdown to it.
+  brain = { ...brain, watching: brain.watching.filter((item) => item.kind !== "night" || !item.due) };
   $("watch-count").textContent = brain.watching.length ? String(brain.watching.length) : "";
   $("hud-watch").replaceChildren(...(brain.watching.length ? brain.watching.flatMap((item) => {
     const key = `${item.kind}:${item.text}`, fresh = seen.watching.size && !seen.watching.has(key);

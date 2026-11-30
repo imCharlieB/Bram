@@ -10,12 +10,16 @@ from custom_components.bram.feed import Feed
 from custom_components.bram.teller import Teller
 from custom_components.bram.thoughts import DAILY, Thoughts
 
+# Empty quiet hours follow night; these tests are about something else.
+NEVER_QUIET = {"quiet_from": "00:00:00", "quiet_to": "00:00:00"}
+
 pytestmark = pytest.mark.usefixtures("custom")
 SAID = "The garage door has been open since 9 PM, and rain is coming."
 
 
 def make(hass, **options):
-    entry = MockConfigEntry(domain="bram", options={"phones": ["mobile_app_phone"], **options})
+    entry = MockConfigEntry(domain="bram", options={**NEVER_QUIET, "phones": ["mobile_app_phone"],
+                                                    **options})
     notes = []
     return Thoughts(hass, entry, lambda *a: notes.append(a), Teller(hass, entry)), notes
 
@@ -46,7 +50,7 @@ async def test_quiet_hours_and_the_daily_limit_hold_it(hass):
 async def test_the_server_can_only_ask_for_a_message(hass):
     sent = async_mock_service(hass, "notify", "mobile_app_phone")
     lock = async_mock_service(hass, "lock", "unlock")
-    entry = MockConfigEntry(domain="bram", options={"phones": ["mobile_app_phone"]})
+    entry = MockConfigEntry(domain="bram", options={**NEVER_QUIET, "phones": ["mobile_app_phone"]})
     feed = Feed(hass, entry)
     feed.thoughts, _ = make(hass)
     for bad in ({"type": "thought", "id": "x", "text": "x" * 301, "about": ""},

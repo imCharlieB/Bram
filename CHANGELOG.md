@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.87.1
+
+Update both: Home Assistant's BRAM in HACS, and the BRAM Server (pull the new image).
+
+- **Watching** on Home shows only what BRAM is watching now. Night is no longer a countdown all day; **Night mode: every lock is checked** shows while it is night, or while your asleep switch is on.
+
 ## 0.87.0
 
 Update both: Home Assistant's BRAM in HACS, and the BRAM Server (pull the new image).

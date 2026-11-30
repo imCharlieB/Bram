@@ -11,6 +11,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.bram.printer_watch import HEAT_AFTER, LOST_AFTER, PrinterWatch
 from custom_components.bram.printers import find, read
 
+# Empty quiet hours follow night; these tests are about something else.
+NEVER_QUIET = {"quiet_from": "00:00:00", "quiet_to": "00:00:00"}
+
 pytestmark = pytest.mark.usefixtures("custom")
 
 # What each integration really calls things.
@@ -52,7 +55,7 @@ class Env:
                 "binary_sensor" if role == "problem" else "sensor", platform, uid,
                 device_id=device.id, config_entry=self.entry).entity_id
         self.items, self.notes = [], []
-        self.watch = PrinterWatch(hass, MockConfigEntry(domain="bram", options={
+        self.watch = PrinterWatch(hass, MockConfigEntry(domain="bram", options={**NEVER_QUIET,
             "printers": True, "phones": ["mobile_app_phone"],
             "printers_chosen": [device.id], **options}),
             lambda items: self.items.append(items) or True, lambda *a: self.notes.append(a))
