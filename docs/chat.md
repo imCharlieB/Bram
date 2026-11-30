@@ -14,7 +14,7 @@ Your model reads only a short summary of the home with each question, plus every
 |---|---|
 | Answer about the entities you shared, your monitors, and recent alerts | Unlock, open, or approve anything |
 | Turn the lights and switches you shared on or off, once you turn on [Control](#control) | Search the internet or set reminders |
-| Look at a camera you named, if it has **Describe** on: see [Ask a camera](cameras.md#ask-a-camera) | |
+| Look at a camera you named, or tell you what all of them detected lately, if they have **Describe** on: see [Ask a camera](cameras.md#ask-a-camera) | |
 | Answer general questions from the model's own knowledge | |
 | Keep up with the current conversation | Remember it later |
 

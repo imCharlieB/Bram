@@ -694,3 +694,40 @@ async def test_the_unchanging_part_comes_first_so_the_model_can_reuse_it(env):
     assert first[0] == second[0]  # the same rules, word for word
     assert second[1:3] == [Message("user", "hello"), Message("assistant", "Hello.")]
     assert "<<<REPORT" in second[-1].content and second[-1].content.endswith("and now?")
+
+
+async def test_windows_are_found_by_their_kind_whatever_their_name(env):
+    env.set("Bedroom contact", "opening", "on", area="Bedroom")
+    env.set("Porch light", "light", "off")
+    env.check = ""
+    await env.chat.ask("k", "Are any windows open?")
+    assert len(env.seen) == 1 and "Bedroom contact (Home): open" in env.system
+    assert "Porch light" not in env.system
+
+
+@pytest.mark.parametrize("answer", [
+    "I can't check that with the report I've been given.", "I don't know which windows are open.",
+    "That isn't listed."])
+async def test_a_model_that_cannot_tell_before_checking_is_shown_everything(env, answer):
+    env.set("Porch light", "light", "off")
+    env.check, env.answer = "", answer
+    await env.chat.ask("k", "Is the porch light on?")
+    assert len(env.seen) == 2 and "What you asked to check" in env.seen[-1][0][-1].content
+
+
+async def test_a_question_about_the_cameras_gets_what_they_saw(env):
+    def seen(house):
+        return [{"camera": "roof", "offline": False, "events": [
+                    {"what": "person at roof, in driveway", "ago": 600, "going": False,
+                     "described": "A man walks up the driveway"}]},
+                {"camera": "garage", "offline": True, "events": []}]
+
+    env.chat._cameras_seen = seen
+    env.check = ""
+    await env.chat.ask("k", "check the cameras for intruders")
+    assert len(env.seen) == 1
+    assert ("Camera roof: person at roof, in driveway, 10 minutes ago. Looked like: A man walks up "
+            "the driveway") in env.system
+    assert "Camera garage: offline" in env.system and "cameras detected" in env.system
+    await env.chat.ask("k", "tell me a joke")
+    assert "Camera roof" not in env.system and "- cameras:" in env.system

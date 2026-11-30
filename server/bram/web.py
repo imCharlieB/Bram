@@ -149,7 +149,7 @@ class ConfigPage:
         self.chat = Chat(settings, pairing, audit, self._worlds, self.monitors, opener=brain,
                          look_up=look_up, past=history, findings=findings,
                          cleanup=self.cleanup, printers=self.printers, look=self.cameras.look,
-                         memory=self.memory)
+                         memory=self.memory, cameras_seen=self.cameras.seen)
         self.thinker: Thinker | None = None  # set by the server, which can reach the homes
         self.telegram = Telegram(settings, self._answer, talk=self._telegram_talk,
                                  hear=self.speech.hear)

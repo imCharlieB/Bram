@@ -466,3 +466,25 @@ async def test_each_camera_is_set_up_on_brams_page(env):
         with pytest.raises(FrigateError):
             env.cameras.set_setup(*bad)
     assert len(CAMERA_RULES) == 6
+
+
+async def test_what_the_cameras_saw_is_told_only_for_described_cameras(env):
+    import asyncio
+
+    async def describer(picture, camera, notes):
+        return "A person in a blue coat stands at the door."
+
+    env.cameras.describer = describer
+    await env.cameras.connect(env.url)
+    env.cameras.choose("front_door", True)
+    env.cameras.choose("yard", True)
+    env.cameras.set_describe("front_door", True)
+    env.now = 1010.0
+    await env.cameras.tick()
+    await asyncio.sleep(0.05)
+    (door,) = env.cameras.seen()  # the yard is watched, but not chosen for the model
+    assert door["camera"] == "front door" and door["events"]
+    first = door["events"][0]
+    assert first["what"].endswith("at front door") or "at front door" in first["what"]
+    assert first["ago"] >= 0 and first["described"].startswith("A person in a blue")
+    assert env.cameras.seen(house="another home") == []

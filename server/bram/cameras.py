@@ -791,6 +791,21 @@ class Cameras:
             return None
         return place(camera), found[0]
 
+    def seen(self, house: str | None = None, hours: float = 6) -> list[dict[str, Any]]:
+        """What each camera chosen for the model saw lately, newest first, for a question about
+        the cameras that names none. Only that home's cameras (E2, E4)."""
+        if house not in (None, self.house()):
+            return []
+        now, found = self._clock(), []
+        for camera in self.described():
+            recent = [e for e in self.events.get(camera, []) if now - e["start"] < hours * 3600]
+            found.append({"camera": place(camera), "offline": camera in self.offline,
+                          "events": [{"what": describe(e), "ago": now - e["start"],
+                                      "going": e["end"] is None,
+                                      "described": self.description(e) or ""}
+                                     for e in recent[:5]]})
+        return found
+
     def picture(self, camera: object) -> bytes | None:
         if not isinstance(camera, str) or camera not in self.chosen():
             return None

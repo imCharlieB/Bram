@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.86.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- Chat understands what you mean more often: "any windows open?" finds your window sensors whatever they are named, as do doors, locks, lights, and temperatures.
+- "Check the cameras for intruders" works: BRAM tells your model what each camera with **Describe** on detected in the last 6 hours, and which are offline.
+- If your model says it cannot tell before it has checked, BRAM checks everything for it and asks again.
+
 ## 0.85.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.
