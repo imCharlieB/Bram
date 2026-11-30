@@ -197,3 +197,26 @@ async def test_a_suggestion_from_the_server_goes_to_suggestions(hass):
     feed.handle_message(json.dumps({"type": "suggest", "key": "rules:k", "why": "w"}))
     feed.handle_message(json.dumps({"type": "suggest", "key": "rules:k", "why": "w", "x": 1}))
     assert got == [("rules:k", "w")]
+
+
+@pytest.mark.rule("F4")
+async def test_an_answer_from_brams_questions_goes_to_suggestions_and_is_confirmed(hass):
+    feed = Feed(hass, MockConfigEntry(domain="bram"))
+    got, sent = [], []
+    feed.send = lambda message: sent.append(message) or True
+
+    class Part:
+        def answer_key(self, key, word, who):
+            got.append((key, word, who))
+            return key == "rules:k"
+
+    feed.suggestions = Part()
+    ask = {"type": "suggestion_answer", "id": "a1", "key": "rules:k", "answer": "stop"}
+    feed.handle_message(json.dumps({**ask, "answer": "approve"}))  # not an answer it takes
+    feed.handle_message(json.dumps({**ask, "more": 1}))
+    assert got == [] and sent == []
+    feed.handle_message(json.dumps(ask))
+    feed.handle_message(json.dumps({**ask, "id": "a2", "key": "rules:gone"}))
+    assert got[0] == ("rules:k", "stop", "the owner, answering BRAM's questions")
+    assert sent == [{"type": "result", "id": "a1", "result": {"ok": True}},
+                    {"type": "result", "id": "a2", "result": {"ok": False}}]

@@ -66,3 +66,13 @@ async def test_never_means_never(env):
     (item,) = s.review()
     assert s.answer(item["id"], "never", "")
     assert not s.received(KEY, "why") and acted == []
+
+
+@pytest.mark.rule("F4")
+async def test_an_answer_by_key_is_the_same_answer(env):
+    s, acted, notes, _ = env
+    assert not s.answer_key(KEY, "stop", "Owner")  # not waiting yet
+    s.received(KEY, "why")
+    assert s.answer_key(KEY, "less", "the owner, answering BRAM's questions")
+    assert acted == [LESS["action"]] and s.review() == []
+    assert notes[-1][2].endswith("by the owner, answering BRAM's questions")

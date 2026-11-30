@@ -11,7 +11,7 @@ import datetime
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from zoneinfo import ZoneInfo
 
 from .audit import Audit
@@ -49,6 +49,7 @@ from .monitors import Monitors
 from .pairing import Pairing
 from .patterns import unusual_text
 from .personality import style
+from .questions import Questions
 from .settings import Settings
 from .trends import harder_text
 from .usage import usage_text
@@ -199,6 +200,7 @@ class Chat:
         self._memory = memory
         self._look = look  # a camera's picture now, for a question about that camera
         self._cameras_seen = cameras_seen  # what each camera saw lately
+        self.questions: Questions | None = None  # BRAM's own questions, while it asks them
         self._cleanup, self._printers = cleanup, printers if printers is not None else {}
         self._past, self._findings = past, findings
         self._settings, self._pairing, self._audit = settings, pairing, audit
@@ -343,6 +345,9 @@ class Chat:
         if not text:
             raise ModelError("Say something first")
         person = clean(person, 64) or "owner"
+        # While BRAM is asking its questions, a message is the answer to the one asked.
+        if self.questions is not None and (said := await self.questions.answer(text)):
+            return Reply(said, [])
         if (handled := self._remembering(text, person)) is not None:
             return handled
         if (handled := await self._control(text, house, person)) is not None:
@@ -616,11 +621,13 @@ class Chat:
     def _states(self, house: str | None) -> list[tuple[str, str, str]]:
         """Home, device name, and what it says."""
         names = dict(self._pairing.houses())
+        asked = self.questions
         found = [(names[house_id], clean(event.name or event.entity_id, 60),
-                  _full(world, event), event.kind)
+                  _full(world, _placed(event, asked)), event.kind)
                  for house_id, world in self._worlds().items()
                  if house_id in names and house in (None, house_id)
-                 for event in world.all() if event.kind in WORDS or event.kind in READINGS]
+                 for event in world.all() if (event.kind in WORDS or event.kind in READINGS)
+                 and not (asked and event.entity_id in asked.retired(house_id))]
         self._kinds = {(home, name): KIND_WORDS.get(kind, "") for home, name, _, kind in found}
         return [(home, name, says) for home, name, says, _ in found]
 
@@ -912,6 +919,14 @@ async def _answer(model, talk: list[Message], on_text: OnText | None):
     if not passing and held and CHECK.match(reply.text) is None:
         await on_text("".join(held))  # a very short answer
     return reply
+
+
+def _placed(event: Event, asked: Questions | None) -> Event:
+    """With the room the owner gave, when Home Assistant has none for it."""
+    if asked is None or event.detail.get("area"):
+        return event
+    room = asked.rooms(event.house_id).get(event.entity_id)
+    return replace(event, detail={**event.detail, "area": room}) if room else event
 
 
 def _overlap(words: set[str], text: str) -> int:

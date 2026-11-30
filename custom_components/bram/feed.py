@@ -333,6 +333,17 @@ class Feed:
                 and self.outbox.press(data["key"], data["action"])):
             self.act(data["action"])
             return
+        if (isinstance(data, dict) and data.keys() == {"type", "id", "key", "answer"}
+                and data["type"] == "suggestion_answer" and isinstance(data["id"], str)
+                and len(data["id"]) <= 32 and isinstance(data["key"], str)
+                and data["answer"] in ("stop", "less", "later", "never")
+                and self.suggestions is not None):
+            # The owner answering, on BRAM's page or in Telegram, a suggestion this side
+            # checked and still holds. Only those; logged with who answered (F3, F4).
+            done = self.suggestions.answer_key(data["key"], data["answer"],
+                                               "the owner, answering BRAM's questions")
+            self.send({"type": "result", "id": data["id"], "result": {"ok": done}})
+            return
         if (isinstance(data, dict) and data.keys() == {"type", "key", "why"}
                 and data["type"] == "suggest" and self.suggestions is not None):
             # Only a suggestion; nothing changes until an admin answers it (F4).

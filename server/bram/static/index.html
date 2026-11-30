@@ -159,6 +159,14 @@
       </div>
       <div class="card chat" id="chat">
         <div class="head"><h2>Talk to BRAM</h2><button id="chat-clear" class="quiet small" hidden>Clear</button></div>
+        <div id="questions-bar" class="questions" hidden>
+          <b id="questions-count"></b>
+          <div class="row">
+            <button type="button" id="ask-here">Answer here</button>
+            <button type="button" id="ask-voice" class="quiet">Ask out loud</button>
+            <button type="button" id="ask-telegram" class="quiet">Ask me in Telegram</button>
+          </div>
+        </div>
         <div id="chat-log" role="log" aria-live="polite"></div>
         <form id="chat-form" class="row">
           <input id="chat-text" maxlength="2000" autocomplete="off" placeholder="Ask about your home, or anything" aria-label="Message" required>
@@ -246,6 +254,11 @@
         <label class="check"><input type="checkbox" id="think"> Let BRAM think on its own</label>
         <p class="note">Every 15 minutes, and soon after a door, lock, or person changes, your model looks over the home and writes what it notices, under I noticed on Home. What it thinks is worth telling you goes to your phone as an ordinary message: quiet hours, at most 6 a day, and BRAM's learned quieting apply. It can never turn, lock, or open anything, and safety alerts never depend on it. With a cloud model, a summary of your home goes to that service each time.</p>
         <p class="message" id="think-message" role="status"></p>
+      </div>
+      <div class="card" id="questions-card">
+        <label class="check"><input type="checkbox" id="questions"> Let BRAM ask me questions</label>
+        <p class="note">BRAM keeps what it would rather ask than guess: a message that keeps going to your phone with nothing done about it, a device that stopped reporting days ago, a device with no room. When it has some, Home shows how many, and you answer when you like: there, out loud, or in Telegram, one at a time and in your own words. Each answer is said back as it is made. Nothing changes without an answer, and safety alerts are never asked about.</p>
+        <p class="message" id="questions-message" role="status"></p>
       </div>
       <div class="card" id="local-card">
         <label for="url">Ollama address</label>

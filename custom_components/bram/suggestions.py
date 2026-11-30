@@ -112,5 +112,10 @@ class Suggestions:
         return True
 
     @callback
+    def answer_key(self, key: str, word: str, who: str) -> bool:
+        """The same answer, for the suggestion about this key."""
+        return self.answer(_id(key), word, who)
+
+    @callback
     def _save(self) -> None:
         self._store.async_delay_save(lambda: self.data, 1)

@@ -296,6 +296,19 @@ class Findings:
 
     # --- reading ---
 
+    def offered(self, house_id: str) -> list[dict]:
+        """Routine messages suggested to Home Assistant lately and not stopped, with how
+        often each went out in two weeks. Home Assistant keeps each for 30 days."""
+        now = self._clock()
+        rows = self._db.execute(
+            "SELECT * FROM finding WHERE house_id = ? AND stopped IS NULL "  # noqa: S608
+            f"AND source IN ({', '.join('?' * len(HABIT_SOURCES))}) "  # placeholders only
+            "AND suggested >= ? ORDER BY suggested DESC LIMIT 10",
+            (house_id, *HABIT_SOURCES, now - ASK_AGAIN)).fetchall()
+        return [{**dict(r), "sent": self._db.execute(
+            "SELECT COUNT(*) FROM story WHERE finding = ? AND what = 'sent' AND at >= ?",
+            (r["id"], now - HABIT_DAYS * 86400)).fetchone()[0]} for r in rows]
+
     def list(self, which: str, before: float | None = None, house_id: str | None = None,
              limit: int = PAGE) -> list[dict]:
         where = {"open": "is_open = 1 AND ignored = 0", "closed": "is_open = 0 AND ignored = 0",

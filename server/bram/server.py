@@ -484,6 +484,27 @@ async def ask_house(app: web.Application, house_id: str, what: str,
     return result if isinstance(result, dict) else None
 
 
+async def answer_house(app: web.Application, house_id: str, key: str,
+                       answer: str) -> bool | None:
+    """The owner's answer to a suggestion. Home Assistant takes it only for one it holds:
+    True when it did, False when it did not, None when it is not linked."""
+    ws = app[SOCKETS].get(house_id)
+    if ws is None:
+        return None
+    rid = (house_id, secrets.token_hex(8))
+    waiting = app[ASKED][rid] = asyncio.get_running_loop().create_future()
+    try:
+        await ws.send_json({"type": "suggestion_answer", "id": rid[1], "key": key[:255],
+                            "answer": answer})
+        async with asyncio.timeout(ASK_TIMEOUT):
+            result = await waiting
+    except (TimeoutError, ConnectionError):
+        return None
+    finally:
+        app[ASKED].pop(rid, None)
+    return bool(isinstance(result, dict) and result.get("ok") is True)
+
+
 async def act_house(app: web.Application, house_id: str, entity_id: str, action: str,
                     brightness: int | None, person: str, message: str) -> dict | None:
     """Ask Home Assistant's gate to act. It decides; this only asks and waits (A1, D1)."""
@@ -697,6 +718,7 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
             app.on_cleanup.append(_stop)
         app[CHAT], app[CONFIG] = page.chat, page
         page.chat.act = lambda *a: act_house(app, *a)
+        page.questions.answer_with(lambda *a: answer_house(app, *a))
         page.chat.controls = lambda house: app[CONTROLS].get(house, [])
         page.chat.factor_on = lambda: settings.factor() is not None
         app[THINKER] = page.thinker = Thinker(

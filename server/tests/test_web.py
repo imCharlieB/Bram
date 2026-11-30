@@ -291,7 +291,7 @@ async def test_chat_on_the_page(page, monkeypatch):
     for bad in ({}, {"text": 5}, {"text": "x" * 2001}):
         assert (await page.post("chat", bad)).status == 400
     reply = await page.post("chat", {"text": "hi", "timezone": "America/New_York"})
-    assert (await reply.json()) == {"text": "Good evening.", "facts": []}
+    assert (await reply.json()) == {"text": "Good evening.", "facts": [], "asking": False}
     assert page.settings.all()["timezone"] == "America/New_York"
     await page.post("chat", {"text": "hi", "timezone": "../../etc"})
     assert page.settings.all()["timezone"] == "America/New_York"
@@ -752,7 +752,30 @@ async def test_chat_answer_streams_to_the_page(page, monkeypatch):
     assert reply.content_type == "application/x-ndjson"
     lines = [json.loads(line) for line in (await reply.text()).splitlines()]
     assert lines == [{"piece": "Good "}, {"piece": "evening."},
-                     {"text": "Good evening.", "facts": [], "done": True}]
+                     {"text": "Good evening.", "facts": [], "asking": False, "done": True}]
     # Answered without the model, nothing streams.
     plain = await page.post("chat", {"text": "remember that the cat is Tom", "stream": True})
     assert plain.content_type == "application/json"
+
+
+async def test_questions_are_started_on_the_page_and_answered_in_chat(page, monkeypatch):
+    from bram.questions import Question
+    page.settings.create_login("Owner", PASSWORD)
+    await page.login()
+    questions = page.app[CONFIG].questions
+    assert (await (await page.get("/api/questions")).json())["on"] is False
+    assert (await page.post("questions-start", {"via": "page"})).status == 400  # off
+    assert (await page.post("questions", {"on": "yes"})).status == 400
+    view = await (await page.post("questions", {"on": True})).json()
+    assert view["on"] and view["count"] == 0 and not view["telegram"]
+    asked = Question("room:h:x.lamp", "h", "room", "Which room is Lamp in?",
+                     {"entity_id": "x.lamp", "name": "Lamp"})
+    monkeypatch.setattr(questions, "waiting", lambda: [asked])
+    assert (await page.post("questions-start", {"via": "fax"})).status == 400
+    assert (await page.post("questions-start", {"via": "telegram"})).status == 400  # unlinked
+    first = await (await page.post("questions-start", {"via": "page"})).json()
+    assert "Which room is Lamp in?" in first["text"] and first["asking"]
+    reply = await (await page.post("chat", {"text": "the den"})).json()
+    assert reply == {"text": "Got it: Lamp is in den. That was the last one. Thanks.",
+                     "facts": [], "asking": False}
+    assert questions.rooms("h") == {"x.lamp": "den"}

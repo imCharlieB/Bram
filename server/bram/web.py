@@ -37,6 +37,7 @@ from .monitors import Monitors
 from .pairing import CODE_LIFETIME, Pairing
 from .patterns import unusual_text
 from .personality import CUSTOM_LIMIT, MODES, messages
+from .questions import Questions
 from .router import Router, RouterError
 from .settings import Settings, login_matches, owner_name
 from .speech import (
@@ -146,10 +147,12 @@ class ConfigPage:
         async def brain(*args: object, **kw: object) -> object:
             return await open_brain(settings, *args, **kw)  # type: ignore[arg-type]
 
+        self.questions = Questions(settings, pairing, self._worlds, findings)
         self.chat = Chat(settings, pairing, audit, self._worlds, self.monitors, opener=brain,
                          look_up=look_up, past=history, findings=findings,
                          cleanup=self.cleanup, printers=self.printers, look=self.cameras.look,
                          memory=self.memory, cameras_seen=self.cameras.seen)
+        self.chat.questions = self.questions
         self.thinker: Thinker | None = None  # set by the server, which can reach the homes
         self.telegram = Telegram(settings, self._answer, talk=self._telegram_talk,
                                  hear=self.speech.hear)
@@ -199,6 +202,9 @@ class ConfigPage:
             web.get("/api/chat", self._private(self._chat_history)),
             web.post("/api/chat", self._private(self._chat_ask)),
             web.post("/api/chat-clear", self._private(self._chat_clear)),
+            web.get("/api/questions", self._private(self._questions)),
+            web.post("/api/questions", self._private(self._questions_on)),
+            web.post("/api/questions-start", self._private(self._questions_start)),
             web.get("/api/memory", self._private(self._get_memory)),
             web.post("/api/memory-on", self._confirmed(self._memory_on)),
             web.post("/api/memory-add", self._private(self._memory_add)),
@@ -1064,7 +1070,41 @@ class ConfigPage:
         if not self._signed_in(request):
             self.chat.clear(key)
             return await end({"error": "Sign in first"}, 401)
-        return await end({"text": reply.text, "facts": reply.facts})
+        return await end({"text": reply.text, "facts": reply.facts,
+                          "asking": self.questions.asking})
+
+    async def _questions(self, request: web.Request) -> web.Response:
+        waiting = self.questions.waiting()
+        return _json({"on": self.questions.on, "count": len(waiting),
+                      "asking": self.questions.asking,
+                      "telegram": self.telegram.ready()})
+
+    async def _questions_on(self, request: web.Request) -> web.Response:
+        on = (await _body(request)).get("on")
+        if not isinstance(on, bool):
+            return _json({"error": "Say on or off"}, 400)
+        self.questions.set_on(on)
+        self._audit.record("", "config page", "questions " + ("on" if on else "off"), "", "ok")
+        return await self._questions(request)
+
+    async def _questions_start(self, request: web.Request) -> web.Response:
+        """BRAM's first question: here, out loud, or in Telegram. Answers come as messages."""
+        via = (await _body(request)).get("via")
+        if via not in ("page", "voice", "telegram"):
+            return _json({"error": "Choose where to answer"}, 400)
+        if not self.questions.on:
+            return _json({"error": "Turn on Questions from BRAM in Settings first"}, 400)
+        if via == "telegram" and not self.telegram.ready():
+            return _json({"error": "Link Telegram under Settings, Messages first"}, 400)
+        text = self.questions.start()
+        if via == "telegram" and self.questions.asking:
+            try:
+                await self.telegram.send(Outgoing("questions", "BRAM has questions", text, False))
+            except ChannelError as err:
+                return _json({"error": str(err)}, 503)
+            return _json({"text": "I sent my questions to Telegram. Answer there.",
+                          "asking": True, "via": "telegram"})
+        return _json({"text": text, "asking": self.questions.asking, "via": via})
 
     async def _chat_clear(self, request: web.Request) -> web.Response:
         self.chat.clear(self._chat_key(request), self._owner())

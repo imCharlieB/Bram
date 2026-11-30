@@ -537,6 +537,8 @@ function cameraWindow(camera, event) {
   const key = `camera:${event.id}`, pretty = cameraName;
   if ($("hud-alerts").querySelector(`[data-key="${CSS.escape(key)}"]`)) return;
   const what = event.who || PEOPLE_AND_THINGS[event.label] || event.label;
+  // A newer camera event does not take away one you are answering.
+  if ($("hud-alerts").querySelector('[data-key^="camera:"][data-held]')) return;
   for (const win of [...$("hud-alerts").querySelectorAll('[data-key^="camera:"]')]) win.remove();
   popUp(key, event.label === "person" ? "warn" : "good", `Camera · ${pretty(camera.name)}`, `${what} at ${pretty(camera.name)}`,
     [(event.zones || []).join(", ").replaceAll("_", " "), new Date(event.start * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })].filter(Boolean).join(" · "),
@@ -1066,6 +1068,61 @@ function holdToTalk(button, messageId, done) {
   button.addEventListener("contextmenu", (event) => event.preventDefault());
 }
 
+// BRAM's questions: how many are waiting, and how to answer them.
+let questionsVoice = false;  // answering out loud: each question is spoken, then BRAM listens
+
+async function loadQuestions() {
+  const view = await api("questions");
+  $("questions").checked = view.on;
+  const show = view.on && view.count > 0 && !view.asking;
+  $("questions-bar").hidden = !show;
+  $("questions-count").textContent = `BRAM has ${view.count} question${view.count === 1 ? "" : "s"} for you`;
+  $("ask-telegram").hidden = !view.telegram;
+  $("ask-voice").hidden = $("talk").hidden || $("aloud-box").hidden;  // needs hearing and speaking
+}
+
+async function startQuestions(via) {
+  if (via === "voice") {
+    player ??= new AudioContext();  // made by this press, so the browser lets it play
+    player.resume();
+  }
+  const reply = await api("questions-start", { via });
+  $("questions-bar").hidden = true;
+  if (via === "telegram") return say("chat-message", reply.text, "good");
+  bubble("assistant", reply.text);
+  questionsVoice = via === "voice" && reply.asking;
+  if (questionsVoice) speakThenListen(reply.text);
+  else $("chat-text").focus();
+}
+
+// Says it, then opens the microphone by itself for an answer; tap the microphone to finish.
+async function speakThenListen(text) {
+  try {
+    await speak(text);
+  } catch (error) {
+    say("chat-message", error.message, "bad");
+  }
+  if (!questionsVoice || recording) return;
+  talkStart($("talk"), "chat-message", (heard) => {
+    $("chat-text").value = heard;
+    $("chat-form").requestSubmit();
+  });
+  if (!recording) return;
+  say("chat-message", "Listening for your answer. Tap the microphone when you're done.");
+  clearTimeout(recording.timer);
+  recording.timer = setTimeout(talkStop, 8000);
+}
+
+for (const [id, via] of [["ask-here", "page"], ["ask-voice", "voice"], ["ask-telegram", "telegram"]]) {
+  $(id).addEventListener("click", () => busy($(id), "chat-message", () => startQuestions(via)));
+}
+
+$("questions").addEventListener("change", () => busy($("questions"), "questions-message", async () => {
+  await api("questions", { on: $("questions").checked });
+  await loadQuestions();
+  return $("questions").checked ? "BRAM will ask when it has questions. They show on Home." : "BRAM won't ask questions.";
+}));
+
 async function loadChat() {
   const { messages } = await api("chat");
   $("chat-log").replaceChildren();
@@ -1252,10 +1309,17 @@ const seen = { states: null, decisions: new Set(), watching: new Set(), said: ""
 function popUp(key, kind, title, text, detail = "", link = null, picture = "", acts = null) {
   const box = $("hud-alerts");
   if (!box || $("deck").hidden || box.querySelector(`[data-key="${CSS.escape(key)}"]`)) return;
-  while (box.children.length >= 3) box.firstChild.remove();
+  // Too many: the oldest goes, but never one you are using.
+  while (box.children.length >= 3) {
+    const old = [...box.children].find((w) => !w.dataset.held);
+    if (!old) break;
+    old.remove();
+  }
   const win = element("section", undefined, `window ${kind}`), frame = element("div", undefined, "frame"), bar = element("div", undefined, "bar"), body = element("div", undefined, "body");
   win.dataset.key = key;
   win.setAttribute("role", kind === "bad" ? "alert" : "status");
+  // Touched, clicked, or typed in: it stays until you close it.
+  for (const name of ["pointerdown", "focusin", "keydown"]) win.addEventListener(name, () => { win.dataset.held = "1"; });
   const close = element("button", "×");
   close.type = "button";
   close.setAttribute("aria-label", "Close");
@@ -1287,12 +1351,12 @@ function popUp(key, kind, title, text, detail = "", link = null, picture = "", a
   box.append(win);
   unfold(win);
   deck.pulse("", kind === "bad" ? "bad" : kind === "warn" ? "warn" : "main");
-  if (kind !== "bad") setTimeout(() => closePop(key), kind === "warn" ? 30000 : 15000);
+  if (kind !== "bad") setTimeout(() => { if (!win.dataset.held) closePop(key); }, kind === "warn" ? 30000 : 15000);
 }
 
 // One window open at a time; the others fold to their title bar.
 function unfold(win) {
-  for (const other of $("hud-alerts").children) other.classList.toggle("folded", other !== win);
+  for (const other of $("hud-alerts").children) other.classList.toggle("folded", other !== win && !other.dataset.held);  // never the one you are using
 }
 
 function closePop(key) {
@@ -1789,6 +1853,9 @@ setInterval(() => {
   const home = signedIn && !document.hidden && !$("deck").hidden;
   if (home) loadHome();
 }, 5000);
+setInterval(() => {
+  if (signedIn && !document.hidden && !$("deck").hidden && !questionsVoice) loadQuestions().catch(() => {});
+}, 120000);
 setInterval(tick, 1000);
 
 const lasted = (seconds) => seconds >= 3600 ? `${Math.floor(seconds / 3600)} h ${Math.round(seconds % 3600 / 60)} min` : `${Math.round(seconds / 60)} min`;
@@ -1949,7 +2016,7 @@ async function showFinding(key) {
 // --- pages ---
 
 const LOADERS = {
-  overview: () => Promise.all([loadChat(), loadVoice(), loadHome()]),
+  overview: () => Promise.all([loadChat(), loadVoice(), loadHome(), loadQuestions()]),
   settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud()]),
   messages: () => Promise.all([loadMonitors(), loadMessages()]),
   findings: async () => say("findings-message", await loadFindings()), history: loadHistory,
@@ -2108,7 +2175,8 @@ onSubmit("chat-form", "chat-send", "chat-message", async () => {
   $("chat-text").value = "";
   document.body.classList.add("thinking");
   deck.think(true);
-  const aloud = $("aloud").checked && !$("aloud-box").hidden;
+  const answering = questionsVoice;
+  const aloud = $("aloud").checked && !$("aloud-box").hidden && !answering;
   let voice = aloud ? talker() : null;
   let answer = null, written = "";
   try {
@@ -2139,6 +2207,11 @@ onSubmit("chat-form", "chat-send", "chat-message", async () => {
     if (!answer) deck.spell();
     deck.say(reply.text);
     $("thought-facts").textContent = (reply.facts || []).slice(0, 3).join(" · ");
+    if (answering) {
+      questionsVoice = Boolean(reply.asking);  // the next question, or the end
+      if (questionsVoice) speakThenListen(reply.text);
+      else speak(reply.text).catch(() => {});
+    }
     if (voice) {
       if (!written) voice.add(reply.text);
       voice.end().catch((error) => say("chat-message", error.message, "bad"));

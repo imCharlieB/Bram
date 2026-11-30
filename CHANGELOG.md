@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.87.0
+
+Update both: Home Assistant's BRAM in HACS, and the BRAM Server (pull the new image).
+
+- **Questions from BRAM**, off until you turn it on under **Settings > Model**: BRAM asks instead of guessing, about a message that keeps going to your phone, a device that stopped reporting days ago, or a device with no room. Home shows how many, with **Answer here**, **Ask out loud** (BRAM speaks each question and listens for your answer), and **Ask me in Telegram**. One at a time, in your own words, and nothing changes without an answer.
+- A popup on Home, such as a camera's, stays open once you tap or type in it, instead of closing while you write.
+
 ## 0.86.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

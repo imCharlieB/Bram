@@ -85,6 +85,7 @@ Quiet hours here affect only Home Assistant's messages.
 | Settings > Homes | Connected Home Assistants | None |
 | Settings > Model | Ollama address, model, context size | None, 8192 |
 | | Let BRAM think on its own: the model looks over the home every 15 minutes and after changes, and may message you | Off |
+| | Let BRAM ask me questions: about noisy messages, devices gone quiet, and devices with no room, answered on Home, out loud, or in Telegram. See [Questions from BRAM](guide.md#questions-from-bram) | Off |
 | Settings > Personality | Mode, custom style | Professional |
 | Settings > Voice | Hearing, speaking, voice name | Off |
 | Settings > Memory | On or off; what BRAM remembers, each with Change and Delete; Forget everything | Off |

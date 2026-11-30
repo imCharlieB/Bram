@@ -260,6 +260,24 @@ Off until you turn it on: **Settings > Model > Let BRAM think on its own**. Then
 - **The model you chose does the thinking.** With your own model, nothing leaves your network. With a cloud model, a summary of your home goes to that service every time it thinks.
 - Needs Home Assistant's BRAM and the server both on 0.79.0 or later for the phone messages.
 
+### Questions from BRAM
+
+Off until you turn it on: **Settings > Model > Let BRAM ask me questions**. BRAM then keeps what it would rather ask you than guess:
+
+| It asks | Your answer can be | What changes |
+|---|---|---|
+| About a routine message that keeps going to your phone with nothing done about it | Keep it, stop it, or less often | Stop and less often work like the phone's **Stop these** and **Less often** buttons, done by Home Assistant. Undo with the BRAM button **Allow stopped messages** |
+| About a device that has not reported for 3 days or more | Still using it, or not any more | Not any more: BRAM leaves it out of chat from then on |
+| Which room a device is in, when Home Assistant has none for it | The room, such as "the den" | BRAM uses that room in chat, so "anything on in the den?" finds it. Home Assistant is not changed |
+
+When it has questions, Home shows how many above the chat, with three ways to answer:
+
+- **Answer here**: the first question appears in the chat. Answer it like any message.
+- **Ask out loud**: BRAM says each question, then listens for about 8 seconds by itself. Tap the microphone when you are done. Needs hearing and speaking set up under **Settings > Voice**.
+- **Ask me in Telegram**: the questions go to your linked Telegram, and you answer there.
+
+One question at a time. Say **skip** for one you would rather not answer, and **that's all** to stop; after 10 minutes without an answer it stops by itself. Each answer is said back as it is made, and nothing changes without one. A question you skipped or kept comes back after 30 days at the earliest. Smoke, gas, leak, and other safety devices and alerts are never asked about. Messages can only be answered with Home Assistant's BRAM on 0.87.0 or later.
+
 ### A closer look
 
 Click a system on the orbit, or the House, System, 3D printers, Climate, or What I did screen, and its detail opens over the brain. It stays up to date while open. **Escape** or **Close** puts it away.
