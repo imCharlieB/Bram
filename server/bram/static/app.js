@@ -1668,8 +1668,10 @@ function showSystems(brain) {
   if (cool.length) list.push({ name: "Climate", value: `${busy.length} running`, hot: "" });
   if (lights.length) list.push({ name: "Lights", value: `${lit.length} on`, hot: "" });
   if (printers.length) {
-    const printing = printers.filter((p) => p.state === "printing"), failing = printers.some((p) => p.state === "failing" || p.problem);
-    list.push({ name: "Printers", value: printing.length ? `${printing[0].progress ?? "--"}%` : PRINTER[printers[0].state] || "idle", hot: failing ? "warn" : "" });
+    const printing = printers.filter((p) => p.state === "printing"), wrong = printers.find((p) => p.state === "failing" || p.problem);
+    // Amber says why: which printer, and what it reports.
+    const why = wrong && `${wrong.name || "Printer"}: ${wrong.state === "failing" ? "integration failing" : wrong.problem_text || "problem"}`;
+    list.push({ name: "Printers", value: why ? (why.length > 28 ? why.slice(0, 27) + "…" : why) : printing.length ? `${printing[0].progress ?? "--"}%` : PRINTER[printers[0].state] || "idle", hot: wrong ? "warn" : "" });
   }
   if (world.monitors.length) {
     const upNow = world.monitors.filter((m) => m.up).length, down = world.monitors.filter((m) => m.up === false);
@@ -1759,7 +1761,7 @@ const FOCUS = {
   },
   Printers: () => ["Every printer, printing or not.", (world.printersNow || []).length ? world.printersNow.flatMap((p) => {
     const out = row(p.name || "Printer", PRINTER[p.state] || p.state, p.state === "failing" || p.problem ? "warn" : ["printing", "paused"].includes(p.state) ? "" : "off",
-      [p.area, p.file, "progress" in p && `${p.progress}%`, "left" in p && `${lasted(p.left)} left`, "nozzle" in p && `nozzle ${p.nozzle}${p.unit || ""}`, "bed" in p && `bed ${p.bed}${p.unit || ""}`].filter(Boolean).join(" · "));
+      [p.problem && (p.problem_text || "Reports a problem"), p.area, p.file, "progress" in p && `${p.progress}%`, "left" in p && `${lasted(p.left)} left`, "nozzle" in p && `nozzle ${p.nozzle}${p.unit || ""}`, "bed" in p && `bed ${p.bed}${p.unit || ""}`].filter(Boolean).join(" · "));
     return out;
   }) : [element("p", "No printers found.", "quiet")]],
   "Home Assistant": (devices) => {

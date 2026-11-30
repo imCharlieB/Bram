@@ -317,12 +317,15 @@ async def test_a_real_problem_is_told_again_only_after_a_day_fixed(hass, freezer
     assert len(env.texts()) == 3 and "Something else" in env.texts()[-1]
 
 
-
 async def test_a_failing_integration_says_so_and_an_ignored_one_is_not_there(hass, freezer):
     env = Env(hass, freezer)
-    env.entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    env.entry.mock_state(hass, ConfigEntryState.SETUP_ERROR)
     (printer,) = find(hass)
     assert read(hass, printer)["state"] == "failing"
+    # Still trying to reach it, such as a printer switched off: just Off.
+    env.entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    (printer,) = find(hass)
+    assert read(hass, printer)["state"] == "off"
     object.__setattr__(env.entry, "source", "ignore")
     assert find(hass) == []
 

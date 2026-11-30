@@ -83,7 +83,8 @@ def find(hass: HomeAssistant) -> list[Printer]:
         if (entry.platform not in PRINTERS or entry.device_id is None or entry.disabled_by
                 or source is None or source.disabled_by is not None or source.source == "ignore"):
             continue
-        if source.state is not ConfigEntryState.LOADED:
+        # Retrying means Home Assistant cannot reach it, such as a printer switched off.
+        if source.state not in (ConfigEntryState.LOADED, ConfigEntryState.SETUP_RETRY):
             failing.add(entry.device_id)
         if role := _role(str(entry.unique_id), entry.platform):
             found.setdefault(entry.device_id, {}).setdefault(role, []).append(entry.entity_id)

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.87.4
+
+Update both: Home Assistant's BRAM in HACS, and the BRAM Server (pull the new image).
+
+- A printer that is switched off shows **Off**, not **Integration failing**.
+- When **Printers** on the orbit turns amber, it says why, such as which printer needs lubricating, and the printer's row shows what it reports.
+
 ## 0.87.3
 
 Update Home Assistant's BRAM in HACS. The server needs no update.
