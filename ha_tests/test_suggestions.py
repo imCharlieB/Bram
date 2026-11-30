@@ -39,6 +39,25 @@ async def test_a_suggestion_waits_and_one_message_opens_the_review_page(hass, en
     assert acted == []  # nothing until answered
 
 
+async def test_it_says_which_message_and_what_kind(hass, env):
+    s, _, _, calls = env
+    s.received(KEY, "I told your phone 5 times in two weeks and nothing was done about it.")
+    await hass.async_block_till_done()
+    (item,) = s.review()
+    assert item["title"] == "Fewer watch messages?"
+    assert item["text"].startswith('The message: "Back door has been open for 10 minutes."')
+    assert "Fewer watch messages: Back door" in calls[0].data["message"]
+
+
+async def test_one_saved_without_words_still_says_which(hass, env):
+    s, _, _, _ = env
+    s.data["waiting"] = [{"key": "cameras:front person", "why": "Told 5 times.", "text": "",
+                          "buttons": [STOP], "at": 9e12}]
+    (item,) = s.review()
+    assert item["title"] == "Fewer camera messages?"
+    assert item["text"] == "A BRAM camera message (front person). Told 5 times."
+
+
 @pytest.mark.rule("C3")
 @pytest.mark.parametrize("key", ["silent:binary_sensor.leak", "safety:leak", "rules:unknown",
                                  None])

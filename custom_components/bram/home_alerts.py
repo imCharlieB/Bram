@@ -325,7 +325,8 @@ class HomeAlerts:
                             and first["key"].endswith(" silent") else None):
                 self._sent_notices.append(now)
                 if actions and first["key"].endswith(" silent"):
-                    self._feed.offer(f"silent:{first['entity_id']}", actions, "silent")
+                    self._feed.offer(f"silent:{first['entity_id']}", actions, "silent",
+                                     first["text"])
                 for item in batch:
                     if item["key"].endswith(" silent") and self._feed.teller is not None:
                         self._feed.teller.told(f"silent:{item['entity_id']}", item["text"])

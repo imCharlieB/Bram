@@ -163,7 +163,7 @@ class ProblemWatch:
             return False
         self._sent.append(now)
         if key is not None:
-            self._teller.offer(f"problems:{key}", actions, "problems")
+            self._teller.offer(f"problems:{key}", actions, "problems", text)
         return True
 
     @callback

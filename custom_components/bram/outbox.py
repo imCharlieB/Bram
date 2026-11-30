@@ -68,7 +68,8 @@ class Outbox:
                      "severity": severity})
 
     @callback
-    def offer(self, key: str, actions: list[dict[str, str]], source: str) -> None:
+    def offer(self, key: str, actions: list[dict[str, str]], source: str,
+              text: str = "") -> None:
         """The buttons a phone was just given for this finding, so the page can show them."""
         kept = [{"action": a["action"], "title": a["title"]} for a in actions
                 if PRESSABLE.fullmatch(str(a.get("action", ""))) and a.get("title") in TITLES]
@@ -77,7 +78,7 @@ class Outbox:
         self._offered.pop(key, None)
         self._offered[key] = kept
         self._known.pop(key, None)
-        self._known[key] = {"buttons": kept, "text": self._open.get(key, [""])[0],
+        self._known[key] = {"buttons": kept, "text": (text or self._open.get(key, [""])[0])[:1000],
                             "source": source}
         for table in (self._offered, self._known):
             for old in list(table)[:-MAX_OFFERED]:

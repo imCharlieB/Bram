@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.87.2
+
+Update Home Assistant's BRAM in HACS. The server needs no update.
+
+- A **Fewer messages** suggestion says which message it is about: its title names the kind, such as **Fewer camera messages?**, and it quotes the message's words. Before, camera, watch, and printer suggestions could show only how often they were sent.
+
 ## 0.87.1
 
 Update both: Home Assistant's BRAM in HACS, and the BRAM Server (pull the new image).

@@ -272,7 +272,7 @@ class CameraWatch:
                 self._sent_events.pop(next(iter(self._sent_events)))
             self._sent.append(now)
             self._note(f"cameras:{key}", "sent", f"Phone: {text}", "cameras", "low")
-            self._teller.offer(f"cameras:{key}", actions, "cameras")
+            self._teller.offer(f"cameras:{key}", actions, "cameras", text)
             if rule not in URGENT:
                 self._teller.told(f"camera:{key}", text)
             self._save()

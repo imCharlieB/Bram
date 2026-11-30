@@ -139,6 +139,12 @@ async def test_offered_buttons_go_to_the_page_but_never_acknowledge(env):
     assert env.sent[-1]["key"] == "rules:k"  # nothing pressable, so nothing sent
 
 
+async def test_the_words_told_are_kept_even_when_nothing_is_open(env):
+    # A camera message is never an open finding, so its words come with its buttons.
+    env.box.offer("cameras:front person", [STOP], "cameras", "A person at the front door")
+    assert env.box.known("cameras:front person")["text"] == "A person at the front door"
+
+
 async def test_only_an_offered_button_is_pressed_and_only_once(env):
     env.box.note("rules:k", "open", *NOTE)
     env.box.offer("rules:k", [STOP, LESS], "rules")

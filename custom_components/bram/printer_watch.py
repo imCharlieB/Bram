@@ -240,7 +240,8 @@ class PrinterWatch:
                             finding=f"printers:{item['key']}"):
                 self._sent.append(now)
                 self._teller.told(f"printer:{item['key']}", item["text"])
-                self._teller.offer(f"printers:{item['key']}", actions, "printers")
+                self._teller.offer(f"printers:{item['key']}", actions, "printers",
+                                   item["text"])
                 self._note(f"printers:{item['key']}", "sent", f"Phone: {item['text']}",
                            "printers", "low")
             elif item["tries"] < 10:

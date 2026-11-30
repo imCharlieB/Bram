@@ -53,6 +53,6 @@ class Thoughts:
         self._sent.append(now)
         if self._teller is not None:
             self._teller.told(key, text)
-            self._teller.offer(finding, actions, "thinking")
+            self._teller.offer(finding, actions, "thinking", text)
         self._note(finding, "sent", f"Phone: {text}", "thinking", "low")
         return True

@@ -384,7 +384,8 @@ class HouseRules:
                                 finding=f"rules:{key}" if len(batch) == 1 else None):
                     self._told.update(k for _, k, _ in batch)
                     if actions:
-                        self._teller.offer(f"rules:{key}", actions, "rules")
+                        self._teller.offer(f"rules:{key}", actions, "rules",
+                                           self._together(batch))
                     for urgent, k, text in batch:
                         self._note(f"rules:{k}", "sent", f"Phone: {text}", "rules", "low")
                         if not urgent:

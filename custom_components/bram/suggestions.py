@@ -24,10 +24,15 @@ ANNOUNCE_EVERY = 86400  # at most one phone message a day about suggestions
 MAX_WAITING = 10
 SOURCES = ("rules", "printers", "problems", "cameras")  # routine messages only
 WORDS = {"Stop these": "stop", "Less often": "less"}
+KINDS = {"rules": "watch", "printers": "printer", "problems": "problem", "cameras": "camera"}
 
 
 def _id(key: str) -> str:
     return "habit:" + hashlib.sha256(key.encode()).hexdigest()[:16]
+
+
+def _kind(key: str) -> str:
+    return KINDS.get(key.partition(":")[0], "BRAM")
 
 
 class Suggestions:
@@ -61,21 +66,22 @@ class Suggestions:
         self._save()
         if now - self.data["announced"] >= ANNOUNCE_EVERY:
             self.data["announced"] = now
-            self._hass.async_create_task(self._announce(known["text"]), "bram suggestion")
+            self._hass.async_create_task(self._announce(key, known["text"]), "bram suggestion")
         return True
 
-    async def _announce(self, text: str) -> None:
+    async def _announce(self, key: str, text: str) -> None:
         phones = self._entry.options.get(CONF_PHONES, [])
         if phones:
             await notify(self._hass, phones, "BRAM suggests a change",
-                         f"Fewer messages about: {text[:120]}. Tap to review.",
+                         f"Fewer {_kind(key)} messages: "
+                         f"{' '.join(text.split())[:120] or 'tap to see which'}. Tap to review.",
                          "bram_suggestion", safety=False, admins=True, actions=[], url=REVIEW)
 
     def review(self) -> list[dict[str, Any]]:
         now = dt_util.utcnow().timestamp()
         return [{
-            "id": _id(w["key"]), "title": "Fewer messages about this?",
-            "text": f"{w['text']} {w['why']}".strip(), "changes": [],
+            "id": _id(w["key"]), "title": f"Fewer {_kind(w['key'])} messages?",
+            "text": f"{self._said(w)} {w['why']}".strip(), "changes": [],
             "expires": w["at"] + EXPIRES,
             "choices": [*({"answer": WORDS[b["title"]], "label": b["title"],
                            "main": WORDS[b["title"]] == "stop"} for b in w["buttons"]),
@@ -115,6 +121,14 @@ class Suggestions:
     def answer_key(self, key: str, word: str, who: str) -> bool:
         """The same answer, for the suggestion about this key."""
         return self.answer(_id(key), word, who)
+
+    def _said(self, w: dict[str, Any]) -> str:
+        """What the message said. One saved without its words gets them from the last time
+        a phone was told, or at least says which message it was."""
+        text = w["text"] or (self._known(w["key"]) or {}).get("text", "")
+        if not text:
+            return f"A BRAM {_kind(w['key'])} message ({w['key'].partition(':')[2]})."
+        return f"The message: \"{' '.join(text.split())[:200]}\"."
 
     @callback
     def _save(self) -> None:

@@ -192,10 +192,12 @@ class Feed:
                 part.answered(pressed)
 
     @callback
-    def offer(self, key: str, actions: list[dict[str, str]], source: str) -> None:
-        """Buttons a phone was given, so BRAM's page can offer the same ones."""
+    def offer(self, key: str, actions: list[dict[str, str]], source: str,
+              text: str = "") -> None:
+        """Buttons a phone was given, with the words it was told, so BRAM's page can offer
+        the same ones."""
         if self.outbox is not None:
-            self.outbox.offer(key, actions, source)
+            self.outbox.offer(key, actions, source, text)
 
     @callback
     def send_printers(self, items: list[dict]) -> bool:
