@@ -570,7 +570,18 @@ function showMemory(view) {
       return input.checked ? `On for ${person.name}` : `Off for ${person.name}`;
     }));
     box.append(input, " Remember");
-    row.append(element("span", person.name), box);
+    row.append(element("span", person.name + (person.me ? " (you)" : "")), box);
+    if (!person.me) {
+      // Another name of yours, such as your Home Assistant user: one memory, not several.
+      const mine = element("button", "This is me", "small");
+      mine.type = "button";
+      mine.addEventListener("click", () => busy(mine, "memory-message", async () => {
+        if (!window.confirm(`Is ${person.name} you? What BRAM keeps for ${person.name} becomes yours, and chat as ${person.name} is chat as you from now on.`)) return "";
+        showMemory(await api("memory-person", { person: person.name, me: true }));
+        return `${person.name} is you now`;
+      }));
+      box.after(mine);
+    }
     return row;
   }));
   $("memory-card").hidden = !view.on && !view.items.length;
@@ -1074,6 +1085,8 @@ let questionsVoice = false;  // answering out loud: each question is spoken, the
 async function loadQuestions() {
   const view = await api("questions");
   $("questions").checked = view.on;
+  $("questions-remind").checked = view.remind;
+  $("questions-remind-box").hidden = !view.on || !view.telegram;
   const show = view.on && view.count > 0 && !view.asking;
   $("questions-bar").hidden = !show;
   $("questions-count").textContent = `BRAM has ${view.count} question${view.count === 1 ? "" : "s"} for you`;
@@ -1121,6 +1134,11 @@ $("questions").addEventListener("change", () => busy($("questions"), "questions-
   await api("questions", { on: $("questions").checked });
   await loadQuestions();
   return $("questions").checked ? "BRAM will ask when it has questions. They show on Home." : "BRAM won't ask questions.";
+}));
+$("questions-remind").addEventListener("change", () => busy($("questions-remind"), "questions-message", async () => {
+  await api("questions", { remind: $("questions-remind").checked });
+  await loadQuestions();
+  return $("questions-remind").checked ? "BRAM will remind you in Telegram, once a day at most." : "No reminders.";
 }));
 
 async function loadChat() {

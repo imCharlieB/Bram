@@ -583,6 +583,18 @@ async def _start(app: web.Application) -> None:
         app[TASKS].append(asyncio.create_task(_keep(app)))
     if app.get(THINKER) is not None:
         app[TASKS].append(asyncio.create_task(_think(app)))
+    if app.get(CONFIG) is not None:
+        app[TASKS].append(asyncio.create_task(_remind(app)))
+
+
+async def _remind(app: web.Application) -> None:
+    """Questions waiting: a reminder at most once a day, if the owner asked for one."""
+    while True:
+        await asyncio.sleep(300)
+        try:
+            await app[CONFIG].remind_questions(app[SETTINGS].channel("telegram").get("quiet", {}))
+        except Exception as err:  # noqa: BLE001 - a reminder must never stop the server
+            print(f"Question reminder skipped: {type(err).__name__}", file=sys.stderr)
 
 
 async def _think(app: web.Application) -> None:

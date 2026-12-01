@@ -19,7 +19,7 @@ import segno
 from aiohttp import web
 
 from . import second_factor
-from .alerts import Alerts, Outgoing
+from .alerts import Alerts, Outgoing, quiet_until
 from .audit import KINDS, Audit
 from .cameras import Cameras, FrigateError, for_home
 from .channels import TOKEN, ChannelError, Ntfy, Telegram, new_topic
@@ -153,6 +153,7 @@ class ConfigPage:
                          cleanup=self.cleanup, printers=self.printers, look=self.cameras.look,
                          memory=self.memory, cameras_seen=self.cameras.seen)
         self.chat.questions = self.questions
+        self.chat.owner = self._owner
         self.thinker: Thinker | None = None  # set by the server, which can reach the homes
         self.telegram = Telegram(settings, self._answer, talk=self._telegram_talk,
                                  hear=self.speech.hear)
@@ -1076,16 +1077,35 @@ class ConfigPage:
     async def _questions(self, request: web.Request) -> web.Response:
         waiting = self.questions.waiting()
         return _json({"on": self.questions.on, "count": len(waiting),
-                      "asking": self.questions.asking,
+                      "asking": self.questions.asking, "remind": self.questions.remind,
                       "telegram": self.telegram.ready()})
 
     async def _questions_on(self, request: web.Request) -> web.Response:
-        on = (await _body(request)).get("on")
+        body = await _body(request)
+        on, remind = body.get("on"), body.get("remind")
+        if isinstance(remind, bool):
+            self.questions.set_remind(remind)
+            self._audit.record("", "config page", "question reminders " + (
+                "on" if remind else "off"), "", "ok")
+            return await self._questions(request)
         if not isinstance(on, bool):
             return _json({"error": "Say on or off"}, 400)
         self.questions.set_on(on)
         self._audit.record("", "config page", "questions " + ("on" if on else "off"), "", "ok")
         return await self._questions(request)
+
+    async def remind_questions(self, quiet: dict) -> bool:
+        """Once a day at most, in Telegram, and never in its quiet hours."""
+        if not self.telegram.ready() or quiet_until(quiet, time.time()) is not None:
+            return False
+        text = self.questions.reminder()
+        if text is None:
+            return False
+        try:
+            await self.telegram.send(Outgoing("questions", "BRAM has questions", text, False))
+        except ChannelError:
+            return False
+        return True
 
     async def _questions_start(self, request: web.Request) -> web.Response:
         """BRAM's first question: here, out loud, or in Telegram. Answers come as messages."""
@@ -1117,10 +1137,14 @@ class ConfigPage:
     # --- memory: optional, off by default, seen and deleted here (E7, E10) ---
 
     def _memory_view(self) -> dict:
-        people = sorted({*self.memory.people(), self._owner(), *self.chat._off_for()},
+        owner = self._owner()
+        if owner != "owner" and "owner" in self.memory.people():
+            self.chat.is_me("owner")  # kept before the login was made: it was always the owner
+        people = sorted({*self.memory.people(), owner, *self.chat._off_for()},
                         key=str.casefold)
         return {"on": self.memory.on, "people": [
-            {"name": p, "on": self.chat.remembers(p) or not self.memory.on} for p in people],
+            {"name": p, "on": self.chat.remembers(p) or not self.memory.on,
+             "me": p == owner} for p in people],
             "items": [
             {"id": m["id"], "text": m["text"], "person": m["person"], "source": m["source"],
              "at": m["at"]} for m in self.memory.all()]}
@@ -1144,8 +1168,15 @@ class ConfigPage:
     async def _memory_person(self, request: web.Request) -> web.Response:
         body = await _body(request)
         person, on = body.get("person"), body.get("on")
-        if not isinstance(person, str) or not person.strip() or not isinstance(on, bool):
+        if not isinstance(person, str) or not person.strip():
             return _json({"error": "Choose a person"}, 400)
+        if body.get("me") is True:
+            self.chat.is_me(person.strip()[:64])
+            self._audit.record("server", "config page", "memory joined", "a name of the owner's",
+                               "ok", approver="owner")
+            return _json(self._memory_view())
+        if not isinstance(on, bool):
+            return _json({"error": "Choose on or off"}, 400)
         self.chat.set_person(person.strip()[:64], on)
         self._audit.record("server", "config page", "memory on" if on else "memory off",
                            "for one person", "ok", approver="owner")

@@ -275,6 +275,9 @@ When it has questions, Home shows how many above the chat, with three ways to an
 - **Answer here**: the first question appears in the chat. Answer it like any message.
 - **Ask out loud**: BRAM says each question, then listens for about 8 seconds by itself. Tap the microphone when you are done. Needs hearing and speaking set up under **Settings > Voice**.
 - **Ask me in Telegram**: the questions go to your linked Telegram, and you answer there.
+- Or just say **ask me** (or "any questions?") in chat, Assist, or Telegram.
+
+With Telegram linked, **Remind me in Telegram when questions are waiting** under the same setting sends one short message, at most once a day and never in Telegram's quiet hours, saying how many are waiting. Reply **ask me** to start. The bar on Home shows only while a question is waiting. A device is asked about only after 3 days without reporting, counted across Home Assistant restarts.
 
 One question at a time. Say **skip** for one you would rather not answer, and **that's all** to stop; after 10 minutes without an answer it stops by itself. Each answer is said back as it is made, and nothing changes without one. A question you skipped or kept comes back after 30 days at the earliest. Smoke, gas, leak, and other safety devices and alerts are never asked about. Messages can only be answered with Home Assistant's BRAM on 0.87.0 or later.
 

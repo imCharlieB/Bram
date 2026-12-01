@@ -131,3 +131,34 @@ async def test_that_is_all_ends_and_silence_forgets(env):
     env.q.start()
     env.now += 11 * 60  # forgotten: the next message is an ordinary one
     assert await env.q.answer("kitchen") is None
+
+
+def test_a_restart_of_home_assistant_does_not_start_the_count_again(env):
+    env.q.set_on(True)
+    env.device("Old plug", "switch", "unavailable", area="Den", since=env.now - 2 * DAY)
+    assert env.q.waiting() == []  # two days: not yet
+    env.now += 2 * DAY
+    env.device("Old plug", "switch", "unavailable", area="Den", since=env.now - 60)  # restarted
+    assert "has not reported in 4 days" in env.q.waiting()[0].text
+
+
+def test_a_reminder_at_most_once_a_day_only_if_asked_for(env):
+    env.q.set_on(True)
+    env.device("Hall lamp", "light")
+    assert env.q.reminder() is None  # not asked for
+    env.q.set_remind(True)
+    assert env.q.reminder().startswith("I have 1 question for you")
+    assert env.q.reminder() is None
+    env.now += DAY
+    assert env.q.reminder() is not None
+    env.now += DAY
+    env.q.start()
+    assert env.q.reminder() is None  # being asked now
+
+
+@pytest.mark.parametrize("said", ["ask me", "OK, ask away", "What are your questions?",
+                                  "Bram, any questions?"])
+def test_the_owner_can_start_them_in_their_own_words(said):
+    from bram.questions import ASK_ME
+    assert ASK_ME.search(said)
+    assert not ASK_ME.search("Ask me again tomorrow about the hallway lights")

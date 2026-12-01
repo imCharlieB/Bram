@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.88.0
+
+Update the BRAM Server (pull the new image). Home Assistant needs no update.
+
+- **This is me** in **Settings > Memory > People**: your other names, such as your Home Assistant user, become you, with one memory and one conversation. What was kept as "owner" before you made a login is now yours.
+- **Questions from BRAM** can remind you in Telegram, at most once a day, when questions are waiting. Say "ask me" in chat, Assist, or Telegram to start them.
+- A device that stopped reporting is asked about after 3 days even if Home Assistant restarted in between.
+
 ## 0.87.4
 
 Update both: Home Assistant's BRAM in HACS, and the BRAM Server (pull the new image).

@@ -158,6 +158,19 @@ class Memory:
         rows = self._db.execute("SELECT person FROM memory UNION SELECT person FROM talk")
         return sorted({r[0] for r in rows}, key=str.casefold)
 
+    def move(self, old: str, new: str) -> None:
+        """What was kept under one name, now kept under another. The newer conversation
+        is the one kept."""
+        with self._db:
+            self._db.execute("UPDATE memory SET person = ? WHERE person = ?", (new, old))
+            last = {name: self._db.execute("SELECT MAX(at) FROM talk WHERE person = ?",
+                                           (name,)).fetchone()[0] or 0 for name in (old, new)}
+            if last[old] > last[new]:
+                self._db.execute("DELETE FROM talk WHERE person = ?", (new,))
+                self._db.execute("UPDATE talk SET person = ? WHERE person = ?", (new, old))
+            else:
+                self._db.execute("DELETE FROM talk WHERE person = ?", (old,))
+
     def forget_person(self, person: str) -> int:
         """Everything kept for one person, when they opt out (E10)."""
         with self._db:

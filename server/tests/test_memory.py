@@ -173,3 +173,16 @@ async def test_a_correction_offers_to_be_remembered(env):
     reply = await env.chat.ask("web:a", "No, my sister is Ann", person="Al")
     assert reply.facts[-1] == 'To keep this, say "Remember that..."'
     assert env.memory.all() == []  # only what someone asks for is kept
+
+
+async def test_the_owners_other_names_are_one_person(env):
+    env.on = True
+    env.chat.owner = lambda: "al"
+    await env.chat.ask("ha:x", "Remember that Joe is our neighbor", person="Al Smith")
+    await env.chat.ask("web:a", "Remember that I like it cool", person="")  # before a login
+    await env.chat.ask("ha:x", "Remember that I like tea", person="Bea")
+    assert {m["person"] for m in env.memory.all()} == {"Al Smith", "al", "Bea"}
+    env.chat.is_me("Al Smith")
+    assert {m["person"] for m in env.memory.all()} == {"al", "Bea"}  # Bea stays herself
+    await env.chat.ask("ha:x", "Remember that the cat is Max", person="al smith")
+    assert [m["person"] for m in env.memory.all()].count("al") == 3

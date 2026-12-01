@@ -49,7 +49,7 @@ from .monitors import Monitors
 from .pairing import Pairing
 from .patterns import unusual_text
 from .personality import style
-from .questions import Questions
+from .questions import ASK_ME, Questions
 from .settings import Settings
 from .trends import harder_text
 from .usage import usage_text
@@ -240,6 +240,30 @@ class Chat:
         return (self._memory is not None and self._memory.on
                 and person.casefold() not in {p.casefold() for p in self._off_for()})
 
+    owner: Callable[[], str] = staticmethod(lambda: "owner")  # the name the owner logs in with
+
+    def _me(self) -> list[str]:
+        return list(self._settings.channel("memory").get("me", []))
+
+    def same(self, person: str) -> str:
+        """The owner under any name they marked as theirs, such as their Home Assistant
+        user, is one person: one memory, one conversation."""
+        if person == "owner" or person.casefold() in {p.casefold() for p in self._me()}:
+            return self.owner()
+        return person
+
+    def is_me(self, person: str) -> None:
+        """The owner says this name is theirs: what was kept for it becomes theirs."""
+        owner = self.owner()
+        if person.casefold() == owner.casefold():
+            return
+        if person != "owner":
+            rest = [p for p in self._me() if p.casefold() != person.casefold()]
+            self._settings.update_channel("memory", {"me": [*rest, person][-20:]})
+        if self._memory is not None:
+            self._memory.move(person, owner)
+        self._conversations.pop(f"person:{person}", None)
+
     def set_person(self, person: str, on: bool) -> None:
         """A person turns memory on or off for themselves; off forgets what was theirs."""
         rest = [p for p in self._off_for() if p.casefold() != person.casefold()]
@@ -344,8 +368,11 @@ class Chat:
         text = text.strip()[:MAX_TEXT]
         if not text:
             raise ModelError("Say something first")
-        person = clean(person, 64) or "owner"
+        person = self.same(clean(person, 64) or "owner")
         # While BRAM is asking its questions, a message is the answer to the one asked.
+        if (self.questions is not None and not self.questions.asking and self.questions.on
+                and ASK_ME.search(text)):
+            return Reply(self.questions.start(), [])
         if self.questions is not None and (said := await self.questions.answer(text)):
             return Reply(said, [])
         if (handled := self._remembering(text, person)) is not None:

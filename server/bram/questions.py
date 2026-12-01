@@ -25,6 +25,7 @@ ASK_AGAIN = 30 * 86400  # a question answered "keep" or skipped comes back after
 SILENT_DAYS = 3  # a device quiet this long is asked about
 ANSWERS = (0, 87)  # Home Assistant takes answers to suggestions from this version
 SESSION = 10 * 60  # questions stop waiting for an answer after this much silence
+REMIND_EVERY = 86400  # at most one reminder a day that questions are waiting
 MAX_ROOMS = 3  # rooms asked about at a time, so it is never a long list
 MAX_ROOM = 40
 SAFETY = ("leak", "smoke", "co", "gas", "heat", "hazard")
@@ -45,6 +46,11 @@ KEEP = re.compile(r"\b(?:keep|leave|fine|ok(?:ay)?|good|yes|yeah|yep|useful|want
 GONE = re.compile(r"\b(?:no|nope|not (?:any ?more|using|used)|gone|removed|got rid|sold|"
                   r"broke|dead|threw|retired|don'?t (?:use|have))\b", re.I)
 USING = re.compile(r"\b(?:yes|yeah|yep|still|using|in use|keep|need it|battery|fix)\b", re.I)
+# "Ask me", "what are your questions?": the owner starts them in their own words.
+ASK_ME = re.compile(r"^\W*(?:(?:ok(?:ay)?|sure|yes|go ahead|bram)\W+)*(?:ask (?:me|away)|"
+                    r"(?:what are |let'?s hear |go ahead with )?(?:your|the) questions|"
+                    r"(?:any|got any|do you have(?: any)?) questions)(?:\W+(?:now|please))?\W*$",
+                    re.I)
 ROOM = re.compile(r"^(?:it'?s |it is |that'?s |that is )?(?:in |on |at )?(?:the |my |our )?",
                   re.I)
 
@@ -86,6 +92,28 @@ class Questions:
         if not on:
             self._asking = []
 
+    @property
+    def remind(self) -> bool:
+        return bool(self._saved().get("remind"))
+
+    def set_remind(self, on: bool) -> None:
+        self._settings.update_channel(CHANNEL, {"remind": bool(on)})
+
+    def reminder(self) -> str | None:
+        """Once a day at most, while questions wait and none are being asked. Marked as
+        sent here, so a reminder that cannot be sent is not tried again all day."""
+        if not self.on or not self.remind or self.asking:
+            return None
+        now = self._clock()
+        if now - self._saved().get("reminded", 0) < REMIND_EVERY:
+            return None
+        count = len(self.waiting())
+        if not count:
+            return None
+        self._settings.update_channel(CHANNEL, {"reminded": now})
+        return (f"I have {count} question{'' if count == 1 else 's'} for you. Answer when you "
+                "like: reply \"ask me\", or use Answer here on BRAM's Home page.")
+
     def rooms(self, house_id: str) -> dict[str, str]:
         """Rooms the owner gave for devices Home Assistant has none for."""
         return dict(self._saved().get("rooms", {}).get(house_id, {}))
@@ -117,6 +145,10 @@ class Questions:
             return now - asked.get(key, 0) >= ASK_AGAIN
 
         homes = dict(self._pairing.houses())
+        # When each device was first seen not reporting. Home Assistant starts its own count
+        # again at each restart, so this one is kept here.
+        was_down = self._saved().get("down", {})
+        down: dict[str, float] = {}
         for house_id, world in self._worlds().items():
             if house_id not in homes or not world.live:
                 continue
@@ -138,6 +170,9 @@ class Questions:
                     continue
                 name = _short(event.name or event.entity_id, 60)
                 since = event.detail.get("since")
+                mark = f"{house_id}:{event.entity_id}"
+                if event.state in DOWN and isinstance(since, (int, float)):
+                    since = down[mark] = min(since, was_down.get(mark, since))
                 if (event.state in DOWN and isinstance(since, (int, float))
                         and now - since >= SILENT_DAYS * 86400
                         and event.entity_id not in retired
@@ -156,6 +191,11 @@ class Questions:
                         "can't find it when you ask about a room.",
                         {"entity_id": event.entity_id, "name": name}))
             found += silent[:3] + roomless[:MAX_ROOMS]
+        # Homes not live now keep what was known of them.
+        live = {h for h, w in self._worlds().items() if h in homes and w.live}
+        down |= {k: v for k, v in was_down.items() if k.partition(":")[0] not in live}
+        if down != was_down:
+            self._settings.update_channel(CHANNEL, {"down": dict(list(down.items())[-500:])})
         return found
 
     # --- asking ---
