@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.88.2
+
+Update the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- Each part of the brain stays lit for as long as something is going on there, like a real brain: red while something is down, amber while something needs you, and its own color while busy, such as lights on, a print going, or a camera seeing something.
+
 ## 0.88.1
 
 Update the BRAM Server (pull the new image), then press Ctrl+F5.

@@ -1700,13 +1700,13 @@ function showSystems(brain) {
   if (people.length) list.push({ name: "People", value: `${home.length} of ${people.length} home`, hot: "" });
   if (shut.length) list.push({ name: "Security", value: open ? `${open} open` : "all shut", hot: open ? "warn" : "" });
   if (safety.length) list.push({ name: "Safety", value: alarm.length ? `${alarm.length} alarm` : "all clear", hot: alarm.length ? "bad" : "" });
-  if (cool.length) list.push({ name: "Climate", value: `${busy.length} running`, hot: "" });
-  if (lights.length) list.push({ name: "Lights", value: `${lit.length} on`, hot: "" });
+  if (cool.length) list.push({ name: "Climate", value: `${busy.length} running`, hot: "", on: busy.length > 0 });
+  if (lights.length) list.push({ name: "Lights", value: `${lit.length} on`, hot: "", on: lit.length > 0 });
   if (printers.length) {
     const printing = printers.filter((p) => p.state === "printing"), wrong = printers.find((p) => p.state === "failing" || p.problem);
     // Amber says why: which printer, and what it reports.
     const why = wrong && `${wrong.name || "Printer"}: ${wrong.state === "failing" ? "integration failing" : wrong.problem_text || "problem"}`;
-    list.push({ name: "Printers", value: why ? (why.length > 28 ? why.slice(0, 27) + "…" : why) : printing.length ? `${printing[0].progress ?? "--"}%` : PRINTER[printers[0].state] || "idle", hot: wrong ? "warn" : "" });
+    list.push({ name: "Printers", value: why ? (why.length > 28 ? why.slice(0, 27) + "…" : why) : printing.length ? `${printing[0].progress ?? "--"}%` : PRINTER[printers[0].state] || "idle", hot: wrong ? "warn" : "", on: printing.length > 0 });
   }
   if (world.monitors.length) {
     const upNow = world.monitors.filter((m) => m.up).length, down = world.monitors.filter((m) => m.up === false);
@@ -1718,10 +1718,12 @@ function showSystems(brain) {
   const cams = (world.cameraView?.cameras || []).filter((c) => c.on);
   if (cams.length) {
     const blind = cams.filter((c) => c.offline);
-    list.push({ name: "Cameras", value: blind.length ? `${cameraName(blind[0].name)}: no picture` : `${cams.length} watching`, hot: blind.length ? "warn" : "" });
+    // Seeing something now: a detection in the last two minutes.
+    const looking = cams.some((c) => c.last && Date.now() / 1000 - c.last.start < 120);
+    list.push({ name: "Cameras", value: blind.length ? `${cameraName(blind[0].name)}: no picture` : `${cams.length} watching`, hot: blind.length ? "warn" : "", on: looking });
   }
   list.push({ name: "Model", value: brain.model ? brain.model.split(":")[0].slice(0, 16) : "none", hot: brain.model ? "" : "warn" });
-  list.push({ name: "Messages", value: `${brain.sent_today} today`, hot: "" });
+  list.push({ name: "Messages", value: `${brain.sent_today} today`, hot: "", on: (brain.decisions || []).some((d) => d.what === "sent" && brain.now - d.at < 120) });
   list.push({ name: "Learning", value: `${Math.min(brain.nights, 14)} of 14 nights`, hot: "" });
   deck.orbit(list);
 }

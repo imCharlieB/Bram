@@ -85,13 +85,15 @@ const bramHolo = (() => {
   camera.position.set(0, .4, 7.6); camera.lookAt(0, .05, 0);
   const brain = new THREE.Group(); scene.add(brain);
 
-  const PULSES = 8;
+  const PULSES = 8, STEADY = 8;
   const uniforms = {
     uTime: { value: 0 }, uBuild: { value: 0 }, uLevel: { value: 0 }, uScan: { value: 0 },
     uPulse: { value: Array.from({ length: PULSES }, () => new THREE.Vector4(0, 0, 0, -99)) },
     uPulseColor: { value: Array.from({ length: PULSES }, () => new THREE.Color(1, 1, 1)) },
     uLit: { value: new THREE.Vector4(0, 0, 0, 0) }, uLitColor: { value: new THREE.Color(1, 1, 1) },
     uMode: { value: new THREE.Vector4(0, 0, 0, 0) }, uModeColor: { value: new THREE.Color(1, 1, 1) },
+    uSteady: { value: Array.from({ length: STEADY }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    uSteadyColor: { value: Array.from({ length: STEADY }, () => new THREE.Color(1, 1, 1)) },
     uPix: { value: renderer.getPixelRatio() }, uFlicker: { value: 1 },
   };
   const geo = new THREE.BufferGeometry();
@@ -105,6 +107,7 @@ const bramHolo = (() => {
       uniform float uTime, uBuild, uLevel, uScan, uPix, uFlicker;
       uniform vec4 uPulse[${PULSES}]; uniform vec3 uPulseColor[${PULSES}];
       uniform vec4 uLit; uniform vec3 uLitColor; uniform vec4 uMode; uniform vec3 uModeColor;
+      uniform vec4 uSteady[${STEADY}]; uniform vec3 uSteadyColor[${STEADY}];
       attribute vec3 aStart; attribute float aFold, aDelay;
       varying vec3 vColor; varying float vAlpha;
       void main() {
@@ -130,6 +133,12 @@ const bramHolo = (() => {
         }
         // an event: one region glows in that system's color
         float lit = uLit.w * smoothstep(.75, .1, distance(position, uLit.xyz));
+        // something going on: its part glows for as long as it lasts
+        for (int i = 0; i < ${STEADY}; i++) {
+          if (uSteady[i].w <= 0.) continue;
+          float s = uSteady[i].w * smoothstep(.7, .1, distance(position, uSteady[i].xyz));
+          base = mix(base, uSteadyColor[i], min(1., s * 1.2)); glow += s * 1.4; lit += s * .6;
+        }
         base = mix(base, uLitColor, lit); glow += lit * 1.2;
         // what BRAM is doing: thinking in the front, speaking and hearing on the left, as people do
         float busy = uMode.w * smoothstep(.85, .1, distance(position, uMode.xyz));
@@ -426,6 +435,38 @@ const bramHolo = (() => {
   // What BRAM is doing lights its own part, for as long as it lasts.
   const DOING = { think: ["planning", 0xbff6ff], speak: ["speech", 0xff4fd8], listen: ["hearing", 0x5dff9d] };
   let doing = 0;
+  // Parts with something going on: [region, color, strength]; strengths ease in and out.
+  let steady = [];
+  const steadyNow = new Map();
+  function busyParts(list) {
+    const want = new Map();
+    for (const s of list) {
+      const part = KINDS[s.name]?.[1];
+      if (!part || (!s.hot && !s.on)) continue;
+      const strength = s.hot === "bad" ? 1 : s.hot === "warn" ? .7 : .45;
+      // Two systems on one part: the more urgent one shows.
+      if (!want.has(part) || want.get(part)[1] < strength) want.set(part, [s.hot ? HOT[s.hot] : new THREE.Color(s.hue || "#2fe6ff"), strength, s.hot === "bad"]);
+    }
+    steady = [...want].slice(0, STEADY);
+  }
+  function steadyFrame(t, dt) {
+    const target = new Map(steady.map(([part, v]) => [part, v]));
+    for (const part of new Set([...steadyNow.keys(), ...target.keys()])) {
+      const was = steadyNow.get(part) || { k: 0, color: new THREE.Color(), bad: false };
+      const goal = target.get(part);
+      if (goal) { was.color.copy(goal[0]); was.bad = goal[2]; }
+      was.k += ((goal ? goal[1] : 0) - was.k) * Math.min(1, dt * 2);
+      if (!goal && was.k < .01) steadyNow.delete(part); else steadyNow.set(part, was);
+    }
+    let i = 0;
+    for (const [part, s] of steadyNow) {
+      if (i >= STEADY) break;
+      const breathe = s.bad ? .75 + .25 * Math.sin(t * 3) : .85 + .15 * Math.sin(t * 1.2);
+      uniforms.uSteady.value[i].set(...REGIONS[part], s.k * breathe);
+      uniforms.uSteadyColor.value[i].copy(s.color); i++;
+    }
+    for (; i < STEADY; i++) uniforms.uSteady.value[i].w = 0;
+  }
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function pulseAt(at, color, t) {
     uniforms.uPulse.value[slot].set(at[0], at[1], at[2], t);
@@ -457,6 +498,7 @@ const bramHolo = (() => {
       uniforms.uLit.value.set(lit.at[0], lit.at[1], lit.at[2], k);
       if (!k) lit = null;
     }
+    steadyFrame(t, dt);
     const now = DOING[mode];
     doing += ((now ? 1 : 0) - doing) * .06;
     if (now) { uniforms.uMode.value.set(...REGIONS[now[0]], 0); uniforms.uModeColor.value.set(now[1]); }
@@ -536,6 +578,7 @@ const bramHolo = (() => {
 
     // --- what the deck tells it ---
     function orbit(list) {
+      busyParts(list);
       const wanted = list.filter((s) => KINDS[s.name]);
       for (const n of nodes) if (!wanted.some((s) => s.name === n.name)) {
         scene.remove(...n.parts); n.tag.remove();

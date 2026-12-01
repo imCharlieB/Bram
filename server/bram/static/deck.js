@@ -128,7 +128,7 @@ const deck = (() => {
   }
 
   // The systems on the orbit: [{name, value, hot: "" | "warn" | "bad"}]
-  function orbit(list) { systems = list; window.bramHolo?.orbit(list); }
+  function orbit(list) { systems = list; window.bramHolo?.orbit(list.map((s) => ({ ...s, hue: HUES[s.name] || color.main }))); }
 
   // Something happened in one system: it flashes and a pulse runs into the brain.
   function pulse(name, kind = "main") {
