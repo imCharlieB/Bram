@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.88.1
+
+Update the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- The brain lights the right part for everything: motion and other sensors light Home Assistant's part, camera detections light the back even when not sent to your phone, and printers starting or finishing, monitors, and the router going down or coming back light their own parts. Before, motion and these lit a random spot.
+
 ## 0.88.0
 
 Update the BRAM Server (pull the new image). Home Assistant needs no update.

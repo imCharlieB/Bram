@@ -529,6 +529,13 @@ function showLooking(view, on) {
     if (first || Date.now() / 1000 - event.start > 300) continue;
     cameraWindow(camera, event);
   }
+  for (const camera of on) {
+    const event = camera.last, key = event && `seen:${event.id}`;
+    if (!event || seen.cameras.has(key)) continue;
+    const fresh = seen.camerasReady && Date.now() / 1000 - event.start <= 300;
+    seen.cameras.add(key);
+    if (fresh && !event.told) deck.pulse("Cameras");
+  }
   seen.camerasReady = true;
 }
 
@@ -620,6 +627,8 @@ async function loadMemory() {
 }
 
 function showRouter(view) {
+  if (world.router?.url && view.url && Boolean(world.router.connected) !== Boolean(view.connected))
+    happen(view.connected ? "Router answering" : "Router not answering", view.connected ? "" : "bad", "", "Router");
   world.router = view;
   $("router-url").value = view.url;
   $("router-secret").value = "";
@@ -1200,9 +1209,11 @@ function systemOf(device) {
   if (device.kind === "lock" || device.kind === "opening") return "Security";
   if (device.kind === "climate") return "Climate";
   if (device.kind === "light") return "Lights";
-  if (device.kind === "motion") return "House";
-  return "";
+  // A camera's own detections are seeing, at the back; other sensors are feeling what comes in.
+  if (device.kind === "motion" && CAMERA_WORDS.test(`${device.name || ""} ${device.id || ""}`)) return "Cameras";
+  return "Home Assistant";
 }
+const CAMERA_WORDS = /\b(?:person|people|animal|pet|dog|cat|vehicle|car|package|face|visitor|doorbell|cam(?:era)?)\b/i;
 
 async function loadHouse() {
   const { homes, alerts, printers, rooms: occupancy } = await api("house");
@@ -1222,6 +1233,11 @@ async function loadHouse() {
   }
   const devices = [...groups.values()].flat();
   world.devicesNow = devices;
+  for (const p of printers) {
+    const before = (world.printersNow || []).find((x) => x.id === p.id);
+    if (before && before.state !== p.state && p.state !== "unknown" && before.state !== "unknown")
+      happen(`${p.name || "Printer"}: ${PRINTER[p.state] || p.state}`, p.state === "failed" ? "warn" : "", p.area || "", "Printers");
+  }
   world.printersNow = printers;
   world.alertsNow = alerts;
   world.urgentNow = urgent;
@@ -1368,7 +1384,8 @@ function popUp(key, kind, title, text, detail = "", link = null, picture = "", a
   win.append(frame, element("i", undefined, "wire"));
   box.append(win);
   unfold(win);
-  deck.pulse("", kind === "bad" ? "bad" : kind === "warn" ? "warn" : "main");
+  const system = { camera: "Cameras", monitor: "Monitors", "monitor-back": "Monitors", house: "Home Assistant", "house-back": "Home Assistant" }[key.split(":")[0]] || "";
+  deck.pulse(system, kind === "bad" ? "bad" : kind === "warn" ? "warn" : "main");
   if (kind !== "bad") setTimeout(() => { if (!win.dataset.held) closePop(key); }, kind === "warn" ? 30000 : 15000);
 }
 
