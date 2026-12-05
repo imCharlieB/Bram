@@ -80,6 +80,7 @@ PRIVATE = [("GET", "status"), ("GET", "log"), ("GET", "settings"), ("POST", "set
            ("POST", "camera-quiet"), ("POST", "camera-allow"),
            ("POST", "camera-scene"), ("POST", "camera-learn"), ("POST", "camera-forget"),
            ("POST", "camera-setup"), ("POST", "camera-purpose"), ("GET", "camera-event"),
+           ("GET", "guide"), ("POST", "guide"),
            ("POST", "speech-server-preview"),
            ("GET", "camera-live"), ("GET", "router"), ("POST", "router"), ("POST", "router-off"),
            ("GET", "memory"), ("POST", "memory-on"), ("POST", "memory-add"),
@@ -780,3 +781,25 @@ async def test_questions_are_started_on_the_page_and_answered_in_chat(page, monk
     assert reply == {"text": "Got it: Lamp is in den. That was the last one. Thanks.",
                      "facts": [], "asking": False}
     assert questions.rooms("h") == {"x.lamp": "den"}
+
+
+async def test_the_setup_guide(page):
+    """It shows what is set and what is left, and saves the answers only with the password."""
+    page.settings.create_login("Owner", PASSWORD)
+    await page.login()
+    view = await (await page.get("/api/guide")).json()
+    assert view["paired"] is False and view["done"] is None and view["ha"] == {}
+    answers = {"server": {"keep_history": True, "timezone": "UTC", "memory": True, "think": True,
+                          "questions": True, "page_url": "https://bram.example.org"}}
+    assert (await page.post("guide", answers)).status == 403  # the password first
+    response = await page.post("guide", {**answers, "confirm": PASSWORD})
+    assert response.status == 200, await response.text()
+    saved = page.settings.all()
+    assert saved["keep_history"] and saved["think"] and saved["page_url"] == (
+        "https://bram.example.org/")
+    assert page.settings.channel("memory")["on"] is True
+    view = await (await page.get("/api/guide")).json()
+    assert view["done"] and view["server"]["questions"] is True
+    bad = {"server": {"think": "yes"}, "confirm": PASSWORD}
+    assert (await page.post("guide", bad)).status == 400
+

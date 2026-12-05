@@ -778,3 +778,13 @@ async def test_the_oven_is_only_asked_of_the_owners_phone(env):
     assert "how long" in reply.text and len(asked) == 1
     reply = await env.chat.ask("k", "turn the oven off", house=env.house)
     assert reply.text == "Kitchen Range was turned off." and asked[-1][0] == {"what": "stop"}
+
+
+async def test_help_me_set_up_is_answered_by_code(env):
+    """What is set up and what is left, with where to finish it; the model is never asked."""
+    reply = await env.chat.ask("k", "help me set up")
+    assert reply.text.startswith("1 of 7 done. Left: Home Assistant connected, history")
+    assert "Settings, Homes, Run setup" in reply.text and env.seen == []
+    env.settings.update({"page_url": "https://bram.example.org/"})
+    reply = await env.chat.ask("k", "what's left to set up?")
+    assert reply.text.endswith("Open it here: https://bram.example.org/#setup")

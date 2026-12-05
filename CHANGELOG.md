@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.99.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- **A setup guide.** The first time you sign in, BRAM asks one thing at a time, with what it recommends already picked: connect Home Assistant, which phones, what to watch, your model, history, memory, thinking, learning, questions, your cameras, night hours, and control. **Set it all up** and your password sets everything, in BRAM and in Home Assistant, with every check for what you share turned on. Run it again from **Settings > Homes > Run setup**.
+- **"Help me set up"** in chat says what is done, what is left, and where to open the guide.
+- Rule A10 has a second exception, by the owner's decision: the setup guide may change BRAM's own settings in Home Assistant once you confirm with your password. Home Assistant accepts only those settings, checks each, and writes every change to its log.
 ## 0.98.3
 
 Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.

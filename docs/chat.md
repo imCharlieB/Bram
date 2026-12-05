@@ -55,6 +55,7 @@ Your model reads only a short summary of the home with each question, plus every
 | "Has Mom passed Walmart yet?" | Also **Look places up on OpenStreetMap**, under **Privacy** |
 | "How long did the AC run each day?" "Is the bedroom thermostat reading right?" | **Keep history** on, on BRAM's History page |
 | "Delete hall motion readings older than 90 days" | **Keep history** on. You confirm the list on the page |
+| "Help me set up" "What's left to set up?" | Nothing: it says what is done and what is left, and where to open the setup guide. Chat itself never changes a setting |
 
 ### Memory
 

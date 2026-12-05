@@ -90,7 +90,8 @@ Quiet hours here affect only Home Assistant's messages.
 | Settings > Personality | Mode, custom style | Professional |
 | Settings > Voice | Hearing, speaking, voice name | Off |
 | Settings > Memory | On or off; what BRAM remembers, each with Change and Delete; Forget everything | Off |
-| Settings > Homes | BRAM's address for links: where tapping a BRAM message on your phone opens this page | The address Home Assistant connects to |
+| Settings > Homes | Run setup: the setup guide, which asks and sets everything, here and in Home Assistant | |
+| | BRAM's address for links: where tapping a BRAM message on your phone opens this page | The address Home Assistant connects to |
 | Settings > Router | OPNsense address, API key and secret | None |
 | Settings > Cameras | Frigate address, and a Frigate username and password for its login port | None |
 | Settings > Cameras, each camera's page | Watch this camera | Off |

@@ -341,6 +341,14 @@ class Feed:
         if (isinstance(data, dict) and data.keys() == {"type", "url"} and data["type"] == "page"):
             set_address(self._hass, data["url"])  # where a tap on a message opens BRAM's page
             return
+        if (isinstance(data, dict) and data.keys() == {"type", "id", "set"}
+                and data["type"] == "settings" and isinstance(data["id"], str)
+                and len(data["id"]) <= 32):
+            # The owner's choices from BRAM's setup guide, confirmed there with their password.
+            from .guide import apply
+            self.send({"type": "result", "id": data["id"],
+                       "result": apply(self._hass, self._entry, data["set"])})
+            return
         if isinstance(data, dict) and data.get("type") == "oven" and len(self._acting) < 3:
             task = self._hass.async_create_task(self._oven(data), "bram oven")
             self._acting.add(task)

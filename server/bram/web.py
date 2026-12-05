@@ -92,6 +92,7 @@ CAMERA_QUIET = (0, 44)  # and what the owner said is not news from this one
 CAMERA_PURPOSE = (0, 90)  # and takes "send none" from a camera set to Don't tell me
 CAMERA_NEWER = (0, 94)  # and anyone, a stranger at once, and crying
 PAGE_LINKS = (0, 95)  # and opens this page at the address the owner chose
+SETUP = (0, 99)  # and takes the setup guide's choices
 DESCRIBE_PICTURE = (
     "You describe one picture from a home security camera. Say what is visible in one or two "
     "short, plain sentences: people, vehicles, animals, packages, and what they are doing. "
@@ -243,6 +244,8 @@ class ConfigPage:
             web.post("/api/chat-clear", self._private(self._chat_clear)),
             web.get("/api/questions", self._private(self._questions)),
             web.post("/api/questions", self._private(self._questions_on)),
+            web.get("/api/guide", self._private(self._setup_view)),
+            web.post("/api/guide", self._confirmed(self._setup_apply)),
             web.post("/api/questions-start", self._private(self._questions_start)),
             web.get("/api/memory", self._private(self._get_memory)),
             web.post("/api/memory-on", self._confirmed(self._memory_on)),
@@ -1484,6 +1487,83 @@ class ConfigPage:
                 if not _older(self._worlds()[house_id].version, CAMERA_ZONES):
                     await self._send_house(house_id, {"type": "camera_zones", "zones": {
                         n: self.cameras.zones.get(n, []) for n in names}})
+
+    setup_send: Callable | None = None  # the guide's choices to Home Assistant
+
+    def _setup_house(self) -> str | None:
+        houses = [h for h, _ in self._pairing.houses()]
+        return houses[0] if houses else None
+
+    async def _setup_view(self, request: web.Request) -> web.Response:
+        """What the setup guide asks about, with what is set now and what was found."""
+        house_id = self._setup_house()
+        world = self._worlds().get(house_id or "")
+        linked = house_id is not None and house_id in self._connected()
+        ready = linked and world is not None and not _older(world.version, SETUP)
+        found = (await self._look_up(house_id, "setup", "") or {}) if (
+            ready and self._look_up is not None) else {}
+        saved = self._settings.all()
+        return _json({
+            "paired": house_id is not None, "linked": linked,
+            "ha_ready": bool(found.get("settings")), "ha_version": world.version if world else "",
+            "ha": found, "done": self._settings.channel("setup").get("done"),
+            "server": {"model": saved["model"], "model_url": saved["model_url"],
+                       "keep_history": saved["keep_history"], "think": saved["think"],
+                       "memory": bool(self._settings.channel("memory").get("on")),
+                       "questions": self.questions.on, "page_url": saved["page_url"]},
+            "cameras": {**{k: v for k, v in self.cameras.view().items()
+                           if k in ("url", "connected", "cameras")}}})
+
+    async def _setup_apply(self, body: dict) -> web.Response:
+        """The owner's answers, confirmed with their password: BRAM's own settings here, and
+        Home Assistant's there, which checks each and logs it (A10)."""
+        server, ha, cams = body.get("server") or {}, body.get("ha"), body.get("cameras") or []
+        if not isinstance(server, dict) or not isinstance(cams, list) or (
+                ha is not None and not isinstance(ha, dict)):
+            return _json({"error": "Not a valid setup"}, 400)
+        try:
+            for name in ("keep_history", "think", "memory", "questions"):
+                if name in server and not isinstance(server[name], bool):
+                    raise ValueError(f"Choose yes or no for {name}")
+            zone = server.get("timezone")
+            if server.get("keep_history") and zone not in available_timezones():
+                raise ValueError("Unknown time zone")
+            if "page_url" in server:
+                self._settings.update({"page_url": page_address(str(server["page_url"]))})
+            if "keep_history" in server:
+                self._settings.update({"keep_history": server["keep_history"],
+                                       **({"timezone": zone} if zone else {})})
+            if "think" in server:
+                self._settings.update({"think": server["think"]})
+            if "memory" in server:
+                self._settings.update_channel("memory", {"on": server["memory"]})
+            if "questions" in server:
+                self.questions.set_on(server["questions"])
+            for camera in cams:
+                if not isinstance(camera, dict):
+                    raise ValueError("Not a valid camera")
+                name = camera.get("name")
+                if camera.get("on") is True and name not in self.cameras.chosen():
+                    self.cameras.choose(name, True)
+                if name in self.cameras.chosen():
+                    if camera.get("purpose") is not None:
+                        self.cameras.set_purpose(name, camera["purpose"])
+                    if isinstance(camera.get("describe"), bool) and self._settings.all()["model"]:
+                        self.cameras.set_describe(name, camera["describe"])
+        except (ValueError, FrigateError) as err:
+            return _json({"error": str(err)}, 400)
+        await self.tell_cameras()
+        await self.tell_page()
+        result = None
+        house_id = self._setup_house()
+        if ha and house_id is not None and self.setup_send is not None:
+            result = await self.setup_send(house_id, ha)
+        self._settings.update_channel("setup", {"done": round(time.time())})
+        self._audit.record("server", "setup guide", "settings saved",
+                           ", ".join(sorted([*server, *(ha or {})]))[:200],
+                           str((result or {}).get("result") or ("not sent" if ha else "ok")),
+                           approver="owner")
+        return _json({"ok": True, "ha": result})
 
     def _places(self, house_id: str) -> list[dict]:
         """Each outbuilding's temperature now, such as the shed's: its own dial on Home."""

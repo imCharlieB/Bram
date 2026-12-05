@@ -2328,6 +2328,10 @@ function unfold(page) {
 
 async function openPage() {
   if (!signedIn) return;
+  if (location.hash === "#setup") {
+    history.replaceState(null, "", "#homes");
+    openGuide().catch((error) => say("overview-message", error.message, "bad"));
+  }
   const wanted = location.hash.slice(1), target = wanted.startsWith("finding=") ? safeDecode(wanted.slice(8)) : null;
   const page = target !== null ? "findings" : PLACES[wanted] || (PAGES.includes(wanted) ? wanted : "overview");
   if (wanted === "messages") PLACES.messages = "messages";
@@ -2360,6 +2364,198 @@ async function openPage() {
   }
 }
 
+// --- the setup guide: one question at a time, the recommended answer already picked ---
+
+const GUIDE_KINDS = { person: "People", lock: "Locks and doors", opening: "Locks and doors", leak: "Safety", smoke: "Safety", co: "Safety", gas: "Safety", heat: "Safety", hazard: "Safety", motion: "Motion", light: "Lights", switch: "Switches and fans", fan: "Switches and fans", climate: "Climate", temperature: "Climate", humidity: "Climate", cooking: "Stove", appliance: "Appliances", valve: "Appliances", media: "Speakers", satellite: "Voice" };
+// Every check BRAM has, on: what the owner shares is what they want watched.
+const GUIDE_RULES = ["night", "away", "left_open", "offline", "open_night", "open_climate", "motion_away", "too_hot", "too_cold", "freezing", "humid", "unusual", "cooking_on", "camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package", "camera_car", "camera_anyone", "camera_private", "camera_crying", "problem_watch", "printers"];
+let guide = null;
+
+async function openGuide() {
+  const view = await api("guide");
+  const ha = view.ha || {}, now = ha.settings || {}, server = view.server;
+  const answers = {
+    phones: now.phones?.length ? [...now.phones] : (ha.phones || []).map((p) => p.id),
+    entities: (ha.devices || []).map((d) => d.entity_id),
+    history: true, memory: true, think: true, learn: true, questions: true,
+    cameras: (view.cameras.cameras || []).map((c) => ({ name: c.name, on: true, purpose: c.purpose, describe: true })),
+    night_from: (now.night_from || "22:00:00").slice(0, 5), night_to: (now.night_to || "06:00:00").slice(0, 5),
+    control: now.stage === "lights",
+  };
+  const steps = [];
+  if (!view.linked || !view.ha_ready) steps.push("connect");
+  else steps.push("phones", "watch");
+  steps.push("model", "smart");
+  if (view.cameras.url && view.cameras.connected && answers.cameras.length) steps.push("cameras");
+  if (view.ha_ready) steps.push("night", "control");
+  steps.push("done");
+  guide = { view, answers, steps, at: 0 };
+  showGuideStep();
+  if (!$("guide").open) $("guide").showModal();
+}
+
+function yesNo(label, why, key) {
+  const box = element("div", undefined, "yesno"), words = element("span"), pick = element("span");
+  words.append(element("strong", label), element("small", why));
+  for (const [text, value] of [["Yes", true], ["No", false]]) {
+    const chip = element("button", text, `chip${guide.answers[key] === value ? " on" : ""}`);
+    chip.type = "button";
+    chip.addEventListener("click", () => { guide.answers[key] = value; showGuideStep(); });
+    pick.append(chip);
+  }
+  box.append(words, pick);
+  return box;
+}
+
+function guideTick(label, checked, change, sub = "") {
+  const row = element("label", undefined, "check"), box = element("input");
+  box.type = "checkbox";
+  box.checked = checked;
+  box.addEventListener("change", () => change(box.checked));
+  row.append(box, ` ${label}`);
+  if (sub) row.append(element("small", ` ${sub}`, "note"));
+  return row;
+}
+
+function showGuideStep() {
+  const { view, answers, steps } = guide, step = steps[guide.at], ha = view.ha || {};
+  const body = $("guide-body");
+  body.replaceChildren();
+  say("guide-message", "");
+  $("guide-count").textContent = `Step ${guide.at + 1} of ${steps.length}`;
+  $("guide-back").hidden = guide.at === 0;
+  $("guide-next").textContent = step === "done" ? "Set it all up" : "Next";
+  const head = (title, note) => { $("guide-title").textContent = title; $("guide-note").textContent = note; };
+  if (step === "connect") {
+    head("Connect Home Assistant", !view.paired
+      ? "Install BRAM in Home Assistant from HACS first. Then get a code here, and in Home Assistant go to Settings, Devices & services, Add integration, BRAM, and enter it."
+      : view.linked ? `Home Assistant's BRAM is ${view.ha_version || "older"}. Update it in HACS to 0.99 or later and restart Home Assistant.`
+        : "Home Assistant is paired but not connected right now. Check that Home Assistant is running.");
+    const again = element("button", "Check again", "quiet");
+    again.type = "button";
+    again.addEventListener("click", () => busy(again, "guide-message", async () => { await openGuide(); }));
+    if (!view.paired) {
+      const get = element("button", "Get code");
+      get.type = "button";
+      get.addEventListener("click", () => busy(get, "guide-message", async () => {
+        const confirm = await askPassword("This lets a Home Assistant connect to BRAM.");
+        const { code, minutes } = await api("pair", { name: "Home", confirm });
+        const shown = element("div");
+        shown.append(element("pre", code), element("p", `Server address ${location.hostname}, port ${location.port || "443"}. The code works once, for ${minutes} minutes. When Home Assistant says it is connected, select Check again.`, "note"));
+        get.replaceWith(shown);
+        return "";
+      }));
+      body.append(get);
+    }
+    body.append(again);
+  } else if (step === "phones") {
+    head("Which phones should I message?", "Alerts and messages go to these phones through the Home Assistant app.");
+    if (!(ha.phones || []).length) body.append(element("p", "No phones with the Home Assistant app were found. Install it on a phone and sign in, then run setup again.", "note"));
+    for (const phone of ha.phones || []) {
+      body.append(guideTick(phone.person || phone.id.replace("mobile_app_", "").replaceAll("_", " "), answers.phones.includes(phone.id), (on) => {
+        answers.phones = on ? [...answers.phones, phone.id] : answers.phones.filter((p) => p !== phone.id);
+      }, phone.person ? phone.id.replace("mobile_app_", "") : ""));
+    }
+  } else if (step === "watch") {
+    head("What should I watch?", "Everything I found is ticked. Untick anything you don't want me to see.");
+    const groups = {};
+    for (const device of ha.devices || []) (groups[GUIDE_KINDS[device.kind] || "Other"] ||= []).push(device);
+    for (const [title, list] of Object.entries(groups).sort()) {
+      body.append(element("div", title, "group"));
+      for (const device of list.sort((a, b) => (a.area + a.name).localeCompare(b.area + b.name))) {
+        body.append(guideTick(device.name, answers.entities.includes(device.entity_id), (on) => {
+          answers.entities = on ? [...answers.entities, device.entity_id] : answers.entities.filter((e) => e !== device.entity_id);
+        }, device.area));
+      }
+    }
+  } else if (step === "model") {
+    head("Your AI model", view.server.model ? `I'm using ${view.server.model}, on your own network.`
+      : "BRAM thinks with an AI model on your own network, such as Ollama. Choose one under Settings, Model, then come back; everything else works without it.");
+  } else if (step === "smart") {
+    head("How smart should I be?", "Each is recommended. You can change any of them later.");
+    body.append(yesNo("Keep a history, so I can learn your home", "What your devices did, kept on this server.", "history"),
+      yesNo("Remember what you tell me", "Say \"remember that...\" and I keep it.", "memory"),
+      yesNo("Think on my own and tell you what I notice", "Your model looks over the home every 15 minutes.", "think"),
+      yesNo("Learn your routines and suggest better settings", "Nothing changes until you approve it.", "learn"),
+      yesNo("Ask you questions now and then", "About noisy messages and devices gone quiet.", "questions"));
+  } else if (step === "cameras") {
+    head("Your cameras", "Pick what each one is for. Your model looks at each picture, so a cat or your own car sends nothing.");
+    for (const camera of answers.cameras) {
+      const row = element("div", undefined, "yesno"), words = element("span"), pick = element("select");
+      words.append(element("strong", cameraName(camera.name)));
+      for (const [id, name] of [...PURPOSES]) {
+        const option = element("option", name);
+        option.value = id;
+        option.selected = camera.purpose === id;
+        pick.append(option);
+      }
+      pick.setAttribute("aria-label", `What ${cameraName(camera.name)} is for`);
+      pick.addEventListener("change", () => { camera.purpose = pick.value; });
+      row.append(words, pick);
+      body.append(row);
+    }
+    if (!view.server.model) body.append(element("p", "With no model chosen yet, the rules alone decide what is sent.", "note"));
+  } else if (step === "night") {
+    head("When is night?", "Night is when an unlocked door or an open window matters most. Quiet hours follow it.");
+    for (const [key, label] of [["night_from", "Night starts"], ["night_to", "Night ends"]]) {
+      const row = element("label", label), input = element("input");
+      input.type = "time";
+      input.value = answers[key];
+      input.addEventListener("change", () => { answers[key] = input.value; });
+      row.append(input);
+      body.append(row);
+    }
+  } else if (step === "control") {
+    head("Should I turn lights on and off when you ask?", "Only the lights and switches you shared, and only when you ask. Starting the oven also asks your phone first.");
+    body.append(yesNo("Let me control lights and switches", "You can turn it off any time with Let BRAM control in Home Assistant.", "control"));
+  } else {
+    head("Ready", "This is what I'll set up. You'll be asked for your password once.");
+    const lines = [
+      view.ha_ready && `${answers.phones.length} phone${answers.phones.length === 1 ? "" : "s"} get messages`,
+      view.ha_ready && `${answers.entities.length} things to watch, with every check on`,
+      ["history", "memory", "think", "learn", "questions"].filter((k) => answers[k]).length && `On: ${[["history", "history"], ["memory", "memory"], ["think", "thinking"], ["learn", "learning"], ["questions", "questions"]].filter(([k]) => answers[k]).map(([, w]) => w).join(", ")}`,
+      steps.includes("cameras") && `${answers.cameras.length} cameras watched, each with what it is for`,
+      view.ha_ready && `Night from ${answers.night_from} to ${answers.night_to}`,
+      view.ha_ready && (answers.control ? "I can turn lights on and off when you ask" : "No control of lights"),
+    ].filter(Boolean);
+    body.append(...lines.map((line) => element("p", line)));
+  }
+}
+
+async function applyGuide() {
+  const { view, answers, steps } = guide;
+  const confirm = await askPassword("Set all of this up now? Home Assistant writes each change to its log.");
+  const ha = view.ha_ready ? {
+    phones: answers.phones, entities: answers.entities,
+    night_from: `${answers.night_from}:00`, night_to: `${answers.night_to}:00`,
+    stage: answers.control ? "lights" : "messages", learn: answers.learn, share_history: answers.history,
+    ...Object.fromEntries(GUIDE_RULES.map((rule) => [rule, true])),
+  } : null;
+  const result = await api("guide", {
+    confirm, ha,
+    server: { keep_history: answers.history, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, memory: answers.memory,
+      think: answers.think, questions: answers.questions, page_url: location.origin + "/" },
+    cameras: steps.includes("cameras") ? answers.cameras : [],
+  });
+  if (ha && result.ha?.result !== "done") throw new Error(`BRAM's own settings are saved, but Home Assistant said: ${result.ha?.reason || "nothing"}. Run setup again.`);
+  return "All set. Home Assistant reloads BRAM to use it.";
+}
+
+$("guide-next").addEventListener("click", () => busy($("guide-next"), "guide-message", async () => {
+  if (guide.steps[guide.at] !== "done") {
+    guide.at += 1;
+    showGuideStep();
+    return "";
+  }
+  const said = await applyGuide();
+  $("guide").close();
+  say("overview-message", said, "good");
+  return said;
+}));
+$("guide-back").addEventListener("click", () => { guide.at = Math.max(0, guide.at - 1); showGuideStep(); });
+$("guide-close").addEventListener("click", () => $("guide").close());
+$("guide-open").addEventListener("click", () => busy($("guide-open"), "address-message", async () => { await openGuide(); }));
+
 async function start() {
   const state = await api("state");
   if (!state.login_exists) return show(state.setup_open ? "setup" : "closed");
@@ -2367,6 +2563,14 @@ async function start() {
   show("app");
   await loadProfile();
   await openPage();
+  // The first time, the guide opens by itself; later, from Settings, Homes, or chat.
+  try {
+    const view = await api("guide");
+    if (!view.done && !sessionStorage.getItem("guide-shown")) {
+      sessionStorage.setItem("guide-shown", "1");
+      await openGuide();
+    }
+  } catch { /* setup can wait */ }
 }
 
 addEventListener("hashchange", openPage);

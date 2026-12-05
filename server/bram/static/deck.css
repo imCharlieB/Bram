@@ -432,6 +432,20 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 #findings li.explain { list-style: none; margin: 0 0 8px; padding: 8px 10px; border-left: 2px solid var(--hud); background: var(--hud-fill); }
 #findings li.explain p { margin: 2px 0; }
 #findings li.explain ol { margin: 2px 0 4px; padding-left: 20px; }
+/* the setup guide */
+#guide { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; }
+#guide .guide-top { display: flex; justify-content: space-between; align-items: center; font: .7rem var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+#guide .guide-top button { margin: 0; }
+#guide h2 { margin: 12px 0 6px; }
+#guide-body { display: grid; gap: 8px; margin: 12px 0; }
+#guide-body .group { margin-top: 8px; font: .7rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--hud); }
+#guide-body label.check { display: flex; gap: 10px; align-items: center; }
+#guide-body .yesno { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--hud-line); background: rgb(0 6 14 / .62); }
+#guide-body .yesno small { display: block; color: var(--dim); }
+#guide-body select, #guide-body input[type=time] { max-width: 220px; }
+#guide .guide-nav { justify-content: space-between; }
+#guide .guide-nav button { margin: 0; }
+.command button.chip.yes { color: #02131a; background: var(--hud); }
 /* cameras: tiles and one camera's page, in the deck's look */
 .command button.cam-tile, .command button.cam-opt { color: var(--hud-text); background: rgb(0 6 14 / .62); border: 1px solid var(--hud-line); border-radius: 0; font-weight: 400; letter-spacing: 0; }
 .command button.cam-tile:hover, .command button.cam-opt:hover { border-color: var(--hud); box-shadow: 0 0 12px color-mix(in srgb, var(--hud) 30%, transparent); }

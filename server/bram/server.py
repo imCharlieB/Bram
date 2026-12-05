@@ -491,6 +491,25 @@ async def ask_house(app: web.Application, house_id: str, what: str,
     return result if isinstance(result, dict) else None
 
 
+async def settings_house(app: web.Application, house_id: str, wanted: dict) -> dict | None:
+    """The owner's choices from the setup guide, for Home Assistant, which checks and applies
+    them and logs each change (A10). None when it is not linked or did not answer."""
+    ws = app[SOCKETS].get(house_id)
+    if ws is None:
+        return None
+    rid = (house_id, secrets.token_hex(8))
+    waiting = app[ASKED][rid] = asyncio.get_running_loop().create_future()
+    try:
+        await ws.send_json({"type": "settings", "id": rid[1], "set": wanted})
+        async with asyncio.timeout(ASK_TIMEOUT):
+            result = await waiting
+    except (TimeoutError, ConnectionError):
+        return None
+    finally:
+        app[ASKED].pop(rid, None)
+    return result if isinstance(result, dict) else None
+
+
 async def answer_house(app: web.Application, house_id: str, key: str,
                        answer: str) -> bool | None:
     """The owner's answer to a suggestion. Home Assistant takes it only for one it holds:
@@ -768,6 +787,7 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
         page.chat.act = lambda *a: act_house(app, *a)
         page.chat.oven = lambda *a: oven_house(app, *a)
         page.questions.answer_with(lambda *a: answer_house(app, *a))
+        page.setup_send = lambda *a: settings_house(app, *a)
         page.chat.controls = lambda house: app[CONTROLS].get(house, [])
         page.chat.factor_on = lambda: settings.factor() is not None
         app[THINKER] = page.thinker = Thinker(

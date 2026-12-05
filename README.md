@@ -82,7 +82,9 @@ BRAM has two halves. HACS installs the integration; the server runs in Docker.
 
 ## First days
 
-**[Using BRAM day to day](https://github.com/imCharlieB/Bram/blob/main/docs/guide.md#using-bram-day-to-day)** walks you through the rest, in order:
+The first time you sign in to BRAM's page, its **setup guide** opens: it asks one question at a time, with the recommended answer picked, and sets everything for you, in BRAM and in Home Assistant. Say "help me set up" in chat any time to see what is left.
+
+**[Using BRAM day to day](https://github.com/imCharlieB/Bram/blob/main/docs/guide.md#using-bram-day-to-day)** covers the same by hand, in order:
 
 - Choose devices in **Configure > What BRAM can see > Add devices**. Share a weather entity for the outside temperature.
 - Turn on watches in **Configure > What BRAM watches**: Home Assistant and security, locks, doors, and windows, temperature and humidity, and 3D printers. Printers start switched off.

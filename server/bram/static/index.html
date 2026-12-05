@@ -204,6 +204,11 @@
         <ul id="houses"></ul>
       </div>
       <div class="card">
+        <h2>Setup</h2>
+        <p class="note">BRAM walks you through everything it needs, one question at a time, and sets it all for you here and in Home Assistant. Run it again any time, or say "help me set up" in chat.</p>
+        <button type="button" id="guide-open">Run setup</button>
+      </div>
+      <div class="card">
         <h2>BRAM's address for links</h2>
         <p class="note">Tapping a BRAM message on your phone opens this page here. Use the address you open it at, such as one with its own certificate.</p>
         <form id="address-form" class="row">
@@ -737,6 +742,14 @@
   </main>
 </div>
 
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="guide-top"><span id="guide-count"></span><button type="button" class="quiet small" id="guide-close">Finish later</button></div>
+  <h2 id="guide-title"></h2>
+  <p class="note" id="guide-note"></p>
+  <div id="guide-body"></div>
+  <p class="message" id="guide-message" role="status"></p>
+  <div class="row guide-nav"><button type="button" class="quiet" id="guide-back">Back</button><button type="button" id="guide-next">Next</button></div>
+</dialog>
 <dialog id="confirm" aria-labelledby="confirm-title">
   <form id="confirm-form">
     <h2 id="confirm-title">Enter your password</h2>

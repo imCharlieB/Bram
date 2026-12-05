@@ -55,6 +55,10 @@ from .trends import harder_text
 from .usage import usage_text
 from .world import READINGS, SAFETY, Answer, Event, World
 
+# "Help me set up", "what's left to set up", "run setup": answered by code, never the model.
+SETUP = re.compile(r"\b(?:help\s+me\s+set\s*up|set\s*up\s+(?:bram|everything)|run\s+(?:the\s+)?"
+                   r"setup|what'?s\s+left\s+to\s+set\s*up|finish\s+(?:the\s+)?setup|"
+                   r"setup\s+guide)\b", re.I)
 MAX_TEXT = 2000
 MAX_HISTORY = 12
 MAX_ENTITIES = 60
@@ -407,6 +411,8 @@ class Chat:
             return Reply(said, [])
         if (handled := self._remembering(text, person)) is not None:
             return handled
+        if SETUP.search(text):
+            return Reply(self.setup_status(), [])
         if (handled := await self._control(text, house, person)) is not None:
             return handled
         remembering = self.remembers(person)
@@ -498,6 +504,30 @@ class Chat:
                 facts = [*facts, "Not saved to memory. To keep something, say \"Remember "
                          "that...\"" + ("" if remembering else ", with memory on")]
             return Reply(answer, facts)
+
+    def setup_status(self) -> str:
+        """What is set up and what is left, read by code, with where to finish it. Chat never
+        changes a setting itself (A10): the guide does, with the owner's password."""
+        saved, worlds = self._settings.all(), self._worlds()
+        houses = [h for h, _ in self._pairing.houses()]
+        steps = [
+            ("Home Assistant connected", any(h in worlds and worlds[h].live for h in houses)),
+            ("your AI model", bool(saved["model"])),
+            ("history", bool(saved["keep_history"])),
+            ("memory", bool(self._settings.channel("memory").get("on"))),
+            ("thinking on its own", bool(saved["think"])),
+            ("questions", bool(self._settings.channel("questions").get("on"))),
+            ("the setup guide run once", bool(self._settings.channel("setup").get("done"))),
+        ]
+        left = [name for name, done in steps if not done]
+        where = f" Open it here: {saved['page_url']}#setup" if saved["page_url"] else (
+            " Open BRAM's page, Settings, Homes, Run setup.")
+        if not left:
+            return ("Everything is set up. To change anything, run setup again from Settings, "
+                    f"Homes, or ask me.{where}")
+        done = len(steps) - len(left)
+        return (f"{done} of {len(steps)} done. Left: {', '.join(left)}. The setup guide asks "
+                f"about each, with what I recommend already picked.{where}")
 
     def _has_oven(self, house: str | None) -> bool:
         return any(event.kind == "cooking" for house_id, world in self._worlds().items()

@@ -10,7 +10,25 @@ You have installed both halves of BRAM: the integration in Home Assistant and th
 
 BRAM watches, tells, and talks. It controls only lights and switches, when you ask, and it does not replace certified smoke, CO, or security alarms.
 
-### 1. Pair and run Quick setup
+### 1. The setup guide
+
+The first time you sign in to BRAM's page, its setup guide opens. It asks one thing at a time, with the answer it recommends already picked, and sets everything for you, here and in Home Assistant:
+
+1. **Connect Home Assistant:** select **Get code**, enter it in Home Assistant under **Settings > Devices & services > Add integration > BRAM**, then **Check again**.
+2. **Which phones should I message?** The phones with the Home Assistant app.
+3. **What should I watch?** Everything BRAM found, ticked, by kind and room. Untick what you don't want it to see.
+4. **Your AI model.**
+5. **How smart should I be?** History, memory, thinking on its own, learning your routines, and asking you questions, each Yes or No.
+6. **Your cameras:** what each one is for, if Frigate is connected.
+7. **When is night?** Quiet hours follow it.
+8. **Should I turn lights on and off when you ask?**
+9. **Ready:** a summary, then **Set it all up** and your password. Every check for what you share is turned on, and Home Assistant writes each change to its log.
+
+**Finish later** closes it; run it again any time from **Settings > Homes > Run setup**, or say "help me set up" in chat, which also tells you what is left.
+
+The rest of this page is the same, done by hand, for when you want to change one thing.
+
+### Pair by hand, and Quick setup
 
 1. On BRAM's page (`https://SERVER:8765`), go to **Settings > Connect a Home Assistant** and press **Get code**.
 2. In Home Assistant, go to **Settings > Devices & services > Add integration > BRAM**. Enter the server's address, port `8765`, and the code. The code works once, for 10 minutes.

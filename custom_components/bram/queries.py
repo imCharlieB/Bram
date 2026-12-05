@@ -73,6 +73,9 @@ async def answer(hass: HomeAssistant, entry: ConfigEntry, kinds: dict[str, str],
                 "not_checked": found["not_checked"]}
     if what == "where":
         return await where(hass, entry)
+    if what == "setup":  # for BRAM's setup guide: phones, devices, and settings now
+        from .guide import info
+        return await info(hass, entry)
     if what == "place":
         if not isinstance(entity_id, str) or not 1 < len(entity_id) <= 80:
             return {"error": "refused"}
