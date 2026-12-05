@@ -97,3 +97,39 @@ def test_a_reading_far_from_its_usual_at_this_hour_is_unusual():
     assert unusual_readings(hourly, {1: [0.0, 0.0, 0.0, 16.0]}, ZONE, now) == []
     assert unusual_readings(hourly, {1: [1.5] * 4}, ZONE, now) == []
     assert unusual_readings(hourly[:10], {1: [16.0] * 4}, ZONE, now) == []
+
+
+def test_what_running_means():
+    from bram.patterns import run_state
+    assert run_state("Element Running", "Water heater state", "other") == "run:element running"
+    assert run_state("cooking", "Range oven job", "other") == "run:cooking"
+    assert run_state("preheat", "Range oven job", "other") == "run:preheat"
+    assert run_state("ready", "Range oven", "other") == "stop"
+    assert run_state("Not running", "Washer", "other") == "stop"
+    assert run_state("on", "Range cooktop", "other") == "run:on"  # named like an appliance
+    assert run_state("on", "Guest mode", "other") == "stop"  # a plain switch is not a run
+    assert run_state("71.4", "Kitchen", "other") == "stop"
+    assert run_state("unavailable", "Range oven", "other") == "unknown"  # B2
+
+
+def test_an_appliance_running_far_longer_than_usual():
+    from bram.patterns import long_runs
+    day, now = 86400, 40 * 86400
+    usual = []
+    for back in range(1, 7):  # six dinners of 45 minutes
+        start = now - back * day
+        usual += [("sensor.oven", "Oven", start, "run:cooking"),
+                  ("sensor.oven", "Oven", start + 2700, "stop")]
+    # One cut by an unknown state is never counted: its length is not known (B2).
+    usual += [("sensor.oven", "Oven", now - 7 * day - 600, "run:cooking"),
+              ("sensor.oven", "Oven", now - 7 * day, "unknown")]
+    on_since = now - 80 * 60
+    assert long_runs([*usual, ("sensor.oven", "Oven", on_since, "run:cooking")], now) == []
+    on_since = now - 2 * 3600
+    (item,) = long_runs([*usual, ("sensor.oven", "Oven", on_since, "run:cooking")], now)
+    assert item == {"entity_id": "sensor.oven", "text": "Oven: cooking for 2 h. It usually "
+                    "lasts about 45 min, from the last 6 times."}
+    # Fewer than five finished runs: nothing is usual yet.
+    assert long_runs([*usual[:8], ("sensor.oven", "Oven", on_since, "run:cooking")], now) == []
+    # A different kind of run has its own usual: self-cleaning takes hours.
+    assert long_runs([*usual, ("sensor.oven", "Oven", on_since, "run:cleaning")], now) == []

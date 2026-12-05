@@ -6,7 +6,10 @@ The owner decides in Home Assistant whether BRAM should check it each night (F4)
 from __future__ import annotations
 
 import datetime
+import re
+import statistics
 from collections.abc import Iterable
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 HOURS = (20, 21, 22, 23, 0, 1)  # evening and night, when something left open matters
@@ -141,6 +144,68 @@ def unusual_text(item: dict) -> str:
     hour = datetime.time(item["hour"]).strftime("%I %p").lstrip("0")
     return (f"{item['name']} is {what} at {hour}. In the last {item['days']} days it was never "
             f"{what} at this hour.")
+
+
+# An appliance running far longer than it usually does: an oven, a cooktop, a washer.
+RUNS = re.compile(r"\b(?:running|run|cooking|baking|broiling|preheat\w*|heating|washing|drying|"
+                  r"rinsing|spinning|cleaning|mowing|defrost\w*|sanitiz\w*|steaming)\b")
+STOPPED = re.compile(r"\b(?:not running|idle|off|ready|finished|done|paused|stopped|standby|"
+                     r"complete\w*|end)\b")
+# Plain "on" counts only for an appliance, or something named like one.
+ON_NAMES = re.compile(r"\b(?:cooktop|stove|oven|range|burner|washer|dryer|dishwasher|kettle|"
+                      r"fryer|iron|heater)\b")
+UNKNOWN_STATES = ("", "unknown", "unavailable", "none")
+MIN_RUNS = 5  # finished runs of the same kind before "usually" means anything
+LONGER = 2  # times its usual length
+AT_LEAST = 1200  # and at least twenty minutes past it, so short things are not news
+
+
+def run_state(state: str, name: str, kind: str) -> str:
+    """run:<what it is doing> while it runs, stop when it is not, unknown when unknown (B2)."""
+    said = " ".join(state.lower().replace("_", " ").split())[:40]
+    if said in UNKNOWN_STATES:
+        return "unknown"
+    if STOPPED.search(said):
+        return "stop"
+    if RUNS.search(said) or said == "on" and (kind == "appliance"
+                                               or ON_NAMES.search(name.lower())):
+        return f"run:{said}"
+    return "stop"
+
+
+def _length(seconds: float) -> str:
+    minutes = round(seconds / 60)
+    if minutes < 60:
+        return f"{minutes} min"
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours} h {minutes} min" if minutes else f"{hours} h"
+
+
+def long_runs(changes: Iterable[tuple[str, str, float, str]], now: float) -> list[dict]:
+    """From changes (entity, name, at, state), in time order per entity: what is running now
+    far longer than its finished runs of the same kind in the last four weeks. A run cut by an
+    unknown state is never counted (B2). Code only."""
+    by_entity: dict[str, list[tuple[float, str]]] = {}
+    names: dict[str, str] = {}
+    for entity_id, name, at, state in changes:
+        by_entity.setdefault(entity_id, []).append((at, state))
+        names[entity_id] = name
+    found = []
+    for entity_id, timeline in by_entity.items():
+        at, state = timeline[-1]
+        if not state.startswith("run:"):
+            continue
+        took = [end - start for (start, was), (end, then) in pairwise(timeline)
+                if was == state and then != "unknown" and now - start < UNUSUAL_DAYS * 86400
+                and end - start >= 60]
+        if len(took) < MIN_RUNS:
+            continue
+        usual, running = statistics.median(took), now - at
+        if running > max(LONGER * usual, usual + AT_LEAST):
+            found.append({"entity_id": entity_id, "text": (
+                f"{names[entity_id][:60]}: {state[4:]} for {_length(running)}. It usually lasts "
+                f"about {_length(usual)}, from the last {len(took)} times.")})
+    return found[:10]
 
 
 # A reading far outside the range it has kept at this hour of the day, for twenty minutes.

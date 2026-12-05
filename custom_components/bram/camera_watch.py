@@ -222,8 +222,9 @@ class CameraWatch:
         found = self._rule({**event, "camera": camera})
         if found is None:
             # Not yet: Frigate may still name the person or add a zone. Shown as held for now.
-            self._decided(camera, event["id"], False, f"Not something the {place(camera)} "
-                          "camera tells you about")
+            name = place(camera)
+            self._decided(camera, event["id"], False, f"Not something the {name}"
+                          f"{'' if name.endswith('camera') else ' camera'} tells you about")
             return
         if found[0] == "camera_car":
             lasted = (event["end"] or now) - event["start"]

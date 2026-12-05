@@ -183,7 +183,7 @@ To have BRAM think by itself, not only when you ask, turn on **Settings > Model 
 | Part | How |
 |---|---|
 | Integration | HACS: update **BRAM**, then restart Home Assistant |
-| Server | Download the new `ghcr.io/imcharlieb/bram-server` image and recreate the container, however you run Docker. Docker Compose: `docker compose pull`, then `docker compose up -d`. Portainer: recreate the container with **Re-pull image** on. Unraid, Synology, and others: their own update or re-pull button |
+| Server | Download the new `ghcr.io/imcharlieb/bram-server` image and recreate the container, however you run Docker. Docker Compose: `docker compose pull`, then `docker compose up -d`. Portainer: recreate the container with **Re-pull image** on. Unraid, Synology, and others: their own update or re-pull button. Each update leaves the old image on disk; remove old images now and then with `docker image prune`, which deletes no data |
 
 Update both, and keep them on the same version. Each release in [Changes](../CHANGELOG.md) says which halves changed. When the versions differ, BRAM warns you on its page and in Home Assistant's Repairs. See [Installing](installation.md#updating).
 

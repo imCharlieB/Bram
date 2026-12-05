@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.91.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- **An appliance running far longer than usual** is unusual now, like a door open at an odd hour: "Oven: cooking for 2 h 10 min. It usually lasts about 45 min, from the last 12 times." BRAM learns how long each one usually runs, for each kind of run, from **Keep history**. Share the sensor that says what the appliance is doing, such as the oven's state. It goes to your phone with **Something unusual for this time of day** on.
+- A camera whose name ends in camera, such as RoofCamera, no longer says "the roof camera camera" on its page.
+- The update steps say to remove old Docker images now and then with `docker image prune`; each update leaves the old one on disk.
+
 ## 0.90.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5. Then in Home Assistant, **Configure > What BRAM watches > Cameras > What to tell me**, turn on **Camera messages** and select **Submit**.

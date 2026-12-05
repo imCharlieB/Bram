@@ -232,7 +232,7 @@
               "unusual": "Something unusual for this time of day"
             },
             "data_description": {
-              "unusual": "Needs Keep history on BRAM's page and 2 weeks of it. You are told, even in quiet hours, when a door, window, garage door, or lock has been open or unlocked for 10 minutes at an hour it never was in the last 4 weeks, or when an indoor temperature, humidity, or power reading has been well outside everything it was at this hour for 20 minutes."
+              "unusual": "Needs Keep history on BRAM's page and 2 weeks of it. You are told, even in quiet hours, when a door, window, garage door, or lock has been open or unlocked for 10 minutes at an hour it never was in the last 4 weeks, or when an indoor temperature, humidity, or power reading has been well outside everything it was at this hour for 20 minutes, or when an appliance, such as an oven, has been running more than twice as long as it usually does."
             }
           }
         }

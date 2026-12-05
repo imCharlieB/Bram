@@ -223,6 +223,8 @@ async def test_each_camera_its_own_messages(env):
                     camera_setup={"porch": {"rules": ["camera_package"]}})
     await env.see("porch", event(1))  # strangers are not for this camera
     await env.see("porch", event(2, "package"))
+    await env.see("RoofCamera", event(4, "car"))  # its name already says camera
+    assert env.decided[-1][3] == "Not something the roof camera tells you about"
     await env.see("yard", event(3))  # every message for a camera not set up
     assert env.texts() == ["A package at porch.", "A person Frigate does not know at yard."]
 

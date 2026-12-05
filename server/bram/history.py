@@ -15,7 +15,15 @@ from zoneinfo import ZoneInfo
 from .nights import KEEP_DAYS, summarize
 from .nights import KINDS as LEARN_KINDS
 from .patterns import DAYS as CHECK_DAYS
-from .patterns import evening_checks, left_on_away, unusual, unusual_readings
+from .patterns import (
+    UNUSUAL_DAYS,
+    evening_checks,
+    left_on_away,
+    long_runs,
+    run_state,
+    unusual,
+    unusual_readings,
+)
 from .trends import DAYS as TREND_DAYS
 from .trends import working_harder
 from .usage import DAYS as USAGE_DAYS
@@ -101,6 +109,7 @@ class History:
         self._pets: dict[str, bool] = {}
         self._checks: dict[str, tuple] = {}
         self._last: dict[int, str] = {}
+        self._run_last: dict[tuple[str, str], str] = {}  # appliances: running or not, last told
         self._rolled = 0
         alive = self._db.execute("SELECT value FROM meta WHERE key = 'alive'").fetchone()
         if alive is not None:
@@ -171,6 +180,27 @@ class History:
                 with self._db:
                     self._db.execute("INSERT OR REPLACE INTO change VALUES (?, ?, ?)",
                                      (device, self._clock(), state))
+        elif event.kind in ("appliance", "other"):
+            self._run(event)
+
+    def _run(self, event: Event) -> None:
+        """When an appliance starts and stops running, to learn how long it usually runs.
+        Nothing is kept for something that has never run."""
+        state = run_state(event.state, event.name or event.entity_id, event.kind)
+        key = (event.house_id, event.entity_id)
+        if key not in self._run_last:
+            row = self._db.execute(
+                "SELECT change.state FROM change JOIN device ON device.id = change.device "
+                "WHERE device.house_id = ? AND device.entity_id = ? AND device.metric = '' "
+                "ORDER BY change.at DESC LIMIT 1", key).fetchone()
+            self._run_last[key] = row[0] if row else ""
+        last = self._run_last[key]
+        if last == state or not last and not state.startswith("run:"):
+            return
+        self._run_last[key] = state
+        with self._db:
+            self._db.execute("INSERT OR REPLACE INTO change VALUES (?, ?, ?)",
+                             (self._device(event), self._clock(), state))
 
     def _unknown(self, at: float, house_id: str | None = None) -> None:
         with self._db:
@@ -490,6 +520,13 @@ class History:
             recent.setdefault(device, []).append(value)
         for item in unusual_readings(hourly, recent, zone, self._clock()):
             found.append({"entity_id": devices[item["device"]][1], "text": item["text"]})
+        # Appliances running far longer than they usually do.
+        found += long_runs(((r[0], r[1], r[2], r[3]) for r in self._db.execute(
+            "SELECT device.entity_id, device.name, change.at, change.state FROM change "
+            "JOIN device ON device.id = change.device WHERE device.house_id = ? "
+            "AND device.kind IN ('appliance', 'other') AND change.at >= ? "
+            "ORDER BY change.device, change.at",
+            (house_id, self._clock() - (UNUSUAL_DAYS + 1) * 86400))), self._clock())
         self._unusual[house_id] = ((slot, str(zone)), found)
         return found
 

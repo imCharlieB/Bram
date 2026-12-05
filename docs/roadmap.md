@@ -130,7 +130,7 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 | Alarm off when everyone left, or not matching who is home | ⬜ |
 | Too hot, too cold, humid, near freezing | ✅ 0.35 |
 | Poor air | ⬜ |
-| Appliance left on; power, water, or energy far from usual | ⬜ |
+| Appliance running far longer than usual; power far from usual for the hour | ✅ 0.91, [Unusual hours](watching.md#unusual-hours) |
 | A sensor that keeps flipping on and off, and something on far longer than it ever is | ⬜ |
 | One incident, not several alerts: what happened within a few minutes of each other, such as a door, then motion, then a camera, told as one possible incident, marked as a guess | ⬜ |
 

@@ -310,3 +310,20 @@ def test_a_system_working_harder_for_the_same_weather(env):
                        (device, start, start + hours * HOUR, start + hours * HOUR))
     (found,) = env.h.harder("h1", UTC)
     assert (found["name"], found["action"], found["more"]) == ("Den AC", "cooling", 40)
+
+
+def test_an_appliance_running_far_longer_than_usual_is_unusual(env):
+    # A sensor that never runs keeps nothing.
+    env.say("sensor.kitchen", "other", "71.4", "Kitchen")
+    for _ in range(6):
+        env.say("sensor.oven", "other", "cooking", "Oven")
+        env.now += 2700
+        env.say("sensor.oven", "other", "ready", "Oven")
+        env.now += 86400 - 2700
+    env.say("sensor.oven", "other", "cooking", "Oven")
+    env.say("sensor.oven", "other", "cooking", "Oven")  # the same again keeps nothing new
+    assert len(env.rows("change")) == 13
+    env.now += 2 * 3600
+    found = env.h.unusual("h1", UTC)
+    assert {"entity_id": "sensor.oven", "text": "Oven: cooking for 2 h. It usually lasts about "
+            "45 min, from the last 6 times."} in found
