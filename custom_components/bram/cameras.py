@@ -11,6 +11,8 @@ from typing import Any
 
 NAME = re.compile(r"[A-Za-z0-9_\-]{1,64}")
 EVENT_KEYS = {"id", "label", "who", "zones", "start", "end", "picture", "summary"}
+# What the owner's model saw in the picture: each a plain yes or no (C6).
+SEEN_KEYS = {"clear", "person", "vehicle", "package", "urgent"}
 MAX_CAMERAS = 64
 
 
@@ -91,8 +93,12 @@ def zones(raw: object) -> dict[str, list[str]] | None:
 def event(raw: object) -> dict[str, Any] | None:
     """One Frigate event as the server summed it up, or None if anything is off."""
     if (not isinstance(raw, dict) or not EVENT_KEYS <= raw.keys()
-            or not raw.keys() <= EVENT_KEYS | {"description", "not_news"}
+            or not raw.keys() <= EVENT_KEYS | {"description", "not_news", "seen"}
             or not isinstance(raw.get("not_news", False), bool)):
+        return None
+    seen = raw.get("seen", {})
+    if (not isinstance(seen, dict) or not seen.keys() <= SEEN_KEYS
+            or not all(isinstance(v, bool) for v in seen.values())):
         return None
     words = raw.get("description")
     if words is not None and (_text(words, 300) is None or not _text(words, 300)):
@@ -110,6 +116,7 @@ def event(raw: object) -> dict[str, Any] | None:
     return {**found, "description": _text(words, 300) if words is not None else None,
             # The owner's model: this matches what the owner said doesn't matter (C6).
             "not_news": raw.get("not_news", False) and words is not None,
+            "seen": dict(seen) if words is not None else {},
             "zones": [" ".join(z.split()) for z in zones],
             "end": _time(raw["end"]) if raw["end"] is not None else None,
             "picture": raw["picture"]}

@@ -3,7 +3,9 @@ a recording, or a Frigate setting.
 
 Frigate is on the owner's own network (E1). With Frigate's login port, its self-made
 certificate is trusted the first time and pinned after that, so the password is never sent
-to anything else. Nothing is on until the owner turns on a camera (E2, F5).
+to anything else. A certificate properly signed for its name, such as one behind the owner's
+own proxy, is checked as any website's is instead, so renewing it changes nothing.
+Nothing is on until the owner turns on a camera (E2, F5).
 """
 from __future__ import annotations
 
@@ -70,6 +72,9 @@ INSIDE = re.compile(r"\b(?:bed ?room|bedroom|living|kitchen|nursery|office|hall|
 UNSEEN = re.compile(r"\b(?:cannot|can't|unable to|no image|no picture|not provided|"
                     r"no images)\b", re.I)
 CHANGED = 6.0  # mean difference, out of 255, for a frame to count as new
+
+
+SIGNED = "signed"  # the certificate is checked as any website's, not pinned
 
 
 class FrigateError(Exception):
@@ -196,6 +201,8 @@ class Frigate:
     def _ssl(self) -> aiohttp.Fingerprint | bool | None:
         if not self.url.startswith("https://"):
             return None
+        if self.pin == SIGNED:
+            return True  # checked as any website's: signed, for this name
         return aiohttp.Fingerprint(bytes.fromhex(self.pin)) if self.pin else False
 
     async def trust(self) -> str:
@@ -203,6 +210,18 @@ class Frigate:
         if not self.url.startswith("https://") or self.pin:
             return self.pin
         parts = urlsplit(self.url)
+        # Signed for this name: checked like any website from now on, never pinned.
+        try:
+            async with asyncio.timeout(10):
+                _, writer = await asyncio.open_connection(
+                    parts.hostname, parts.port or 443, ssl=ssl.create_default_context())
+            writer.close()
+            self.pin = SIGNED
+            return self.pin
+        except ssl.SSLError:
+            pass  # self-made, as Frigate's own is: read it, then pin it
+        except (OSError, TimeoutError) as err:
+            raise FrigateError(_why(err, self.url)) from err
         context = ssl.create_default_context()
         context.check_hostname, context.verify_mode = False, ssl.CERT_NONE  # read, then pin
         try:
@@ -348,7 +367,8 @@ async def _local(text: str) -> str:
     except ValueError:
         raise FrigateError("That is not a valid address") from None
     try:
-        return await check_local(text, port or (8971 if text.startswith("https") else 5000))
+        # https:// with no port is a website's own port, such as Frigate behind a proxy.
+        return await check_local(text, port or (443 if text.startswith("https") else 5000))
     except ModelError as err:
         raise FrigateError(str(err).replace("HOST:11434", "HOST:5000")) from None
 

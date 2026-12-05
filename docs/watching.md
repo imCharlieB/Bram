@@ -324,7 +324,7 @@ BRAM checks Home Assistant itself every 10 minutes, without being asked. Turn it
 | Finds | When |
 |---|---|
 | Integration failed to start, or keeps retrying | For 30 minutes |
-| The same error repeating | 10 times within an hour |
+| The same error repeating, or the same warning from BRAM itself | 10 times within an hour |
 | New repairs | As Home Assistant raises them |
 | Low battery | Below 15%, until 20% |
 | Phone battery | Below 20% at night and not charging |

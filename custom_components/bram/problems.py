@@ -114,7 +114,10 @@ class Finder:
         log = self._hass.data.get("system_log")
         seen = {}
         for item in (log.records.to_list() if log is not None else []):
-            if item.get("level") not in ("ERROR", "CRITICAL"):
+            # Errors from anything; warnings too from BRAM itself, which knows they matter.
+            own = str(item.get("name", "")).startswith("custom_components.bram")
+            if item.get("level") not in ("ERROR", "CRITICAL") and not (
+                    own and item.get("level") == "WARNING"):
                 continue
             key = _short(f"{item.get('name')}{item.get('source')}")
             seen[key] = item
@@ -128,7 +131,8 @@ class Finder:
                 text = clean((item.get("message") or [""])[-1])
                 # The count is left out, so the same problem keeps the same words.
                 self._repeating[key] = (now, Problem(
-                    f"error:{key}", "medium", f"{name} keeps logging the same error: {text}"))
+                    f"error:{key}", "medium", f"{name} keeps logging the same "
+                    f"{'warning' if item.get('level') == 'WARNING' else 'error'}: {text}"))
                 at, base = now, count
             elif now - at >= WINDOW:
                 at, base = now, count

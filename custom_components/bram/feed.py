@@ -497,7 +497,8 @@ class Feed:
                 self._compare()
             self._notify()
             return
-        _LOGGER.warning("Refused a server request: %s", gate.decide(data).reason)
+        kind = str(data.get("type"))[:20] if isinstance(data, dict) else "?"
+        _LOGGER.warning("Refused a server request (%s): %s", kind, gate.decide(data).reason)
 
     def _state(self, entity_id: str, state: State | None) -> dict[str, str]:
         if state is not None:

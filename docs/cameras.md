@@ -199,6 +199,7 @@ On BRAM's page, **Settings > Cameras**:
 1. Enter Frigate's address.
    - `http://HOST:5000` is Frigate's port with no login. Use it if BRAM's server is on the same trusted network.
    - `https://HOST:8971` is Frigate's login port. Make a Frigate user that can only view (Frigate, Settings, Users, role **viewer**) and enter its username and password. BRAM trusts Frigate's certificate the first time and refuses to connect if it changes, so the password only goes to your Frigate. If you renew Frigate's certificate, select **Connect** again.
+   - `https://frigate.example.com`, with no port, is Frigate behind your own reverse proxy, on port 443 like any website; the proxy passes it on to Frigate. Use the same viewer user. A certificate properly signed for that name is checked like any website's, so renewing it changes nothing. The name must point to an address on your own network.
 2. Select **Connect** and enter your BRAM password.
 3. Tap each camera's tile and select **Watch this camera**, then choose what it is for.
 

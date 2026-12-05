@@ -97,6 +97,21 @@ async def test_repeating_errors(env):
     del env.hass.data["system_log"]
 
 
+async def test_brams_own_repeating_warnings_are_a_problem(env):
+    """Other integrations' warnings are their business; BRAM's own mean something is wrong."""
+    own = {"name": "custom_components.bram.feed", "level": "WARNING", "count": 1,
+           "source": ("feed.py", 500), "message": ["Refused a server request (camera): x"]}
+    other = {"name": "homeassistant.components.zha", "level": "WARNING", "count": 1,
+             "source": ("x", 1), "message": ["Slow"]}
+    env.hass.data["system_log"] = SimpleNamespace(
+        records=SimpleNamespace(to_list=lambda: [own, other]))
+    assert await env.texts() == []
+    own["count"] = other["count"] = 40
+    (text,) = await env.texts()
+    assert text.startswith("bram.feed keeps logging the same warning: Refused a server request")
+    del env.hass.data["system_log"]
+
+
 async def test_repairs(env):
     ir.async_create_issue(env.hass, "demo", "a", is_fixable=False, translation_key="old_thing",
                           severity=ir.IssueSeverity.ERROR)

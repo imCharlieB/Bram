@@ -591,3 +591,14 @@ def test_the_newer_purposes():
     assert purpose_of(list(PURPOSES["pool"])) == "pool"
     # An older Home Assistant does not know the newer kinds: they are left out for it.
     assert for_older(list(PURPOSES["baby"])) == ["camera_away"]
+
+
+async def test_https_without_a_port_is_a_websites_own():
+    """Frigate behind the owner's own proxy: https://frigate.example is port 443, not 8971."""
+    from bram.cameras import SIGNED, addresses
+    assert await addresses("https://127.0.0.1") == ["https://127.0.0.1:443"]
+    assert await addresses("https://127.0.0.1:8971") == ["https://127.0.0.1:8971"]
+    assert await addresses("127.0.0.1") == ["http://127.0.0.1:5000", "https://127.0.0.1:8971"]
+    signed = Frigate("https://127.0.0.1", pin=SIGNED)
+    assert signed._ssl() is True  # checked as any website's, not pinned
+    assert Frigate("https://127.0.0.1", pin="ab" * 32)._ssl() is not True

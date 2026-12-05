@@ -35,6 +35,15 @@ async def test_only_turned_on_cameras_reach_home_assistant(hass, server):  # noq
     # No entities: the Frigate integration already has the cameras.
     assert not [s for s in hass.states.async_entity_ids() if "front_door" in s]
 
+    # The model's look reaches Home Assistant, from the real server: words and what it saw.
+    page.cameras.descriptions["e1"] = "A cat on the porch."
+    page.cameras.looked["e1"] = {"clear": True, "person": False, "package": False}
+    await until(lambda: feed.server_version is not None)
+    await page._camera_event(event, False)
+    await until(lambda: feed.camera_events["front_door"].get("description") == (
+        "A cat on the porch."))
+    assert feed.camera_events["front_door"]["seen"] == {"clear": True, "person": False,
+                                                       "package": False}
     # Does it matter, answered on a phone: the server keeps it to teach the model, with what
     # the model saw in the picture.
     page.cameras.descriptions["e1"] = "A person at the door."
@@ -80,6 +89,12 @@ def test_words_from_the_model_are_checked():
     assert cameras.event(base)["description"] is None
     assert cameras.event({**base, "description": "x" * 301}) is None
     assert cameras.event({**base, "description": ""}) is None
+    # What the model saw: plain yes or no only, and only with its words.
+    seen = {"clear": True, "person": False}
+    assert cameras.event({**base, "description": "A cat.", "seen": seen})["seen"] == seen
+    assert cameras.event({**base, "seen": seen})["seen"] == {}
+    assert cameras.event({**base, "description": "A cat.", "seen": {"person": "no"}}) is None
+    assert cameras.event({**base, "description": "A cat.", "seen": {"unlock": True}}) is None
 
 
 def test_not_news_patterns_are_checked():

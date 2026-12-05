@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.98.1
+
+Update Home Assistant's BRAM in HACS, then restart Home Assistant. Update the BRAM Server too (pull the new image) to stay on the same version.
+
+- **Fixed: your model's look at camera pictures never reached Home Assistant.** Since 0.89, Home Assistant refused each camera event your model had looked at, so an animal was never held back, a package it saw was not told as one, and urgent was never raised; messages went out by the rules alone after 20 to 45 seconds. It also logged "Refused a server request: log_only" each time. All of it works now.
+- BRAM's own warnings that keep coming are a problem on BRAM's page and your phone, like other integrations' repeating errors, so something like this is caught.
+- **Frigate behind your own proxy.** An address such as `https://frigate.example.com` with no port connects on port 443, like a website, instead of Frigate's 8971. A certificate properly signed for that name is checked like any website's, so renewing it never breaks the connection; Frigate's own self-made certificate is still trusted the first time and pinned.
 ## 0.98.0
 
 Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.
