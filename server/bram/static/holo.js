@@ -243,7 +243,7 @@ const bramHolo = (() => {
   // Each system lights the part of a real brain that does that job: seeing at the back, faces on
   // the right, the body's thermostat deep in the middle, staying alive in the brainstem.
   const KINDS = { "Home Assistant": ["home", "sensing"], People: ["people", "faces"], Security: ["security", "threat"],
-    Safety: ["safety", "stem"], Climate: ["climate", "thermostat"], Lights: ["lights", "motor"], Printers: ["printers", "motor"],
+    Safety: ["safety", "stem"], Climate: ["climate", "thermostat"], Lights: ["lights", "motor"], Printers: ["printers", "motor"], Kitchen: ["kitchen", "motor"],
     Monitors: ["monitors", "sensing"], Router: ["router", "sensing"], Cameras: ["cameras", "seeing"], Model: ["model", "planning"],
     Messages: ["messages", "speech"], Learning: ["learning", "memory"] };
   const HOT = { warn: new THREE.Color(0xffb84d), bad: new THREE.Color(0xff4d63) };

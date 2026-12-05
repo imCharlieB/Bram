@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.96.0
+
+Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.
+
+- **The stove on Home.** A shared stove orbits the brain as **Kitchen**, shown as a stove hologram like the others, with what is on, such as "Burner 3, Cooktop on". It lights the brain while you cook. Tap it for each part's state.
 ## 0.95.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.

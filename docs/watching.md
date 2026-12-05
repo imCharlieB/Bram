@@ -63,6 +63,8 @@ A range, oven, or cooktop is known by its name or model in Home Assistant, such 
 - The oven's **temperature** is never a room's temperature and never "unusual for the hour".
 - The oven's **door** is not a door of the house, so it is never "open at night" or "left open".
 
+On Home, the stove orbits the brain as **Kitchen**, showing what is on, such as "Burner 3, Cooktop on", and lights the brain while you cook. Tap it for each part's state.
+
 What BRAM uses is each part's state, such as **Burner 2 state** or **Machine state**: to tell you when one is left on (above), and to learn how long it usually runs ([unusual](watching.md#unusual-hours)). Its lamp, child lock, and Smart Control are not it cooking.
 
 ### Unknown is not safe

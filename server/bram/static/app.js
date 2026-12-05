@@ -1337,6 +1337,21 @@ function arrange() {
 const PRINTER = { printing: "Printing", paused: "Paused", finished: "Finished", failed: "Failed", stopped: "Stopped", idle: "Idle", off: "Off", unknown: "Unknown", failing: "Integration failing" };
 const RUNNING = ["cooling", "heating", "fan", "drying"];
 const SAFETY = new Set(["leak", "smoke", "co", "gas", "heat", "hazard"]);
+// A stove's parts: on while its own state says so. Its lamp, child lock, and Smart Control are
+// not it cooking, and neither is a hot surface or the door.
+const NOT_COOKING = /smart control|child lock|lamp|light|door|pan detected|hot surface|cloud|energy saving|sound|update|alarm|remote|wi-?fi|power$/i;
+function cookingNow(devices) {
+  const parts = devices.filter((d) => d.kind === "cooking");
+  const on = parts.filter((d) => /^(sensor|binary_sensor)\./.test(d.id) && !NOT_COOKING.test(d.name)
+    && /\b(on|running|run|cooking|baking|broiling|preheat\w*|heating|roasting|grilling|warming)\b/i.test(d.says || "")
+    && !/\b(not running|off|idle|ready|finished|done|paused|stopped|standby|complete\w*|end)\b/i.test(d.says || ""));
+  // Named for people: "Burner 3", "Cooktop", "Oven", not the whole device name each time.
+  const words = parts.length ? parts.map((d) => d.name.split(" ")) : [];
+  let shared = 0;
+  while (words.length && words.every((w) => w[shared] && w[shared] === words[0][shared])) shared += 1;
+  const name = (d) => d.name.split(" ").slice(shared).join(" ").replace(/ (state|machine state|running)$/i, "").replace(/^Machine$|^Cavity$/i, "Oven") || d.name;
+  return { parts, on: [...new Set(on.map(name))], device: words.length ? words[0].slice(0, shared).join(" ") : "" };
+}
 
 // A row on one of the side screens: what, a value, and why underneath.
 function row(text, value, kind = "", why = "", tip = false) {
@@ -1869,6 +1884,8 @@ function showSystems(brain) {
     const why = wrong && `${wrong.name || "Printer"}: ${wrong.state === "failing" ? "integration failing" : wrong.problem_text || "problem"}`;
     list.push({ name: "Printers", value: why ? (why.length > 28 ? why.slice(0, 27) + "…" : why) : printing.length ? `${printing[0].progress ?? "--"}%` : PRINTER[printers[0].state] || "idle", hot: wrong ? "warn" : "", on: printing.length > 0 });
   }
+  const kitchen = cookingNow(devices);
+  if (kitchen.parts.length) list.push({ name: "Kitchen", value: kitchen.on.length ? `${kitchen.on.slice(0, 2).join(", ")} on` : "off", hot: "", on: kitchen.on.length > 0 });
   if (world.monitors.length) {
     const upNow = world.monitors.filter((m) => m.up).length, down = world.monitors.filter((m) => m.up === false);
     const checking = world.monitors.some((m) => m.up === null);
@@ -1956,6 +1973,11 @@ const FOCUS = {
     });
     const rooms = deviceRows(devices.filter((d) => d.kind === "temperature" || d.kind === "humidity"), "No room sensors shared.");
     return ["Each thermostat, what it is doing, and how long it ran today. Then the rooms' own sensors.", [...units, element("h3", "Room sensors"), ...rooms]];
+  },
+  Kitchen: (devices) => {
+    const kitchen = cookingNow(devices);
+    return [kitchen.on.length ? `${kitchen.device || "The stove"}: ${kitchen.on.join(", ")} on.` : `${kitchen.device || "The stove"} is off.`,
+      deviceRows(kitchen.parts.filter((d) => !d.id.startsWith("switch.") && !/hot surface|child lock|lamp|pan detected/i.test(d.name)), "Nothing from the stove is shared.")];
   },
   Printers: () => ["Every printer, printing or not.", (world.printersNow || []).length ? world.printersNow.flatMap((p) => {
     const out = row(p.name || "Printer", PRINTER[p.state] || p.state, p.state === "failing" || p.problem ? "warn" : ["printing", "paused"].includes(p.state) ? "" : "off",

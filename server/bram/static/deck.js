@@ -13,7 +13,7 @@ const deck = (() => {
   const TAU = Math.PI * 2;
   let w = 0, h = 0, spin = 0, last = 0, speed = 1, frame = 0, mood = "ok", alarm = "", lastAlarm = 0;
   // When something happens, the brain takes that system's color for a few seconds.
-  const HUES = { People: "#5dff9d", Lights: "#ffe066", Security: "#ffb84d", Safety: "#ff4d63", Climate: "#7ad7ff", Printers: "#b88cff", Messages: "#ff7ad9", Learning: "#b88cff", "Home Assistant": "#2fe6ff", Router: "#64b5ff", Cameras: "#ff9d5c", Model: "#c9a0ff", Monitors: "#2fe6ff" };
+  const HUES = { People: "#5dff9d", Lights: "#ffe066", Security: "#ffb84d", Safety: "#ff4d63", Climate: "#7ad7ff", Printers: "#b88cff", Kitchen: "#ff7a45", Messages: "#ff7ad9", Learning: "#b88cff", "Home Assistant": "#2fe6ff", Router: "#64b5ff", Cameras: "#ff9d5c", Model: "#c9a0ff", Monitors: "#2fe6ff" };
   let tint = null;
   let level = 0;  // how loud the voice is now, smoothed
   const name = { born: 0, last: -1e9 };
