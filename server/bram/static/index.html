@@ -278,46 +278,43 @@
     </section>
 
     <section id="at-cameras" data-page="settings" hidden>
-      <h1>Cameras</h1>
-      <p class="note">Through <a href="https://frigate.video" rel="noreferrer" target="_blank">Frigate</a>. BRAM only reads from Frigate: it never turns off, moves, or changes a camera, recording, or Frigate setting. Nothing is watched until you turn a camera on, and pictures stay on this server.</p>
-      <div class="card">
-        <div class="head"><h2>Frigate</h2><span id="frigate-state"></span></div>
-        <form id="frigate-form">
-          <label for="frigate-url">Frigate address</label>
-          <input id="frigate-url" placeholder="http://HOST:5000" required>
-          <p class="note">Port 5000 needs no login. Frigate's login port, such as https://HOST:8971, needs a Frigate user; make one that can only view. Its certificate is trusted the first time and checked every time after.</p>
-          <label for="frigate-user">Frigate username, for the login port</label>
-          <input id="frigate-user" maxlength="64" autocomplete="off">
-          <label for="frigate-password">Frigate password</label>
-          <input id="frigate-password" type="password" maxlength="200" autocomplete="new-password">
-          <div class="row">
-            <button id="frigate-save">Connect</button>
-            <button type="button" id="frigate-off" class="quiet" hidden>Disconnect</button>
-          </div>
-        </form>
-        <p class="message" id="frigate-message" role="status"></p>
+      <div class="cam-top">
+        <h1>Cameras</h1>
+        <span id="frigate-state"></span>
       </div>
-      <div class="card" id="camera-card" hidden>
-        <h2>Which cameras BRAM watches</h2>
-        <div id="camera-home-box" hidden>
-          <label for="camera-home">The home these cameras belong to</label>
-          <select id="camera-home"></select>
-        </div>
-        <ul id="camera-list"></ul>
+      <div id="camera-overview">
+        <p class="note">Pick what each camera is for. Your model looks at every picture, and you get a message only when it is worth it, with the picture. BRAM only reads from <a href="https://frigate.video" rel="noreferrer" target="_blank">Frigate</a>: it never changes a camera, a recording, or a Frigate setting.</p>
+        <div id="camera-grid" class="cam-grid"></div>
         <p class="message" id="camera-message" role="status"></p>
+        <div class="card" id="quiet-card" hidden>
+          <h2>Not news, from before</h2>
+          <p class="note">Said before 0.47. Now you teach each camera on its own page.</p>
+          <ul id="quiet-list"></ul>
+          <p class="message" id="quiet-message" role="status"></p>
+        </div>
+        <details class="card cam-connect" id="frigate-box">
+          <summary>Frigate connection</summary>
+          <form id="frigate-form">
+            <label for="frigate-url">Frigate address</label>
+            <input id="frigate-url" placeholder="http://HOST:5000" required>
+            <p class="note">Port 5000 needs no login. Frigate's login port, such as https://HOST:8971, needs a Frigate user; make one that can only view. Its certificate is trusted the first time and checked every time after.</p>
+            <label for="frigate-user">Frigate username, for the login port</label>
+            <input id="frigate-user" maxlength="64" autocomplete="off">
+            <label for="frigate-password">Frigate password</label>
+            <input id="frigate-password" type="password" maxlength="200" autocomplete="new-password">
+            <div class="row">
+              <button id="frigate-save">Connect</button>
+              <button type="button" id="frigate-off" class="quiet" hidden>Disconnect</button>
+            </div>
+          </form>
+          <div id="camera-home-box" hidden>
+            <label for="camera-home">The home these cameras belong to</label>
+            <select id="camera-home"></select>
+          </div>
+          <p class="message" id="frigate-message" role="status"></p>
+        </details>
       </div>
-      <div class="card" id="learned-card" hidden>
-        <h2>What you taught BRAM</h2>
-        <p class="note">Your answers to "Does it matter?", from camera windows on Home and from your phone. Your model gets them with every picture from that camera, with what you wrote about the camera, so its descriptions learn your home. They never hold a message back.</p>
-        <ul id="learned-list"></ul>
-        <p class="message" id="learned-message" role="status"></p>
-      </div>
-      <div class="card" id="quiet-card" hidden>
-        <h2>Not news</h2>
-        <p class="note">You said these are not news. BRAM does not open a window or message your phone about them: the same camera, the same kind of thing, in the same Frigate zones.</p>
-        <ul id="quiet-list"></ul>
-        <p class="message" id="quiet-message" role="status"></p>
-      </div>
+      <div id="camera-detail" hidden></div>
     </section>
 
     <section id="at-memory" data-page="settings" hidden>

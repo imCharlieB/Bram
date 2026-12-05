@@ -77,12 +77,12 @@ See [How BRAM watches your home](watching.md#how-bram-watches-your-home) for eve
 BRAM watches cameras through [Frigate](https://frigate.video). Only BRAM's server talks to Frigate, and it only reads.
 
 1. On BRAM's page, **Settings > Cameras**: enter Frigate's address, such as `http://HOST:5000`, or its login port `https://HOST:8971` with a Frigate user that can only view. Select **Connect**.
-2. Under **Which cameras BRAM watches**, turn on **Watch** for each camera. Their latest events show in **Looking at** on Home, and new ones open a window over the brain.
-3. In Home Assistant, **Configure > What BRAM watches > Cameras > What to tell me**: turn on the messages you want.
-4. Back on BRAM's page, **Settings > Cameras**: open **What it tells you** under each camera that needs it: which messages it sends, which of Frigate's zones count, such as **driveway** or **porch**, and the doors and locks it looks at. Choose zones for a camera that sees the street or the neighbors, so passing people and cars are left out. Draw the zones in Frigate first; see [Your own driveway](cameras.md#your-own-driveway-not-the-neighbors).
-5. Teach it: describe what each camera sees, and answer **Does it matter?** on camera windows and messages. See [Teach BRAM a camera](cameras.md#teach-bram-a-camera).
+2. Tap each camera's tile, select **Watch this camera**, and choose **What is it for?**: Front door, Driveway, Yard or outside, Inside, or Don't tell me. Their latest events show in **Looking at** on Home, and new ones open a window over the brain.
+3. On the same page, turn on **Your model looks at each picture**, so animals and your own parked cars are held back.
+4. In Home Assistant, **Configure > What BRAM watches > Cameras > What to tell me**: turn on **Camera messages**.
+5. Teach it: answer **It matters** or **Doesn't matter** on what a camera saw, on its page or on your phone. See [Teach BRAM a camera](cameras.md#teach-bram-a-camera). For a camera that sees the street, zones under **Advanced** leave passing people and cars out; see [Your own driveway](cameras.md#your-own-driveway-not-the-neighbors).
 
-To have your own model describe what happened, turn on **Describe** for a camera under **Settings > Cameras**; see [Descriptions](cameras.md#descriptions-from-your-model). Then you can also ask it in chat, such as "Is anyone on the porch?", and add the [BRAM camera card](cameras.md#the-bram-camera-card) to a dashboard.
+Your model also describes what happened; see [Descriptions](cameras.md#descriptions-from-your-model). Then you can also ask it in chat, such as "Is anyone on the porch?", and add the [BRAM camera card](cameras.md#the-bram-camera-card) to a dashboard.
 
 For a picture in each phone message, install the [Frigate integration](https://docs.frigate.video/integrations/home-assistant) in Home Assistant. Turn on snapshots in Frigate for a sharper one; without them, the message uses Frigate's thumbnail. See [Cameras](cameras.md) for every rule.
 

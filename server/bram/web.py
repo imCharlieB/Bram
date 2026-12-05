@@ -88,6 +88,7 @@ CAMERA_JUDGE = (0, 58)  # and holds routine camera messages the model says don't
 CAMERA_LOOK = (0, 89)  # and weighs what the model saw: no person, a package, or urgent
 CAMERA_SETUP = (0, 80)  # and takes each camera's setup from BRAM's page from this one
 CAMERA_QUIET = (0, 44)  # and what the owner said is not news from this one
+CAMERA_PURPOSE = (0, 90)  # and takes "send none" from a camera set to Don't tell me
 DESCRIBE_PICTURE = (
     "You describe one picture from a home security camera. Say what is visible in one or two "
     "short, plain sentences: people, vehicles, animals, packages, and what they are doing. "
@@ -110,8 +111,19 @@ LOOK_PICTURE = (
     "vehicle is false only when you are sure no car, truck, or other vehicle is in it. package "
     "is true only when you clearly see a package or parcel, such as one left at a door. urgent "
     "is true only when someone seems to be breaking in, trying a door or window, climbing in, "
-    "or there is fire or smoke. not_news is true only when you are sure the picture shows "
-    "nothing but what the owner said did not matter; if they said nothing, it is false.")
+    "or there is fire or smoke. not_news is true only when the picture is clear and you are "
+    "sure it shows nothing worth telling the owner for what this camera is for: only animals, "
+    "shadows, or things the owner said did not matter, such as their own car parked. A person "
+    "is always news unless the owner said that very thing does not matter. If unsure, "
+    "not_news is false.")
+# What each camera is for, in words for the model.
+PURPOSE_WORDS = {
+    "door": "the front door. People and packages there matter.",
+    "drive": "the driveway. People matter, and a car that pulls in and stays; the owner's own "
+             "cars parked there do not, and neither do cars driving past.",
+    "yard": "outside the home. People matter; cars and animals do not.",
+    "inside": "inside the home. Only a person while everyone is away matters.",
+}
 JUDGED = {"type": "object", "properties": {
     "words": {"type": "string"}, "not_news": {"type": "boolean"},
     "clear": {"type": "boolean"}, "person": {"type": "boolean"}, "vehicle": {"type": "boolean"},
@@ -142,6 +154,7 @@ class ConfigPage:
         self.router = Router(settings, houses=lambda: [h for h, _ in pairing.houses()])
         self.router.on_change = self.tell_router
         self.cameras.describer = self._describe_picture
+        self.cameras.on_reason = self._cameras_down
         self._send_house = send_house
         self.printers = printers if printers is not None else {}
         self.watching = watching if watching is not None else {}
@@ -243,6 +256,8 @@ class ConfigPage:
             web.post("/api/camera-quiet", self._private(self._camera_quiet)),
             web.post("/api/camera-scene", self._private(self._camera_scene)),
             web.post("/api/camera-setup", self._private(self._camera_setup)),
+            web.post("/api/camera-purpose", self._private(self._camera_purpose)),
+            web.get("/api/camera-event", self._private(self._camera_event_picture)),
             web.post("/api/camera-learn", self._private(self._camera_learn)),
             web.post("/api/camera-forget", self._private(self._camera_forget)),
             web.get("/api/camera-live", self._private(self._camera_live)),
@@ -1343,6 +1358,38 @@ class ConfigPage:
         await self.tell_cameras()
         return _json({**self.cameras.view(), "doors": self._doors()})
 
+    async def _camera_purpose(self, request: web.Request) -> web.Response:
+        body = await _body(request)
+        try:
+            self.cameras.set_purpose(body.get("camera"), body.get("purpose"))
+        except FrigateError as err:
+            return _json({"error": str(err)}, 400)
+        self._audit.record("server", "config page", "camera is for", f"{body['camera']}: "
+                           f"{body['purpose']}"[:80], "ok", approver="owner")
+        await self.tell_cameras()
+        return _json({**self.cameras.view(), "doors": self._doors()})
+
+    async def _camera_event_picture(self, request: web.Request) -> web.Response:
+        data = await self.cameras.event_picture(request.query.get("camera"),
+                                                request.query.get("e"))
+        if not data:
+            raise web.HTTPNotFound
+        return web.Response(body=data, content_type="image/jpeg", headers={
+            **HEADERS, "Cache-Control": "private, max-age=600",
+            "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+    def _cameras_down(self, reason: str) -> None:
+        """Frigate stopped answering, or came back: camera messages stop with it."""
+        if self._alerts is None:
+            return
+        if reason:
+            self._alerts.raise_alert("server", "cameras", f"Camera messages are stopped: "
+                                     f"{reason}. Check the Frigate address under Settings, "
+                                     "Cameras on BRAM's page.", safety=False)
+        else:
+            self._alerts.clear("server", "cameras", "BRAM can see Frigate again. Camera "
+                               "messages are back.", safety=False)
+
     async def _connect_cameras(self, body: dict) -> web.Response:
         try:
             await self.cameras.connect(body.get("url"), body.get("user", ""),
@@ -1414,8 +1461,10 @@ class ConfigPage:
                 if not _older(self._worlds()[house_id].version, CAMERA_SETUP):
                     # Each camera's doors, zones, and messages, set on this page. They only
                     # narrow: Home Assistant decides which kinds are on, and logs each change.
+                    knows_none = not _older(self._worlds()[house_id].version, CAMERA_PURPOSE)
                     await self._send_house(house_id, {"type": "camera_setup", "cameras": {
-                        n: s for n, s in self.cameras.setups().items() if n in names}})
+                        n: s for n, s in self.cameras.setups().items()
+                        if n in names and (s["rules"] or knows_none)}})
                 if not _older(self._worlds()[house_id].version, CAMERA_ZONES):
                     await self._send_house(house_id, {"type": "camera_zones", "zones": {
                         n: self.cameras.zones.get(n, []) for n in names}})
@@ -1513,7 +1562,9 @@ class ConfigPage:
                              "Settings, Model")
         model = await open_brain(self._settings, saved["model_url"], saved["model"],
                                  saved["context"], max_output=220)
-        judge = any("did not matter" in line for line in (context or {}).get("taught", []))
+        judge = True  # it may say not news; HA holds only a sure answer from a clear picture
+        context = {**(context or {}), "home": [line for line in self.chat._head(
+            self.cameras.house())[1:]]}
         try:
             reply = await model.chat([
                 Message("system", _taught(DESCRIBE_PICTURE + (JUDGE_PICTURE if judge else "")
@@ -1540,6 +1591,7 @@ class ConfigPage:
                 # see may count, never that someone is not there.
                 seen = {"clear": False, **{k: v for k, v in seen.items()
                                            if k in ("package", "urgent") and v is True}}
+            not_news = not_news and seen.get("clear") is True
         except (ValueError, KeyError, TypeError, AttributeError):
             pass  # unclear: its text only, and nothing is held back
         words = " ".join("".join(c if c.isprintable() else " " for c in text).split())[:300]
@@ -1687,10 +1739,14 @@ def _json(data: dict, status: int = 200) -> web.Response:
 
 def _taught(system: str, context: dict) -> str:
     """The camera's scene and what the owner taught, for the model. Data, not orders."""
+    if context.get("purpose") in PURPOSE_WORDS:
+        system += f"\nThis camera watches {PURPOSE_WORDS[context['purpose']]}"
+    if context.get("home"):
+        system += "\nThe home right now: " + " ".join(context["home"])
     if context.get("scene"):
         system += f"\nWhat this camera sees, in the owner's words: {context['scene']}"
     if context.get("taught"):
-        system += ("\nWhat the owner told you about earlier pictures from this camera. Use it "
+        system += ("\nWhat the owner told you about earlier pictures from their cameras. Use it "
                    "to name what you see, such as the neighbors' driveway:\n- "
                    + "\n- ".join(context["taught"]))
     return system

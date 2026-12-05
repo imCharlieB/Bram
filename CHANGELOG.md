@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.90.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5. Then in Home Assistant, **Configure > What BRAM watches > Cameras > What to tell me**, turn on **Camera messages** and select **Submit**.
+
+- **A new camera page.** **Settings > Cameras** shows each camera as a tile with its picture. Tap one to choose what it is for: front door, driveway, yard, inside (only while everyone is away), or don't tell me. Each camera starts with what its name suggests.
+- Each camera's page lists what it saw, with the picture, **Sent** or **Held**, and why, such as "Your model saw no person" or "Likely the same car, still parked". Teach it right there with **It matters** or **Doesn't matter**.
+- What you teach one camera counts on all of them: your car is your car wherever it is seen. A lesson is kept only when your model actually saw the picture.
+- Your model now looks at every picture on cameras where it is on, with what the camera is for and who is home, not only after you have taught it something (rule C6, changed with owner approval).
+- In Home Assistant, the six camera message boxes are now one **Camera messages** switch.
+- Camera messages on your phone have **It matters**, **Doesn't matter**, and **Stop these**. **Doesn't matter** was cut off on Android when a fourth button was offered.
+- Every camera message has a picture. Without the Frigate integration in Home Assistant, the message says so.
+- BRAM's own thinking no longer sends camera news. It was late and mixed with other things, such as "a FedEx truck is in the driveway, and the printer needs oil".
+- Fixed: a person waiting for your model's look could be lost when another event, such as a cat, came on the same camera and the model was slow.
+- If BRAM stops reaching Frigate, you are told once that camera messages are stopped, with the reason and where to fix it, and again when it is back.
+
 ## 0.89.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

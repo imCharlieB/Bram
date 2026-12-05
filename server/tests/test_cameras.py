@@ -374,9 +374,14 @@ async def test_teaching_a_camera(env):
     assert taught["matters"] is False and taught["seen"] == "The neighbor walks to his car."
     context = env.cameras.context("front_door")
     assert context["scene"].startswith("Ours: the driveway")
-    assert context["taught"] == ["A person in porch (you had said: The neighbor walks to his "
-                                 "car.): it did not matter to the owner. The owner said it was: "
-                                 "neighbor at his car."]
+    assert context["taught"] == ["On this camera, a person in porch (you had said: The neighbor "
+                                 "walks to his car.): it did not matter to the owner. The owner "
+                                 "said it was: neighbor at his car."]
+    # A lesson counts on every camera: the neighbor is the neighbor wherever he is seen.
+    env.cameras.choose("yard", True)
+    assert env.cameras.context("yard")["taught"][0].startswith(
+        "On the front door camera, a person in porch")
+    env.cameras.choose("yard", False)
     assert await env.cameras.live("front_door") == LATEST
     assert await env.cameras.live("yard") is None  # not watched
     env.cameras.forget(0)
@@ -396,12 +401,12 @@ async def test_the_model_may_say_a_routine_event_does_not_matter(env):
     await env.cameras.connect(env.url)
     env.cameras.choose("front_door", True)
     env.cameras.set_describe("front_door", True)
-    assert env.cameras.judged() == []  # nothing taught yet: nothing is ever held
+    # Every described camera: the model holds only what it is sure of, from a clear picture.
+    assert env.cameras.judged() == ["front_door"]
     env.now = 1010.0
     await env.cameras.tick()
     await asyncio.sleep(0.05)
     env.cameras.learn("front_door", "1.1-a", False, "neighbor at his car")
-    assert env.cameras.judged() == ["front_door"]
     verdict.append(True)
     env.frigate.events[0]["id"] = "1.4-d"
     await env.cameras.tick()
@@ -456,8 +461,9 @@ async def test_each_camera_is_set_up_on_brams_page(env):
     env.cameras.set_setup("front_door", ["lock.front"], ["porch"], ["camera_away", "camera_door"])
     (camera,) = [c for c in env.cameras.view()["cameras"] if c["name"] == "front_door"]
     assert camera["setup"] == {"doors": ["lock.front"], "zones": ["porch"],
-                               "rules": ["camera_away", "camera_door"]}
-    assert env.cameras.setups() == {"front_door": camera["setup"]}
+                               "rules": ["camera_away", "camera_door"], "purpose": "custom"}
+    assert env.cameras.setups() == {"front_door": {"doors": ["lock.front"], "zones": ["porch"],
+                                                   "rules": ["camera_away", "camera_door"]}}
     for bad in (("yard", [], [], []),  # not watched
                 ("front_door", ["switch.x"], [], []),  # not a door or lock
                 ("front_door", [], ["garden"], []),  # not one of its zones
@@ -488,3 +494,91 @@ async def test_what_the_cameras_saw_is_told_only_for_described_cameras(env):
     assert first["what"].endswith("at front door") or "at front door" in first["what"]
     assert first["ago"] >= 0 and first["described"].startswith("A person in a blue")
     assert env.cameras.seen(house="another home") == []
+
+
+async def test_what_each_camera_is_for(env):
+    """One choice per camera. It only narrows what Home Assistant has on (A10)."""
+    from bram.cameras import PURPOSES, suggest
+    assert [suggest(c) for c in ("front_doorbell", "garage", "RoofCamera", "master_bedroom",
+                                 "porch")] == ["door", "drive", "yard", "inside", "door"]
+    await env.cameras.connect(env.url)
+    env.cameras.choose("front_door", True)
+    env.cameras.choose("yard", True)
+    # Never chosen: what its name suggests, shown as a suggestion.
+    assert env.cameras.setups()["front_door"]["rules"] == list(PURPOSES["door"])
+    (door, yard) = env.cameras.view()["cameras"]
+    assert (door["purpose"], door["chosen"], yard["purpose"]) == ("door", False, "yard")
+    env.cameras.set_purpose("front_door", "inside")
+    assert env.cameras.setups()["front_door"]["rules"] == ["camera_away"]
+    env.cameras.set_purpose("yard", "off")
+    assert env.cameras.setups()["yard"]["rules"] == []  # Don't tell me: none
+    assert env.cameras.view()["cameras"][0]["chosen"] is True
+    # Doors and zones stay when the purpose changes, and the purpose stays when they do.
+    env.cameras.zones["front_door"] = ["porch"]
+    env.cameras.set_setup("front_door", ["lock.front"], ["porch"])
+    env.cameras.set_purpose("front_door", "door")
+    assert env.cameras.setups()["front_door"] == {
+        "doors": ["lock.front"], "zones": ["porch"], "rules": list(PURPOSES["door"])}
+    assert env.cameras.purpose("front_door") == "door"
+    for bad in (("yard", "attic"), ("garden", "door"), ("front_door", None)):
+        with pytest.raises(FrigateError):
+            env.cameras.set_purpose(*bad)
+
+
+async def test_each_sighting_shows_what_was_done_and_why(env):
+    await env.cameras.connect(env.url)
+    env.cameras.choose("front_door", True)
+    env.now = 1010.0
+    await env.cameras.tick()
+    env.cameras.decide("front_door", "1.1-a", False, "Your model saw no person")
+    env.cameras.decide("front_door", "gone", True, "x")  # not listed: ignored
+    (door, _) = env.cameras.view()["cameras"]
+    (seen,) = door["recent"]
+    assert (seen["sent"], seen["why"], door["today"]) == (
+        False, "Your model saw no person", {"sent": 0, "held": 1})
+    # Held first, sent later (the model answered): counted once, as sent.
+    env.cameras.decide("front_door", "1.1-a", True, "A person at front door, and it's night.")
+    assert env.cameras.today("front_door") == {"sent": 1, "held": 0}
+    assert await env.cameras.event_picture("front_door", "1.1-a") == JPEG
+    assert await env.cameras.event_picture("yard", "1.1-a") is None  # not watched
+    assert await env.cameras.event_picture("front_door", "nope") is None
+
+
+async def test_a_lesson_needs_a_picture_the_model_saw(env):
+    await env.cameras.connect(env.url)
+    env.cameras.choose("front_door", True)
+    env.now = 1010.0
+    await env.cameras.tick()
+    with pytest.raises(FrigateError, match="has not looked"):
+        env.cameras.learn("front_door", "1.1-a", False, "my car")
+    env.cameras.descriptions["1.1-a"] = ("I cannot fulfill this request because no images "
+                                         "were provided.")
+    with pytest.raises(FrigateError, match="has not looked"):
+        env.cameras.learn("front_door", "1.1-a", False, "my car")
+    assert env.cameras.learned() == []
+
+
+async def test_frigate_stopping_is_told_once_and_coming_back_too(env):
+    said = []
+    env.cameras.on_reason = said.append
+    await env.cameras.connect(env.url)
+    env.cameras.choose("front_door", True)
+    await env.server.close()
+    for _ in range(4):
+        await env.cameras.tick()
+    assert len(said) == 1 and "could not be reached" in said[0]
+    env.server = await Served().start(env.frigate.app())
+    await env.cameras.connect(f"http://127.0.0.1:{env.server.port}")
+    env.cameras.reason = said[0]
+    await env.cameras.tick()
+    assert said[-1] == ""
+
+
+def test_the_model_is_told_what_the_camera_is_for_and_the_home_now():
+    from bram.web import _taught
+    text = _taught("Look.", {"purpose": "drive", "home": ["Tracked people: all are away"],
+                             "taught": ["On this camera, a car: it did not matter."]})
+    assert "This camera watches the driveway." in text
+    assert "The home right now: Tracked people: all are away" in text
+    assert "On this camera, a car: it did not matter." in text
+

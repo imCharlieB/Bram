@@ -28,6 +28,13 @@ TELL_GAP = 3600  # at most one message an hour from thinking
 TELL_DAY = 6
 SAME_DAYS = 0.5  # the same message is not told again within this many days
 MAX_THOUGHTS = 3
+# What a camera saw is told by the camera rules, at once and filtered (C6). Thinking reads the
+# same sightings later and on its own clock, so a message from it about one is late and
+# unfiltered: it is kept as a thought, never sent.
+SIGHTING = re.compile(
+    r"\b(?:cam(?:era)?s?|doorbell|frigate|packages?|parcels?|deliver\w*|couriers?|fedex|usps|"
+    r"dhl|trucks?|vehicles?|person|people|visitors?|strangers?|intruders?|spotted|cats?|kittens?|"
+    r"dogs?|pupp(?:y|ies)|pets?|animals?|ducks?|birds?|deer)\b", re.I)
 
 SCHEMA = {"type": "object", "properties": {
     "thoughts": {"type": "array", "items": {"type": "object", "properties": {
@@ -58,7 +65,9 @@ report it. Never call something offline, open, or unlocked unless its live state
 so now.
 
 You cannot act: never say you did, will, or can turn, lock, open, or change anything. Safety \
-alarms such as leaks, smoke, and gas are handled without you; do not repeat them."""
+alarms such as leaks, smoke, and gas are handled without you; do not repeat them. What the \
+cameras saw, such as a person, a vehicle, or a package, is told to the owner by the cameras \
+themselves, at once; think about it if it matters, but never put it in "tell"."""
 
 
 def _plain(value: object, limit: int) -> str:
@@ -162,6 +171,10 @@ class Thinker:
             if not any(_similar(thought["text"], t["text"]) for t in list(kept)[-6:]):
                 kept.append({**thought, "at": now})
         today = [at for at, _ in told]
+        if tell and SIGHTING.search(f"{tell} {about}"):
+            kept.append({"text": f"Not sent, the cameras tell their own: {tell}", "kind": "saw",
+                         "at": now})
+            tell = ""
         if (tell and len(today) < TELL_DAY and all(now - at >= TELL_GAP for at in today)
                 and not any(now - at < SAME_DAYS * 86400 and _similar(tell, text)
                             for at, text in told)

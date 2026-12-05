@@ -110,7 +110,7 @@ Home Assistant and each of Telegram and ntfy send at most 10 routine messages a 
 
 Every BRAM message is sent to be delivered at once, so an Android phone does not hold it while the phone is idle. Only safety alerts are also loud and break through Do Not Disturb.
 
-Safety alerts have **Acknowledge**. Lock, door, and silent-sensor messages have **Stop these**, and a message you get often also has **Less often**. To see the buttons, expand the message: drag it down on Android, or press and hold it on iPhone.
+Safety alerts have **Acknowledge**. Lock, door, and silent-sensor messages have **Stop these**, and a message you get often also has **Less often**. Camera messages have **It matters**, **Doesn't matter**, and **Stop these**. To see the buttons, expand the message: drag it down on Android, or press and hold it on iPhone.
 
 Tap a message to open it on BRAM's page, under Findings, with its story and buttons. The phone opens the address you entered when adding BRAM to Home Assistant, so it must be able to reach the server there. The first time, the phone's browser may warn about BRAM's own certificate. A grouped message, the daily summary, and the security check open Findings.
 
@@ -240,7 +240,7 @@ BRAM tells your phone about what matters, without repeating what you already kno
 |---|---|---|
 | **Acknowledge** | Stops an urgent alert repeating | |
 | **Stop these** | No more of this message from this device | **Allow stopped messages** on BRAM's device page |
-| **It matters** / **Doesn't matter** | On camera messages: teaches your model what matters on that camera. After a **Doesn't matter**, routine messages that match it may be held back ([how](cameras.md#teach-bram-a-camera)) | **Forget** under **Settings > Cameras > What you taught BRAM** |
+| **It matters** / **Doesn't matter** | On camera messages: teaches your model what matters, on every camera. After a **Doesn't matter**, sightings that match it may be held back ([how](cameras.md#teach-bram-a-camera)) | **Forget** under **What you taught it** on the camera's page |
 | **Less often** | At most once a day. Offered from the third time in a week | **Allow stopped messages** |
 
 The phone shows the buttons when you expand the message: drag it down on Android, or press and hold it on iPhone.

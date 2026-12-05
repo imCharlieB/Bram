@@ -231,6 +231,15 @@ class Feed:
         return self.send({"type": "camera_learn", "camera": camera, "id": event_id[:80],
                           "matters": matters})
 
+    @callback
+    def camera_decided(self, camera: str, event_id: str, sent: bool, why: str) -> None:
+        """What was done with a camera event, and why, for BRAM's page (servers from 0.90)."""
+        if not self.connected or self.server_version is None or _key(
+                self.server_version) < (0, 90):
+            return
+        self.send({"type": "camera_decided", "camera": camera, "id": event_id[:80],
+                   "sent": sent, "why": why[:200]})
+
     async def ask(self, text: str, conversation: str, person: str = "") -> str:
         """Ask the server. The answer is only ever words to say. Who asked lets memory say
         who told it something (servers from 0.50 on)."""

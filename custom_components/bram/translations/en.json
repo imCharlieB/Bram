@@ -364,36 +364,27 @@
       },
       "camera_rules": {
         "title": "Cameras",
-        "description": "For the cameras you turn on under Settings, Cameras on BRAM's page, which reads Frigate. The Frigate integration {frigate} installed here; with it, each message shows Frigate's picture.",
+        "description": "For the cameras you turn on under Settings, Cameras on BRAM's page, which reads Frigate. The Frigate integration {frigate} installed here; it is needed for the picture in each message.",
         "data": {
-          "camera_away": "A person while everyone is away",
-          "camera_night": "A person at night",
-          "camera_stranger": "A person Frigate does not know",
-          "camera_package": "A package",
-          "camera_repeat": "Not again on the same camera for",
-          "camera_door": "A person at a door that is open or unlocked",
-          "camera_car": "A car"
+          "camera_messages": "Camera messages",
+          "camera_repeat": "Not again on the same camera for"
         },
         "data_description": {
-          "camera_away": "Away counts only the people BRAM can see. Ignores quiet hours.",
-          "camera_night": "Uses your night hours under Locks, doors, and windows. Ignores quiet hours.",
-          "camera_stranger": "Only useful with face recognition on in Frigate; without it, every person is unknown.",
-          "camera_repeat": "One person walking past several cameras is also one message.",
-          "camera_door": "Link each camera to its doors under Set up one camera. Ignores quiet hours.",
-          "camera_car": "Only a car that stays at least 30 seconds, so one driving past is left out. Choose its zones, such as the driveway, under Set up one camera."
+          "camera_messages": "On: each camera tells you what it is for, chosen on BRAM's page under Settings, Cameras: front door, driveway, yard, or inside. Off: no camera messages at all.",
+          "camera_repeat": "One person walking past several cameras is also one message."
         }
       },
       "cameras": {
         "title": "Cameras",
-        "description": "BRAM's server reads Frigate for the cameras you turn on under Settings, Cameras on BRAM's page. Choose here what you can be told about. Each camera's doors, zones, and messages are set on BRAM's page.",
+        "description": "BRAM's server reads Frigate for the cameras you turn on under Settings, Cameras on BRAM's page. Turn camera messages on here. What each camera is for is chosen on BRAM's page.",
         "menu_options": {
           "camera_rules": "What to tell me",
           "camera_pick": "See one camera",
           "watching": "Back"
         },
         "menu_option_descriptions": {
-          "camera_rules": "A person while everyone is away, at an open or unlocked door, or at night; a stranger; a package; a car.",
-          "camera_pick": "What a camera is set to on BRAM's page: its doors, zones, and messages.",
+          "camera_rules": "Camera messages on or off, and how soon the same camera may tell you again.",
+          "camera_pick": "What a camera is set to on BRAM's page: what it is for, its doors, and zones.",
           "watching": "To the other things BRAM watches."
         }
       },
@@ -405,7 +396,7 @@
       },
       "camera_one": {
         "title": "Camera: {camera}",
-        "description": "Set on BRAM's page, under Settings, Cameras, next to its picture: {now}.\n\nThat can only narrow what you turned on under What to tell me; only messages turned on there are ever sent. Each change from BRAM's page is written to Home Assistant's log."
+        "description": "Set on BRAM's page, under Settings, Cameras, next to its picture: {now}.\n\nThat can only narrow Camera messages under What to tell me; with it off, nothing is sent. Each change from BRAM's page is written to Home Assistant's log."
       },
       "add_devices": {
         "title": "Add devices",

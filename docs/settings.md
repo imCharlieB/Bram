@@ -34,9 +34,9 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Daily summary at | Off |
 | What BRAM watches > Home Assistant and security | Watch Home Assistant for problems | Off; on in Quick setup |
 | | Run the security check every hour | Off |
-| What BRAM watches > Cameras > What to tell me | A person while everyone is away, at an open or unlocked door, or at night; a person Frigate does not know; a package; a car | Off |
+| What BRAM watches > Cameras > What to tell me | Camera messages. What each camera tells you is chosen on BRAM's page | Off |
 | | Not again on the same camera for | 30 minutes |
-| What BRAM watches > Cameras > See one camera | What a camera is set to on BRAM's page, under Settings, Cameras, What it tells you: its messages, zones, and doors. Set there, not here | All; whole picture; none |
+| What BRAM watches > Cameras > See one camera | What a camera is set to on BRAM's page, under Settings, Cameras: its messages, zones, and doors. Set there, not here | What its name suggests; whole picture; none |
 | What BRAM watches > Locks, doors, and windows: Locks | Unlocked at night | Off; on in Quick setup |
 | | A lock or door sensor goes offline | Off; on in Quick setup |
 | Doors and windows | Left open | Off; on in Quick setup |
@@ -91,11 +91,12 @@ Quiet hours here affect only Home Assistant's messages.
 | Settings > Memory | On or off; what BRAM remembers, each with Change and Delete; Forget everything | Off |
 | Settings > Router | OPNsense address, API key and secret | None |
 | Settings > Cameras | Frigate address, and a Frigate username and password for its login port | None |
-| | Watch, for each camera | Off |
-| | Describe, for each watched camera: its event pictures go to your own model | Off |
-| Settings > Cameras, each camera | Describe what it sees, in your words, for your model | Empty |
-| Settings > Cameras > What you taught BRAM | Your answers to Does it matter?, each with Forget | None |
-| Settings > Cameras > Not news | What you said was not news before 0.47, each with Tell me again | None |
+| Settings > Cameras, each camera's page | Watch this camera | Off |
+| | What is it for: Front door, Driveway, Yard or outside, Inside, or Don't tell me | What its name suggests |
+| | Your model looks at each picture: its pictures go to your own model | Off |
+| | What you taught it: your answers to It matters and Doesn't matter, each with Forget | None |
+| | Advanced: the Frigate zones that count, the doors it looks at, and what it sees in your words | Whole picture; none; empty |
+| Settings > Cameras > Not news, from before | What you said was not news before 0.47, each with Tell me again | None |
 | Profile | Look: Command or Classic, the Command color, and the brain (Hologram or Threads of light), in this browser | Command, cyan, Hologram |
 | | Username, password, signed-in devices | |
 

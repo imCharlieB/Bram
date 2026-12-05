@@ -23,13 +23,15 @@ class Env:
     def __init__(self, hass):
         self.hass, self.now, self.away, self.night = hass, START, False, False
         self.calls = async_mock_service(hass, "notify", "mobile_app_phone")
-        self.notes = []
+        self.notes, self.decided = [], []
+        hass.config.components.add("frigate")  # its picture in every message
 
     async def start(self, **options):
         entry = MockConfigEntry(domain="bram", options={"phones": ["mobile_app_phone"],
                                                         **options})
         self.watch = CameraWatch(self.hass, entry, lambda: self.away, lambda: self.night,
-                                 lambda *a: self.notes.append(a))
+                                 lambda *a: self.notes.append(a),
+                                 decided=lambda *a: self.decided.append(a))
         await self.watch.start()
 
     async def see(self, camera, raw):
@@ -65,13 +67,27 @@ async def test_person_while_away(env):
     await env.see("front_door", event(2, who="Alex", zones=["porch"]))
     assert env.texts() == ["Alex at front door, and everyone I track is away. In porch."]
     data = env.calls[0].data["data"]
-    assert data["tag"] == "bram_camera_person" and "image" not in data  # no Frigate here
-    assert data["actions"][0] == {"action": "BRAM_CAMERA_front_door:person",
-                                  "title": "Stop these"}
+    assert data["tag"] == "bram_camera_person"
+    # Android shows three buttons: Does it matter, both ways, then Stop these.
+    assert [a["title"] for a in data["actions"]] == ["It matters", "Doesn't matter",
+                                                     "Stop these"]
+    assert data["actions"][2]["action"] == "BRAM_CAMERA_front_door:person"
+    # What was done with each, and why, for BRAM's page.
+    assert env.decided == [
+        ("front_door", "e1", False, "Not something the front door camera tells you about"),
+        ("front_door", "e2", True, "Alex at front door, and everyone I track is away.")]
+
+
+async def test_without_the_frigate_integration_the_message_says_why_no_picture(hass, env):
+    hass.config.components.remove("frigate")
+    await env.start(camera_package=True)
+    await env.see("porch", event(1, "package"))
+    assert "image" not in env.calls[0].data["data"]
+    assert env.texts() == ["A package at porch. (No picture: add the Frigate integration to "
+                           "Home Assistant.)"]
 
 
 async def test_picture_from_the_frigate_integration(hass, env):
-    hass.config.components.add("frigate")
     await env.start(camera_package=True)
     await env.see("porch", event("1.5-ab", "package"))
     assert env.calls[0].data["data"]["image"] == "/api/frigate/notifications/e1.5-ab/snapshot.jpg"
@@ -196,8 +212,10 @@ async def test_brams_page_sets_each_camera_and_can_only_narrow(hass, env, caplog
             "zones: the whole picture; doors: lock.front") in caplog.text
     env.watch.from_page({"porch": {"doors": [], "zones": [], "rules": []}}, [])
     env.now += datetime.timedelta(hours=1)  # past the wait before the same message again
-    await env.see("porch", event(3, "package", at=env.now))  # none chosen: all
-    assert len(env.texts()) == 2
+    await env.see("porch", event(3, "package", at=env.now))  # Don't tell me: none
+    assert len(env.texts()) == 1
+    assert env.decided[-1] == ("porch", "e3", False,
+                               "Not something the porch camera tells you about")
 
 
 async def test_each_camera_its_own_messages(env):
@@ -230,7 +248,7 @@ async def test_does_it_matter_from_a_phone(env):
     env.watch._not_news = lambda *args: told.append(args) or True
     await env.see("porch", event(1, "package", zones=["steps"]))
     buttons = env.calls[0].data["data"]["actions"]
-    assert buttons[-2:] == [{"action": "BRAM_CAMYES_e1", "title": "It matters"},
+    assert buttons[:2] == [{"action": "BRAM_CAMYES_e1", "title": "It matters"},
                             {"action": "BRAM_CAMNEWS_e1", "title": "Doesn't matter"}]
     env.watch.answered(Event("mobile_app_notification_action", {"action": "BRAM_CAMNEWS_e1"}))
     env.watch.answered(Event("mobile_app_notification_action", {"action": "BRAM_CAMNEWS_e9"}))
@@ -340,3 +358,25 @@ async def test_the_model_can_make_it_urgent_even_in_quiet_hours(env):
     await env.see("porch", looked(1, person=True, urgent=True))
     assert env.texts() == ["A person Frigate does not know at porch. Your model says it looks "
                            "urgent. Words."]
+
+
+@pytest.mark.rule("C6")
+async def test_a_newer_event_on_a_busy_camera_never_loses_one_waiting_for_the_model(hass, env):
+    """A person at night waits for the model's look; the cat comes next on the same camera;
+    the model never answers. The person is still told, not dropped."""
+    timers = []
+    await env.start(camera_night=True)
+    env.night = True
+    env.watch.judged = {"porch"}
+    cat = event(2, "cat", at=env.now)
+    env.watch._latest = lambda camera: cat  # the newest event on that camera is the cat
+    with patch.object(hass.loop, "call_later", lambda wait, again: timers.append(again) or
+                      type("T", (), {"cancel": lambda self: None})()):
+        await env.see("porch", event(1))
+    assert env.calls == []  # waiting for the model's look
+    env.now += datetime.timedelta(seconds=21)
+    for again in timers:
+        again()
+    await hass.async_block_till_done()
+    assert env.texts() == ["Someone at porch, and it's night."]
+    assert env.decided[-1] == ("porch", "e1", True, "Someone at porch, and it's night.")

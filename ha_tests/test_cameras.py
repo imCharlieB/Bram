@@ -35,7 +35,9 @@ async def test_only_turned_on_cameras_reach_home_assistant(hass, server):  # noq
     # No entities: the Frigate integration already has the cameras.
     assert not [s for s in hass.states.async_entity_ids() if "front_door" in s]
 
-    # Does it matter, answered on a phone: the server keeps it to teach the model.
+    # Does it matter, answered on a phone: the server keeps it to teach the model, with what
+    # the model saw in the picture.
+    page.cameras.descriptions["e1"] = "A person at the door."
     await until(lambda: feed.server_version is not None)
     assert feed.camera_not_news("front_door", "e1", False)
     await until(lambda: [(x["id"], x["matters"]) for x in page.cameras.learned()] == [

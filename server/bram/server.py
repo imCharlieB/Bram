@@ -254,6 +254,12 @@ async def _feed(request: web.Request) -> web.WebSocketResponse:
                                                  data.get("matters"))
                         except FrigateError:
                             pass  # the event is gone
+                elif kind == "camera_decided" and ready:
+                    # What Home Assistant did with a camera event, and why, for BRAM's page.
+                    config = request.app.get(CONFIG)
+                    if config is not None and config.cameras.house() == house_id:
+                        config.cameras.decide(data.get("camera"), data.get("id"),
+                                              data.get("sent"), data.get("why"))
                 elif kind == "camera_quiet_add" and ready:
                     # Not news, pressed on a phone. Only for this home's own cameras.
                     config = request.app.get(CONFIG)

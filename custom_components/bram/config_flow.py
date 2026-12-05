@@ -496,13 +496,16 @@ class BramOptionsFlow(OptionsFlowWithReload):
 
     async def async_step_camera_rules(self, user_input: dict[str, Any] | None = None,
                                       ) -> ConfigFlowResult:
-        """Camera messages, for the cameras chosen on BRAM's page. Each off until turned on."""
+        """Camera messages, for the cameras chosen on BRAM's page: one switch, off until turned
+        on. What each camera is for, set on BRAM's page, only narrows it (A10)."""
         options = dict(self.config_entry.options)
         if user_input is not None:
-            return self.async_create_entry(data={**options, **user_input})
+            on = user_input.pop("camera_messages") is True
+            return self.async_create_entry(data={**options, **user_input,
+                                                 **{rule: on for rule in CAMERA_RULES}})
         return self.async_show_form(step_id="camera_rules", data_schema=vol.Schema({
-            **{vol.Required(rule, default=options.get(rule, False)): bool
-               for rule in CAMERA_RULES},
+            vol.Required("camera_messages", default=any(
+                options.get(rule, False) for rule in CAMERA_RULES)): bool,
             vol.Required("camera_repeat", default=options.get(
                 "camera_repeat", DEFAULT_REPEAT)): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=1440, step=1,

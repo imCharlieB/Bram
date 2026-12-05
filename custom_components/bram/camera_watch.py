@@ -33,10 +33,10 @@ SAID = {"camera_away": "a person while everyone is away", "camera_door": "a pers
 
 def describe_setup(setup: dict) -> str:
     """A camera's setup in words, for Home Assistant's log and its settings."""
-    rules = setup.get("rules") or list(RULES)
+    rules = list(RULES) if setup.get("rules") is None else setup["rules"]
     return "; ".join([
-        "messages: " + (", ".join(SAID[r] for r in rules) if len(rules) < len(RULES)
-                        else "all you turned on"),
+        "messages: " + ("none" if not rules else ", ".join(SAID[r] for r in rules)
+                        if len(rules) < len(RULES) else "all you turned on"),
         "zones: " + (", ".join(setup.get("zones") or []) or "the whole picture"),
         "doors: " + (", ".join(setup.get("doors") or []) or "none")])
 # A person while everyone is away, at an open or unlocked door, or at night; or what the
@@ -83,8 +83,12 @@ class CameraWatch:
                  teller: Teller | None = None,
                  latest: Callable[[str], dict | None] = lambda camera: None,
                  not_news: Callable[..., bool] = lambda camera, event_id, matters: False,
+                 decided: Callable[..., Any] = lambda camera, event_id, sent, why: None,
                  ) -> None:
         self._not_news = not_news  # tells the server, which keeps the list (BRAM's page)
+        self._decided = decided  # what was done with each event, and why, for BRAM's page
+        # Events waiting for the model's look, so a newer one on a busy camera never loses one.
+        self._pending: dict[str, dict] = {}
         self._sent_events: dict[str, tuple[str, str, tuple[str, ...]]] = {}
         self._latest = latest  # the camera's newest event, to look again at a car
         self._waiting: list[Callable[[], None]] = []
@@ -180,7 +184,8 @@ class CameraWatch:
     def _rule(self, event: dict) -> tuple[str, str] | None:
         """Which rule this event meets, and what to say. The most urgent first."""
         setup = self.setup(event["camera"])
-        on = self._on & set(setup.get("rules") or RULES)
+        rules = setup.get("rules")
+        on = self._on & set(RULES if rules is None else rules)
         zones = set(setup.get("zones") or [])
         if zones and not zones & set(event["zones"]):
             return None  # not in a zone that counts, such as the sidewalk
@@ -205,23 +210,35 @@ class CameraWatch:
         """Called for each event the server passes on, new or changed."""
         now = dt_util.utcnow().timestamp()
         self._seen = {k: v for k, v in self._seen.items() if now - v < DAY}
-        if event["id"] in self._seen or now - event["start"] > TOO_OLD:
+        self._pending = {k: v for k, v in self._pending.items() if now - v["start"] < DAY}
+        if event["id"] in self._seen:
+            return
+        if now - event["start"] > TOO_OLD:
+            self._decided(camera, event["id"], False, "Too old to be news when BRAM heard of it")
             return
         if (camera, event["label"], tuple(sorted(event["zones"]))) in self.quiet:
+            self._decided(camera, event["id"], False, "You said this is not news")
             return  # the owner said this is not news
         found = self._rule({**event, "camera": camera})
         if found is None:
-            return  # not yet: Frigate may still name the person or add a zone
+            # Not yet: Frigate may still name the person or add a zone. Shown as held for now.
+            self._decided(camera, event["id"], False, f"Not something the {place(camera)} "
+                          "camera tells you about")
+            return
         if found[0] == "camera_car":
             lasted = (event["end"] or now) - event["start"]
             if lasted < STAY:
                 if event["end"] is None:  # still there: look again once it has stayed
+                    self._pending[event["id"]] = event
                     self._later(camera, event["id"], STAY - lasted)
+                    return
+                self._decided(camera, event["id"], False, "A car driving past")
                 return  # gone already: it drove past
         rule, text = found
         if camera in self.judged and not event.get("description"):
             # Wait for the model's look, but not for long; urgent ones for less (C6).
             wait = LOOK_WAIT if rule in URGENT else JUDGE_WAIT
+            self._pending[event["id"]] = event
             if event["id"] not in self._judging:
                 self._judging.add(event["id"])
                 self._later(camera, event["id"], wait)
@@ -229,6 +246,7 @@ class CameraWatch:
             if now - event["start"] < wait:
                 return
         self._judging.discard(event["id"])
+        self._pending.pop(event["id"], None)
         # What the model saw. Only a sure answer changes anything; none, and it goes as before.
         seen = event.get("seen") if isinstance(event.get("seen"), dict) else {}
         alarm = seen.get("urgent") is True
@@ -240,6 +258,7 @@ class CameraWatch:
             thing = "no person" if event["label"] == "person" else "no vehicle"
             self._note(f"cameras:{camera}:{event['label']}", "held", f"Your model saw {thing}: "
                        f"{event.get('description', '')}", "cameras", "low")
+            self._decided(camera, event["id"], False, f"Your model saw {thing}")
             return
         if seen.get("package") is True and event["label"] != "package":
             parcel = self._rule({**event, "label": "package", "camera": camera})
@@ -252,50 +271,69 @@ class CameraWatch:
         if rule not in URGENT and event.get("not_news"):
             self._note(f"cameras:{what_key}", "held", "Your model says this matches what you "
                        f"said doesn't matter: {event['description']}", "cameras", "low")
+            self._decided(camera, event["id"], False, "Your model says it doesn't matter")
             return
         what = "person" if event["label"] == "person" else event["label"]
         key, across = f"{camera}:{what}", f"*:{what}"
-        if key in self._muted or not self._phones:
+        if key in self._muted:
+            self._decided(camera, event["id"], False, "You pressed Stop these for this camera")
+            return
+        if not self._phones:
+            self._decided(camera, event["id"], False, "No phone is chosen for messages")
             return
         # The same thing on the same camera, or the same moment on several cameras, once.
-        if now - self._last.get(key, 0) < self._repeat or now - self._last.get(across, 0) < ACROSS:
+        if now - self._last.get(key, 0) < self._repeat:
+            self._decided(camera, event["id"], False, "Already told about this camera a few "
+                          "minutes ago")
+            return
+        if now - self._last.get(across, 0) < ACROSS:
+            self._decided(camera, event["id"], False, "Already told from another camera")
             return
         if rule == "camera_car" and now - self._last.get(key, 0) < CAR_AGAIN:
             self._note(f"cameras:{key}", "held", f"Likely the same car, still there: one was "
                        f"told at {camera} in the last 6 hours", "cameras", "low")
+            self._decided(camera, event["id"], False, "Likely the same car, still parked")
             return
         if within(self._quiet, dt_util.now().time()) and rule not in URGENT:
             self._note(f"cameras:{key}", "held", f"Quiet hours: {text}", "cameras", "low")
+            self._decided(camera, event["id"], False, "Quiet hours")
             return
         if rule not in URGENT and not self._teller.allow(
                 f"camera:{key}", text, EACH_TIME, finding=f"cameras:{key}", source="cameras"):
+            self._decided(camera, event["id"], False, "You asked for these less often")
             return
         self._sent = [t for t in self._sent if now - t < DAY]
         if len(self._sent) >= DAILY:
+            self._decided(camera, event["id"], False, f"{DAILY} camera messages today already")
             return
+        said = text  # what is shown on BRAM's page as why it was sent
         if event["zones"]:
             text += f" In {', '.join(z.replace('_', ' ') for z in event['zones'])}."
         if event.get("description"):  # the model's words; urgent ones never wait (C6)
             text += f" {event['description']}"
-        actions = [{"action": MUTE + key, "title": "Stop these"},
-                   *([] if rule in URGENT else self._teller.actions(f"camera:{key}"))]
+        image = picture(self._hass, event)
+        if image is None:
+            text += " (No picture: add the Frigate integration to Home Assistant.)"
+        actions = [{"action": MUTE + key, "title": "Stop these"}]
         self._note(f"cameras:{key}", "open", text, "cameras",
                    "medium" if rule in URGENT else "low")
-        # Does it matter? Asked on the phone too; the answer teaches BRAM's model.
-        buttons = [*actions, {"action": MATTERS + event["id"], "title": "It matters"},
-                   {"action": NOT_NEWS + event["id"], "title": "Doesn't matter"}]
+        # Does it matter? Asked on the phone too; the answer teaches BRAM's model. Android
+        # shows three buttons, so Less often is offered on BRAM's page, not here.
+        buttons = [{"action": MATTERS + event["id"], "title": "It matters"},
+                   {"action": NOT_NEWS + event["id"], "title": "Doesn't matter"}, *actions]
         # Claimed before sending, so two events at the same moment are one message.
         before = {k: self._last[k] for k in (key, across) if k in self._last}
         self._last[key] = self._last[across] = now
         if await notify(self._hass, self._phones, "BRAM camera", text, f"bram_camera_{what}",
                         safety=False, actions=buttons, finding=f"cameras:{key}",
-                        image=picture(self._hass, event)):
+                        image=image):
             self._sent_events[event["id"]] = (camera, event["label"],
                                               tuple(sorted(event["zones"])))
             while len(self._sent_events) > 100:
                 self._sent_events.pop(next(iter(self._sent_events)))
             self._sent.append(now)
             self._note(f"cameras:{key}", "sent", f"Phone: {text}", "cameras", "low")
+            self._decided(camera, event["id"], True, said)
             self._teller.offer(f"cameras:{key}", actions, "cameras", text)
             if rule not in URGENT:
                 self._teller.told(f"camera:{key}", text)
@@ -307,6 +345,7 @@ class CameraWatch:
                 else:
                     self._last.pop(k, None)
             self._note(f"cameras:{key}", "not sent", "No phone accepted it", "cameras", "low")
+            self._decided(camera, event["id"], False, "No phone accepted it")
         self._note(f"cameras:{key}", "closed", "Over", "cameras", "low")
 
     @callback
@@ -314,7 +353,9 @@ class CameraWatch:
         @callback
         def again() -> None:
             latest = self._latest(camera)
-            if latest is not None and latest["id"] == event_id:
+            if latest is None or latest["id"] != event_id:
+                latest = self._pending.get(event_id)  # a newer one came on this camera
+            if latest is not None:
                 self._hass.async_create_task(self.weigh(camera, latest), "bram camera")
 
         # A plain timer on the event loop; nothing here can call a service (A1).

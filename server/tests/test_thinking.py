@@ -130,6 +130,35 @@ async def test_a_malicious_model_can_only_say_things():
     assert len(text) <= 300 and len(about) <= 40
 
 
+@pytest.mark.rule("C6")
+async def test_camera_sightings_are_left_to_the_cameras():
+    """Messages it really sent, late and merged: each is kept as a thought, none is sent."""
+    sent_before = [
+        "A FedEx truck is currently in the driveway. Also, the 3D printer H2D is requesting "
+        "rod lubrication.",
+        "Packages were delivered to the front door about 10 minutes ago.",
+        "A delivery person was seen near a truck outside earlier, and there are several cars in "
+        "the driveway.",
+        "A person was seen at the front door with a blue bowl about 25 minutes ago.",
+        "Joyce just left, and a package was delivered to the front door.",
+        "A vehicle and person were spotted by the roof camera recently.",
+        "The garage camera is offline, and a silver car is parked in the driveway.",
+        "The kitchen humidity is still high at 70.7%. Also, a cat is currently on the bed in the "
+        "Master Bedroom.",
+    ]
+    env = Env([answer(("x", "saw"), tell=text, about="front door") for text in sent_before]
+              + [answer(("y", "saw"), tell="The garage door has been open since 9 PM.",
+                        about="garage door")])
+    for _ in sent_before:
+        await env.thinker.think("h")
+        env.now += TELL_GAP
+    assert env.sent == []
+    assert any(t["text"].startswith("Not sent, the cameras tell") for t in env.thinker.recent("h"))
+    assert "never put it in" in env.model.seen[0][0].content
+    await env.thinker.think("h")  # anything else is told as before
+    assert [s[1] for s in env.sent] == ["The garage door has been open since 9 PM."]
+
+
 def test_reading_the_answer():
     assert read('{"thoughts": [{"text": "a\\u0007b", "kind": "odd"}], "tell": "", '
                 '"about": "x"}') == ([{"text": "a b", "kind": "guess"}], "", "")

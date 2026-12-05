@@ -1,7 +1,7 @@
 # Cameras
 
 
-> **Built,** part by part; the last parts came in 0.43. More rules may come; [the order](#the-order-it-will-be-built) shows what is done.
+> **Built,** part by part; the camera page and what each camera is for came in 0.90. More may come; [the order](#the-order-it-will-be-built) shows what is done.
 
 **Who talks to Frigate:** only BRAM's server. It reads Frigate's events, names, and pictures, and decides what matters. Home Assistant is told only what BRAM needs for its phone messages.
 
@@ -21,46 +21,49 @@ Frigate sees a person, car, animal, or package
   → Told to your phone with the picture, unless it is the same as one told recently
 ```
 
-The rules are code. On a camera with **Describe** on, your model also looks at each picture before the message goes out (rule C6):
+## What each camera is for
 
-- **Not really a person:** if Frigate says "person" but the model is sure, from a clear picture, that it is only a cat, a duck, or a shadow, no message is sent, day or night. The event is still listed with its picture, marked "Your model saw no person". The same goes for a car that is not there.
-- **A package:** if the model sees a package and package messages are on for that camera, you are told "A package at" that camera.
+On BRAM's page, **Settings > Cameras** shows each camera as a tile: its picture, what it is for, and how many sightings it sent and held today. Tap one to open its own page and choose **What is it for?**:
+
+| For | You are told about | Held |
+|---|---|---|
+| Front door | People, and packages | Animals, and people Frigate knows coming and going |
+| Driveway | People, and a car that pulls in and stays at least 30 seconds | Your own cars parked, cars driving past, animals |
+| Yard or outside | People | Cars and animals |
+| Inside | Only a person while everyone is away | Everything while someone is home, and pets |
+| Don't tell me | Nothing | Everything. Frigate still records it |
+
+Until you choose, each camera uses what its name suggests, marked **(suggested)**: a doorbell or porch is a front door, a garage or driveway is a driveway, a bedroom or kitchen is inside, and anything else is the yard.
+
+**Always told at once,** on a front door, driveway, or yard camera: a person while everyone BRAM can see is away, a person at a door that is open or unlocked, and a person at night. These ignore quiet hours. On an inside camera, only a person while everyone is away.
+
+"People" means people Frigate does not know. With face recognition on in Frigate, someone it names is told only when one of the always-told rules applies; without it, every person is unknown.
+
+**One switch in Home Assistant.** Camera messages are off until you turn them on: **Settings > Devices & services > BRAM > Configure > What BRAM watches > Cameras > What to tell me > Camera messages**. What a camera is for only narrows that switch (rule A10). Home Assistant writes each change from BRAM's page to its log, and shows what each camera is set to under **See one camera**.
+
+### Your model looks at each picture
+
+With **Your model looks at each picture** on for a camera (on its page), your model sees each sighting's picture before the message goes out, with what the camera is for, who is home, and what you taught it (rule C6):
+
+- **Not worth it:** if the model is sure, from a clear picture, that there is no person, package, or vehicle that matters, such as a cat, a duck, a shadow, or your own car parked, nothing is sent. The sighting is still listed with its picture and why.
+- **A package:** if the model sees a package on a front door camera, you are told "A package at" that camera.
 - **Urgent:** if the model sees someone trying a door or breaking in, the message goes out even in quiet hours, saying it looks urgent.
-- **Unsure:** a small, dark, or blurry picture proves nothing, so the message goes out as before. So does one the model is slow with: an urgent message waits at most 20 seconds, a routine one 45.
+- **Unsure:** a small, dark, or blurry picture proves nothing, so the message goes out by the rules alone. So does one the model is slow with: an always-told message waits at most 20 seconds, any other at most 45.
 
 Your model needs a real picture to tell a duck from a person. Turn on **snapshots** for each camera in Frigate; without them BRAM can only show it Frigate's small thumbnail, and it then holds nothing back.
 
-Once you have said something on a camera doesn't matter, your model may also hold back a routine message that matches it (see [Teach BRAM a camera](#teach-bram-a-camera)).
+BRAM's own thinking never sends a camera sighting: it would be late and mixed with other news. It can still think about one, and that shows under **I noticed** on Home.
 
-## What it tells you
+### Advanced
 
-Turn these on in Home Assistant: **Settings > Devices & services > BRAM > Configure > What BRAM watches > Cameras > What to tell me**. They cover the cameras you turned on under **Settings > Cameras** on BRAM's page.
-
-| Rule | When | Default |
-|---|---|---|
-| A person while everyone is away | Frigate sees a person, and everyone BRAM can see is away. Ignores quiet hours | Off |
-| A person at a door that is open or unlocked | A person on a camera, while a door or lock linked to that camera is open or unlocked. Ignores quiet hours | Off |
-| A person at night | A person in your night hours, set under **Configure > People and times**, or while your bedtime helper is on. Ignores quiet hours | Off |
-| A person Frigate does not know | A person Frigate did not name. Only useful with face recognition on in Frigate; without it, every person is unknown | Off |
-| A package | Frigate sees a package | Off |
-| A car | A car that stays at least 30 seconds, in the zones you choose for that camera, such as the driveway. A car driving past is never told | Off |
-| Camera offline | Frigate or a camera stops reporting | In the [security check](watching.md#security-check), and on BRAM's page |
-
-A person Frigate knows is named in the message, such as "Alex at front door, and everyone I track is away."
-
-### Set up one camera
-
-On BRAM's page, **Settings > Cameras**: under each camera you watch, open **What it tells you**, choose, and **Save**:
+On a camera's page, **Advanced** has:
 
 | Setting | Does |
 |---|---|
-| Doors and locks this camera looks at | For a person at a door that is open or unlocked. A door or lock that is unavailable never counts as open |
-| Frigate zones that count | Picked from the zones in Frigate's settings for that camera, such as porch or driveway. With zones chosen, a person or car outside them is left out, so a person on the sidewalk is not at your door and a car on the street is not in your driveway. Empty: the whole picture counts |
-| Messages from this camera | Which of the messages you turned on this camera sends. All, unless you choose |
-
-A camera you have not set up sends every message you turned on, for its whole picture.
-
-It can only narrow: a camera never sends a message that is off under **What to tell me** in Home Assistant. Home Assistant writes each change to its log, and shows what each camera is set to under **Configure > What BRAM watches > Cameras > See one camera**. Cameras you set up in Home Assistant before 0.80 keep that setup until you save one on BRAM's page.
+| Where counts | Frigate zones, such as porch or driveway. With zones chosen, a person or car outside them is left out, so a person on the street is not at your door. None: the whole picture. A camera that moves is better taught than zoned |
+| Doors it looks at | For a person at a door that is open or unlocked. A door or lock that is unavailable never counts as open |
+| Describe what it sees | Words your model reads with every picture from this camera; see [Teach BRAM a camera](#teach-bram-a-camera) |
+| Stop watching this camera | Drops its events and picture from BRAM |
 
 ## Fewer messages
 
@@ -72,42 +75,42 @@ A camera that moves, or Frigate losing sight of a parked car for a moment, makes
 
 Frigate sees everything in the picture, so a person in the neighbors' driveway is still "a person". Two ways to fix that, best first:
 
-1. **Draw a zone in Frigate** over only your own driveway, porch, or path (Frigate's settings, the camera, **Zones**). Then on BRAM's page, under the camera's **What it tells you**, choose that zone under **Frigate zones that count**. Anything outside it is never told.
-2. **Teach it.** For a camera that moves, zones do not stay put. Describe what it sees and answer **Does it matter?**; see [Teach BRAM a camera](#teach-bram-a-camera). Things you said were not news before 0.47 are listed under **Settings > Cameras > Not news**, each with **Tell me again**. New answers go to [Teach BRAM a camera](#teach-bram-a-camera) instead.
+1. **Draw a zone in Frigate** over only your own driveway, porch, or path (Frigate's settings, the camera, **Zones**). Then on the camera's page on BRAM's page, under **Advanced > Where counts**, choose that zone. Anything outside it is never told.
+2. **Teach it.** For a camera that moves, zones do not stay put. Answer **It matters** or **Doesn't matter** on what it saw; see [Teach BRAM a camera](#teach-bram-a-camera). Things you said were not news before 0.47 are listed under **Settings > Cameras > Not news, from before**, each with **Tell me again**.
 
 - **Same thing, once.** A person or package already told about on that camera is not told again for 30 minutes. Change it with **Not again on the same camera for**.
 - **One moment, once.** One person walking past several cameras within 2 minutes is one message.
 - **Quiet hours** hold a stranger or a package, noted in Findings, but not a person while away or at night.
-- **Stop these** on the message stops that kind on that camera, such as people at the front door. **Less often**, **Allow stopped messages**, and suggestions from what you do work as for other messages. See [How often BRAM tells you](watching.md#how-often-bram-tells-you).
+- **Stop these** on the message stops that kind on that camera, such as people at the front door. **Allow stopped messages** and suggestions from what you do work as for other messages. See [How often BRAM tells you](watching.md#how-often-bram-tells-you).
 - At most 30 camera messages a day.
 
 ## The message
 
 The camera, who Frigate recognized, what is true in the rest of the home, and the zones, such as "Someone at front door, and it's night. In porch." With the [Frigate integration](https://docs.frigate.video/integrations/home-assistant) installed in Home Assistant, it shows Frigate's picture of the event: its snapshot, or its smaller thumbnail when snapshots are off for that camera in Frigate. Turn snapshots on in Frigate for a better picture. Tap it to open the finding on BRAM's page. With **Describe** on, your model's words are added when they are ready in time, such as "A delivery driver left a box on the porch."
 
+Every camera message has a picture. Without the Frigate integration in Home Assistant there is none to give, so the message says so: "No picture: add the Frigate integration to Home Assistant."
+
+It has three buttons, the most an Android phone shows: **It matters**, **Doesn't matter**, and **Stop these**.
+
 ## Teach BRAM a camera
 
 Your model learns your home from you, two ways. Both need **Describe** on for the camera.
 
-**What it sees.** Under **Settings > Cameras**, each camera has **Describe what it sees**, with its picture now above the box. Write things your model can spot in any picture, wherever the camera points, which matters for one that moves:
+**Does it matter?** On a camera's page, under **What it saw**, each sighting has **It matters** and **Doesn't matter**. Choose one, then say what it was, such as "my Tesla" or "a person on the sidewalk", and select **Teach BRAM**. Camera messages on your phone have the same two buttons, without the box.
 
-> Ours: the concrete driveway with the basketball hoop, the white truck, the black mailbox. Neighbors': the house with the red door and its gravel driveway. The street: people walking there don't matter.
+- **It counts on every camera.** Your car is your car wherever it is seen. Your model reads every answer with every picture, this camera's last.
+- **Only from a picture your model saw.** If your model has not described the sighting yet, there is nothing to learn from, and the answer is refused: try again in a minute.
+- **What you taught it** on each camera's page lists that camera's answers in plain words, each with **Forget**.
 
-**Does it matter?** This is about one picture BRAM looked at, not where the camera points. Answer it with **It matters** or **Doesn't matter**, then say what it was, such as "my Tesla" or "the neighbor in his driveway". It is asked in three places:
+**What it sees.** Under **Advanced** on a camera's page, **Describe what it sees** takes words your model can spot in any picture, wherever the camera points, which matters for one that moves:
 
-- **Settings > Cameras**, under each camera's last picture.
-- On Home, under **Looking at**: tap a camera to open its last event in a window.
-- In the window that pops up on Home for an event BRAM told your phone about. Camera messages on your phone ask it too, without the box.
+> Ours: the concrete driveway with the basketball hoop, the white truck, the black mailbox. Neighbors': the house with the red door and its gravel driveway. The street: people walking there.
 
-Both go to your model with every picture from that camera, so its descriptions use your words, such as "The neighbor walks to his car in his own driveway." Your answers are listed under **Settings > Cameras > What you taught BRAM**, each with **Forget**.
+**Then BRAM tells you less.** With your model looking, a sighting that is only something you said doesn't matter is held, if the picture is clear:
 
-**Then BRAM tells you less.** Once you have said something on a camera doesn't matter, and **Describe** is on for it, its routine messages (a person Frigate does not know, a package, a car that stays) wait up to 45 seconds for your model. The model says what it sees, and whether it is only something you said doesn't matter, such as your own car in its usual place. If it is sure, the message is not sent:
-
-- It is written in the camera's story under **Findings**, with the model's words, and the event shows "not told: your model says it doesn't matter" under **Settings > Cameras**, with its picture.
+- It shows **Held** on the camera's page, with why and the picture, and is written in the camera's story under **Findings**.
 - If the model is unsure, slow, or down, you are told as usual.
 - A person while everyone is away, at an open or unlocked door, or at night is never held, whatever the model says.
-- **Forget** an answer under **What you taught BRAM** to stop it. With no "doesn't matter" answers left, nothing waits.
-- Needs Home Assistant's BRAM and the server both on 0.58.0 or later.
 
 ## Descriptions from your model
 
@@ -128,7 +131,7 @@ The words appear in the event's window on Home and under **Settings > Cameras**.
 |---|---|
 | Home, **Looking at** | Each camera's last event; tap one to open its picture in a window ✅ |
 | Home, over the brain | A window with the picture and **Does it matter?**, only for an event BRAM told you about or held for quiet hours; one window for all cameras ✅ |
-| Settings > Cameras | Each camera, with its switch and last event ✅ |
+| Settings > Cameras | Each camera as a tile; tap one for its own page: what it is for, what it saw with **Sent** or **Held** and why, and what you taught it ✅ |
 | Findings | Each camera event BRAM told you about, with its story |
 
 ## In Home Assistant
@@ -176,9 +179,11 @@ On BRAM's page, **Settings > Cameras**:
    - `http://HOST:5000` is Frigate's port with no login. Use it if BRAM's server is on the same trusted network.
    - `https://HOST:8971` is Frigate's login port. Make a Frigate user that can only view (Frigate, Settings, Users, role **viewer**) and enter its username and password. BRAM trusts Frigate's certificate the first time and refuses to connect if it changes, so the password only goes to your Frigate. If you renew Frigate's certificate, select **Connect** again.
 2. Select **Connect** and enter your BRAM password.
-3. Under **Which cameras BRAM watches**, turn on **Watch** for each camera.
+3. Tap each camera's tile and select **Watch this camera**, then choose what it is for.
 
 BRAM checks Frigate every 10 seconds. A camera you add in Frigate shows up within 10 minutes. Each watched camera shows its latest event in **Looking at** on Home, and under Settings with Frigate's snapshot, or its thumbnail when snapshots are off in Frigate, or else the camera's latest frame. If Frigate stops getting a picture from a camera, it says so, and never treats it as nothing there. Turning a camera off drops its events and picture from BRAM. **Disconnect** forgets the address, login, and choices.
+
+If BRAM stops reaching Frigate, such as after Frigate's address or certificate changes, camera messages stop with it, and you are told once: "Camera messages are stopped", with the reason and where to fix it. You are told again when Frigate is back.
 
 Only an address on your own network is accepted. If you type the address without `http://` or `https://`, BRAM tries both.
 
@@ -205,9 +210,10 @@ On BRAM's page, **Settings > Cameras**:
 |---|---|---|
 | Frigate address | Such as `http://HOST:5000`, or the login port `https://HOST:8971` with a Frigate user that can only view | None |
 | Each camera | Watch events | Off |
-| In Home Assistant, Configure > What BRAM watches > Cameras > What to tell me | Each rule above, and **Not again on the same camera for** | Off; 30 minutes |
-| What it tells you, for each watched camera | Its messages, the Frigate zones that count, and the doors and locks it looks at. Only narrows what is on in Home Assistant | All; whole picture; none |
-| Describe | For each watched camera: the event's picture goes to your own model to be put into words | Off |
+| In Home Assistant, Configure > What BRAM watches > Cameras > What to tell me | **Camera messages**, and **Not again on the same camera for** | Off; 30 minutes |
+| What is it for, for each watched camera | Front door, Driveway, Yard or outside, Inside, or Don't tell me. Only narrows what is on in Home Assistant | What its name suggests |
+| Advanced, for each watched camera | The Frigate zones that count, and the doors and locks it looks at | Whole picture; none |
+| Your model looks at each picture | For each watched camera: the sighting's picture goes to your own model | Off |
 | Cloud model may see pictures | Only if you also use a cloud model | Off |
 | Keep pictures | The latest event per camera, or the last 7 days | Latest only |
 
@@ -228,3 +234,5 @@ On BRAM's page, **Settings > Cameras**:
 | 4. Descriptions | Your own model describes events, for the cameras you choose | ✅ 0.42 |
 | 5. Ask a camera | Chat questions and scheduled checks about what a camera sees | ✅ 0.43 |
 | 6. Camera card | A dashboard card with Frigate's picture and BRAM's description | ✅ 0.43 |
+| 7. Your model looks | Each picture checked before the message goes out: animals held, packages seen, urgent raised | ✅ 0.89 |
+| 8. One page per camera | What each camera is for; what it saw, sent or held and why; teaching that counts on every camera | ✅ 0.90 |

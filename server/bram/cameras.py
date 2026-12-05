@@ -45,6 +45,21 @@ NAME = 64
 MAX_FRAMES = 6
 SUMMARY_AFTER = 40  # seconds: summed up then, or when the event ends if sooner
 JPEG = bytes.fromhex("ffd8")  # how every JPEG starts
+# What a camera is for, chosen on BRAM's page, and the kinds of message each sends. They only
+# narrow what Home Assistant has turned on (A10). Inside: only a person while everyone is away,
+# so the owner at home at night is never news.
+PURPOSES: dict[str, tuple[str, ...]] = {
+    "door": ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package"),
+    "drive": ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_car"),
+    "yard": ("camera_away", "camera_door", "camera_night", "camera_stranger"),
+    "inside": ("camera_away",),
+    "off": (),
+}
+INSIDE = re.compile(r"\b(?:bed ?room|bedroom|living|kitchen|nursery|office|hall|inside|indoor|"
+                    r"den|basement|stairs?|room)\b")
+# Words a model says when it never saw the picture: no lesson is kept from those.
+UNSEEN = re.compile(r"\b(?:cannot|can't|unable to|no image|no picture|not provided|"
+                    r"no images)\b", re.I)
 CHANGED = 6.0  # mean difference, out of 255, for a frame to count as new
 
 
@@ -110,6 +125,23 @@ def place(camera: str) -> str:
     """A camera's name as said in a sentence: RoofCamera and roof_camera are roof camera."""
     return " ".join(re.sub(r"([a-z])([A-Z])", r"\1 \2", camera).replace("_", " ")
                     .replace("-", " ").split()).lower()
+
+
+def suggest(camera: str) -> str:
+    """What a camera is most likely for, from its name, until the owner chooses."""
+    name = place(camera)
+    if re.search(r"\b(?:door|doorbell|bell|porch|entry|front)\b", name):
+        return "door"
+    if INSIDE.search(name):
+        return "inside"
+    if re.search(r"\b(?:drive|driveway|garage|carport|parking)\b", name):
+        return "drive"
+    return "yard"
+
+
+def purpose_of(rules: list[str]) -> str:
+    """Which purpose a list of messages is, or custom for one set up before purposes."""
+    return next((p for p, r in PURPOSES.items() if set(r) == set(rules)), "custom")
 
 
 def describe(event: dict[str, Any]) -> str:
@@ -355,6 +387,11 @@ class Cameras:
         self.frames: dict[str, list[bytes]] = {}  # event id: pictures while it lasted
         self.summed: set[str] = set()  # event ids summed up from several pictures
         self.told: dict[str, None] = {}  # event ids Home Assistant told the owner about
+        # What Home Assistant did with each event, and why: shown with it on BRAM's page.
+        self.decided: dict[str, dict[str, Any]] = {}
+        self.counts: dict[str, dict[str, int]] = {}  # camera: today's sent and held
+        self._day = ""
+        self.on_reason: Callable[[str], Any] | None = None  # Frigate stopped or came back
         self.model_problem = ""
         self._describing: set[str] = set()
         self._tasks: set[asyncio.Task] = set()
@@ -399,10 +436,9 @@ class Cameras:
         return self.descriptions.get(event["id"]) if event else None
 
     def judged(self) -> list[str]:
-        """Cameras whose routine messages may be held back by the model: described, and the
-        owner said something on them doesn't matter (C6)."""
-        return [c for c in self.described()
-                if any(x["camera"] == c and not x["matters"] for x in self.learned())]
+        """Cameras whose routine messages may be held back by the model: every described one.
+        It holds only what it is sure of from a clear picture (C6)."""
+        return self.described()
 
     # --- told, and not news ---
 
@@ -413,6 +449,33 @@ class Cameras:
             self.told[event["id"]] = None
             while len(self.told) > 200:
                 self.told.pop(next(iter(self.told)))
+
+    def decide(self, camera: object, event_id: object, sent: object, why: object) -> None:
+        """What Home Assistant did with an event: told the owner, or held it, and why."""
+        if (not isinstance(camera, str) or camera not in self.chosen()
+                or not isinstance(event_id, str) or not isinstance(sent, bool)):
+            return
+        if not any(e["id"] == event_id for e in self.events.get(camera, [])):
+            return
+        if event_id not in self.decided:
+            day = time.strftime("%Y-%m-%d", time.localtime(self._clock()))
+            if day != self._day:
+                self.counts, self._day = {}, day
+            count = self.counts.setdefault(camera, {"sent": 0, "held": 0})
+            count["sent" if sent else "held"] += 1
+        elif sent and not self.decided[event_id]["sent"]:
+            count = self.counts.setdefault(camera, {"sent": 0, "held": 0})
+            count["sent"] += 1
+            count["held"] = max(0, count["held"] - 1)
+        self.decided[event_id] = {"sent": sent, "why": _text(why, 200) if isinstance(
+            why, str) else ""}
+        while len(self.decided) > 500:
+            self.decided.pop(next(iter(self.decided)))
+
+    def today(self, camera: str) -> dict[str, int]:
+        if self._day != time.strftime("%Y-%m-%d", time.localtime(self._clock())):
+            return {"sent": 0, "held": 0}
+        return dict(self.counts.get(camera, {"sent": 0, "held": 0}))
 
     def quiet(self) -> list[dict[str, Any]]:
         return self.saved().get("quiet", [])
@@ -448,12 +511,43 @@ class Cameras:
     # --- each camera's setup: its doors, its zones, which messages it may send ---
 
     def setups(self) -> dict[str, dict[str, list[str]]]:
-        return {c: s for c, s in self.saved().get("setup", {}).items() if c in self.chosen()}
+        """Each watched camera's doors, zones, and messages. One never set up sends what its
+        suggested purpose sends."""
+        saved = self.saved().get("setup", {})
+        found = {}
+        for camera in self.chosen():
+            setup = saved.get(camera)
+            if setup is None:
+                setup = {"doors": [], "zones": [], "rules": list(PURPOSES[suggest(camera)])}
+            found[camera] = {k: list(setup.get(k, [])) for k in ("doors", "zones", "rules")}
+        return found
 
-    def set_setup(self, camera: object, doors: object, zones: object, rules: object) -> None:
-        """Only narrows: Home Assistant still decides which kinds of message are on (A10)."""
+    def purpose(self, camera: str) -> str:
+        setup = self.saved().get("setup", {}).get(camera)
+        if setup is None:
+            return suggest(camera)
+        return setup.get("purpose") or purpose_of(setup.get("rules", []))
+
+    def set_purpose(self, camera: object, purpose: object) -> None:
+        """What a camera is for. Only narrows what Home Assistant has on (A10)."""
         if not isinstance(camera, str) or camera not in self.chosen():
             raise FrigateError("Choose a camera BRAM watches")
+        if purpose not in PURPOSES:
+            raise FrigateError("Choose what the camera is for")
+        setups = dict(self.saved().get("setup", {}))
+        before = setups.get(camera, {})
+        setups[camera] = {"doors": before.get("doors", []), "zones": before.get("zones", []),
+                          "rules": list(PURPOSES[purpose]), "purpose": purpose}
+        self._settings.update_channel(CHANNEL, {"setup": setups})
+
+    def set_setup(self, camera: object, doors: object, zones: object,
+                  rules: object = None) -> None:
+        """Only narrows: Home Assistant still decides which kinds of message are on (A10).
+        Without rules, the camera keeps the messages it has."""
+        if not isinstance(camera, str) or camera not in self.chosen():
+            raise FrigateError("Choose a camera BRAM watches")
+        if rules is None:
+            rules = self.setups().get(camera, {}).get("rules", list(PURPOSES[suggest(camera)]))
         if (not isinstance(doors, list) or len(doors) > 20 or not all(
                 isinstance(d, str) and DOOR.fullmatch(d) for d in doors)):
             raise FrigateError("Choose doors and locks from the list")
@@ -465,7 +559,8 @@ class Cameras:
             raise FrigateError("Choose messages from the list")
         setups = dict(self.saved().get("setup", {}))
         setups[camera] = {"doors": list(dict.fromkeys(doors)), "zones": list(dict.fromkeys(zones)),
-                          "rules": [r for r in CAMERA_RULES if r in rules]}
+                          "rules": [r for r in CAMERA_RULES if r in rules],
+                          "purpose": purpose_of([r for r in CAMERA_RULES if r in rules])}
         self._settings.update_channel(CHANNEL, {"setup": setups})
 
     # --- teaching: what a camera sees, and does it matter ---
@@ -492,9 +587,13 @@ class Cameras:
         event = next((e for e in self.events.get(camera, []) if e["id"] == event_id), None)
         if event is None:
             raise FrigateError("That event is no longer listed")
+        seen = self.description(event) or ""
+        if not seen or UNSEEN.search(seen):
+            raise FrigateError("Your model has not looked at this picture yet, so there is "
+                               "nothing to learn from. Try again in a minute.")
         note = " ".join(note.split())[:200] if isinstance(note, str) else ""
         item = {"camera": camera, "id": event["id"], "label": event["label"],
-                "zones": sorted(event["zones"]), "seen": self.description(event) or "",
+                "zones": sorted(event["zones"]), "seen": seen,
                 "matters": matters, "note": note, "at": round(self._clock())}
         rest = [x for x in self.learned() if x["id"] != event["id"]]
         self._settings.update_channel(CHANNEL, {"learned": [*rest, item][-200:]})
@@ -508,13 +607,20 @@ class Cameras:
     def context(self, camera: str) -> dict[str, Any]:
         """What the model is given with a picture: the scene, and what the owner taught it."""
         lines = []
-        for x in [x for x in self.learned() if x["camera"] == camera][-25:]:
+        # Lessons from every camera: the owner's car is the owner's car wherever it is seen.
+        # This camera's own come last, nearest the picture.
+        taught = sorted(self.learned()[-40:], key=lambda x: x["camera"] == camera)
+        for x in taught:
+            if UNSEEN.search(x["seen"]) or not (x["seen"] or x["note"]):
+                continue  # nothing to learn from
+            on = "this camera" if x["camera"] == camera else f"the {place(x['camera'])} camera"
             where = f" in {', '.join(x['zones'])}" if x["zones"] else ""
             seen = f" (you had said: {x['seen']})" if x["seen"] else ""
             note = f" The owner said it was: {x['note']}." if x["note"] else ""
-            lines.append(f"A {x['label']}{where}{seen}: it "
+            lines.append(f"On {on}, a {x['label']}{where}{seen}: it "
                          f"{'mattered' if x['matters'] else 'did not matter'} to the owner.{note}")
-        return {"scene": self.scene(camera), "taught": lines + self.notes(camera)}
+        return {"scene": self.scene(camera), "taught": lines + self.notes(camera),
+                "purpose": self.purpose(camera)}
 
     async def live(self, camera: object) -> bytes | None:
         """A camera's picture now, to look at while describing it. No model sees it."""
@@ -554,10 +660,25 @@ class Cameras:
                          "describe": c in saved.get("describe", []),
                          "scene": saved.get("scenes", {}).get(c, ""),
                          "setup": saved.get("setup", {}).get(c),
+                         "purpose": self.purpose(c), "suggested": suggest(c),
+                         "chosen": "purpose" in saved.get("setup", {}).get(c, {}),
+                         "today": self.today(c),
+                         "recent": [self._sighting(e) for e in self.events.get(c, [])],
                          "zones": self.zones.get(c, []),
                          "last": self._with_words(self.last(c)),
                          "shot": c in self.pictures} for c in self.found],
         }
+
+    def _sighting(self, event: dict[str, Any]) -> dict[str, Any]:
+        """One event for the page: what it was, what the model saw, and what was done."""
+        decided = self.decided.get(event["id"])
+        taught = next((x for x in self.learned() if x["id"] == event["id"]), None)
+        return {"id": event["id"], "label": event["label"], "who": event["who"],
+                "zones": event["zones"], "start": event["start"],
+                "description": self.description(event) or "",
+                "sent": decided["sent"] if decided else None,
+                "why": decided["why"] if decided else "",
+                "taught": None if taught is None else taught["matters"]}
 
     def _client(self) -> Frigate | None:
         saved = self.saved()
@@ -648,13 +769,19 @@ class Cameras:
                     await self._seen(frigate, event)
             self._looked = now
             await self._gather(frigate, now)
-            self.reason, self._failures = "", 0
+            self._reason("")
+            self._failures = 0
         except FrigateError as err:
             # A blip is not shown; three looks in a row, about 30 seconds, is.
             self._failures += 1
             if (self._failures >= FAILURES or not self.found
                     or "could not be reached" not in str(err)):
-                self.reason = str(err)
+                self._reason(str(err))
+
+    def _reason(self, reason: str) -> None:
+        before, self.reason = self.reason, reason
+        if bool(before) != bool(reason) and self.on_reason is not None:
+            self.on_reason(reason)
 
     async def _seen(self, frigate: Frigate, event: dict[str, Any]) -> None:
         camera = event["camera"]
@@ -814,6 +941,18 @@ class Cameras:
                                       "described": self.description(e) or ""}
                                      for e in recent[:5]]})
         return found
+
+    async def event_picture(self, camera: object, event_id: object) -> bytes | None:
+        """The picture of one listed event, fetched from Frigate for the page. Not kept."""
+        frigate = self._client()
+        if not isinstance(camera, str) or camera not in self.chosen() or frigate is None:
+            return None
+        event = next((e for e in self.events.get(camera, []) if e["id"] == event_id), None)
+        if event is None:
+            return None
+        if self.pictures.get(camera, ("",))[0].startswith(f"{event_id}:"):
+            return self.pictures[camera][1]
+        return await frigate.picture(event)
 
     def picture(self, camera: object) -> bytes | None:
         if not isinstance(camera, str) or camera not in self.chosen():

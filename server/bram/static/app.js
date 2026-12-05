@@ -295,19 +295,263 @@ function cameraLine(camera) {
   return [`${what}${where}, ${when}`, true];
 }
 
-// The kinds of camera message. Each is turned on in Home Assistant; a camera can only narrow them.
-const CAMERA_KINDS = [["camera_away", "A person while everyone is away"], ["camera_door", "A person at an open or unlocked door"],
-  ["camera_night", "A person at night"], ["camera_stranger", "A person Frigate does not know"],
-  ["camera_package", "A package"], ["camera_car", "A car that stays"]];
-let cameraDoors = [];
+// What a camera is for, chosen on its own page. Each only narrows what Home Assistant has on.
+const PURPOSES = [
+  ["door", "Front door", "People any time, and packages. Animals are held."],
+  ["drive", "Driveway", "People, and a car that pulls in and stays. Your own parked cars and cars driving past are held."],
+  ["yard", "Yard or outside", "People. Cars and animals are held."],
+  ["inside", "Inside", "Only a person while everyone is away. Pets and you at home are never news."],
+  ["off", "Don't tell me", "Nothing from this camera. Frigate still records it."],
+];
+const PURPOSE_NAME = Object.fromEntries([...PURPOSES.map(([id, name]) => [id, name]), ["custom", "Set up before"]]);
+const ALWAYS = {
+  door: "Always told at once: a person while everyone is away, at night, or at an open door.",
+  drive: "Always told at once: a person while everyone is away, at night, or at an open door.",
+  yard: "Always told at once: a person while everyone is away, at night, or at an open door.",
+  inside: "A person while everyone is away is told at once, even in quiet hours.",
+};
+let cameraDoors = [], cameraOpen = null;
 
-// One camera's messages, Frigate zones, and doors, saved together.
-function cameraSetup(camera) {
-  const setup = camera.setup || { doors: [], zones: [], rules: CAMERA_KINDS.map(([id]) => id) };
-  const box = element("details", undefined, "scene"), boxes = {};
-  const chosen = [setup.rules.length < CAMERA_KINDS.length ? `${setup.rules.length} messages` : "all messages",
-    setup.zones.length ? setup.zones.join(", ") : "whole picture", setup.doors.length ? `${setup.doors.length} doors` : ""].filter(Boolean);
-  box.append(element("summary", `What it tells you: ${chosen.join(" · ")}`));
+function when(seconds) {
+  const at = new Date(seconds * 1000), today = new Date().toDateString() === at.toDateString();
+  return at.toLocaleString([], today ? { hour: "numeric", minute: "2-digit" } : { weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+
+function cameraPicture(camera, event) {
+  const img = element("img");
+  img.loading = "lazy";
+  img.alt = event ? `${cameraName(camera.name)}: ${event.who || event.label}` : `${cameraName(camera.name)} now`;
+  img.src = event ? `/api/camera-event?camera=${encodeURIComponent(camera.name)}&e=${encodeURIComponent(event.id)}`
+    : `/api/camera-live?camera=${encodeURIComponent(camera.name)}&t=${Date.now()}`;
+  img.addEventListener("error", () => img.replaceWith(element("span", "No picture", "cam-nopic")));
+  return img;
+}
+
+function showCameras(view) {
+  world.cameraView = view;
+  if (view.doors) cameraDoors = view.doors;
+  $("frigate-url").value = view.url;
+  $("frigate-user").value = view.user;
+  $("frigate-password").value = "";
+  $("frigate-password").placeholder = view.user ? "Saved; leave empty to keep it" : "";
+  $("frigate-off").hidden = !view.url;
+  $("frigate-state").textContent = !view.url ? "Frigate not connected" : view.connected ? "Frigate connected" : "Frigate not answering";
+  $("frigate-state").className = !view.url ? "note" : view.connected ? "good" : "bad";
+  if (!view.url || !view.connected) $("frigate-box").open = true;
+  if (view.reason) say("frigate-message", view.reason, "bad");
+  if (view.model_problem) say("camera-message", view.model_problem, "bad");
+  $("camera-home-box").hidden = world.houses.length < 2;
+  $("camera-home").replaceChildren(...[{ id: "", name: "Choose..." }, ...world.houses].map((house) => {
+    const option = element("option", house.name);
+    option.value = house.id;
+    option.selected = house.id === (view.house || "");
+    return option;
+  }));
+  $("camera-grid").replaceChildren(...view.cameras.map((camera) => cameraTile(camera)));
+  $("quiet-card").hidden = !view.quiet.length;
+  $("quiet-list").replaceChildren(...view.quiet.map((item, index) => {
+    const row = element("li"), left = element("span", `${cameraName(item.camera)}: ${item.label}${item.zones.length ? ` in ${item.zones.join(", ")}` : " outside every zone"}`);
+    if (item.note) left.append(element("span", item.note, "note sub"));
+    const allow = element("button", "Tell me again", "quiet small");
+    allow.addEventListener("click", () => busy(allow, "quiet-message", async () => {
+      showCameras(await api("camera-allow", { index }));
+      return "BRAM tells you about these again";
+    }));
+    row.append(left, allow);
+    return row;
+  }));
+  // One camera's page stays as it is while you are typing on it.
+  const detail = $("camera-detail"), typing = detail.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  const camera = view.cameras.find((c) => c.name === cameraOpen);
+  if (!camera) closeCamera();
+  else if (!typing && !detail.querySelector("form.cam-teach")) cameraPage(camera);
+  const on = view.cameras.filter((c) => c.on);
+  showLooking(view, on);
+  $("home-cameras-card").hidden = !on.length;
+  dots("home-cameras", on.map((c) => {
+    const [text, good] = cameraLine(c);
+    return [cameraName(c.name), good, text];
+  }));
+}
+
+function cameraTile(camera) {
+  const tile = element("button", undefined, "cam-tile" + (camera.on ? "" : " off"));
+  tile.type = "button";
+  const shot = element("div", undefined, "cam-shot");
+  if (camera.on && !camera.offline) shot.append(cameraPicture(camera));
+  else shot.append(element("span", camera.on ? "No picture from Frigate" : "Not watched", "cam-nopic"));
+  if (camera.today?.sent) shot.append(element("span", `${camera.today.sent} sent today`, "cam-badge"));
+  const info = element("div", undefined, "cam-info");
+  info.append(element("strong", cameraName(camera.name)));
+  if (camera.on) {
+    info.append(element("span", PURPOSE_NAME[camera.purpose] + (camera.chosen ? "" : " (suggested)"), "cam-for"),
+      element("span", `${camera.today.sent} sent · ${camera.today.held} held today`, "note"));
+  } else info.append(element("span", "Tap to watch it", "note"));
+  tile.append(shot, info);
+  tile.setAttribute("aria-label", `${cameraName(camera.name)}${camera.on ? `: ${PURPOSE_NAME[camera.purpose]}` : ", not watched"}`);
+  tile.addEventListener("click", () => openCamera(camera.name));
+  return tile;
+}
+
+function openCamera(name) {
+  cameraOpen = name;
+  const camera = world.cameraView.cameras.find((c) => c.name === name);
+  $("camera-overview").hidden = true;
+  $("camera-detail").hidden = false;
+  cameraPage(camera);
+  $("camera-detail").scrollIntoView({ block: "start" });
+}
+
+function closeCamera() {
+  cameraOpen = null;
+  $("camera-detail").hidden = true;
+  $("camera-detail").replaceChildren();
+  $("camera-overview").hidden = false;
+}
+
+function cameraPage(camera) {
+  const page = $("camera-detail"), message = "camera-detail-message";
+  const back = element("button", "← All cameras", "quiet cam-back");
+  back.type = "button";
+  back.addEventListener("click", closeCamera);
+  const status = element("p", "", "message");
+  status.id = message;
+  status.setAttribute("role", "status");
+  if (!camera.on) {
+    const watch = element("button", "Watch this camera");
+    watch.type = "button";
+    watch.addEventListener("click", () => busy(watch, message, async () => {
+      showCameras(await api("camera", { camera: camera.name, on: true }));
+      return "Watching";
+    }));
+    page.replaceChildren(back, element("h1", cameraName(camera.name)), element("p", "BRAM does not watch this camera. Nothing from it reaches BRAM or your model until you turn it on.", "note"), watch, status);
+    return;
+  }
+  const hero = element("div", undefined, "cam-hero");
+  const shot = element("div", undefined, "cam-shot");
+  shot.append(cameraPicture(camera));
+  const side = element("div", undefined, "cam-side");
+  side.append(element("h1", cameraName(camera.name)), element("p", `${camera.today.sent} sent · ${camera.today.held} held today`, "note"),
+    element("h2", "What is it for?"));
+  const choose = element("div", undefined, "cam-choose");
+  choose.setAttribute("role", "radiogroup");
+  choose.setAttribute("aria-label", "What is it for?");
+  for (const [id, name, says] of PURPOSES) {
+    const option = element("button", undefined, "cam-opt");
+    option.type = "button";
+    option.setAttribute("role", "radio");
+    option.setAttribute("aria-checked", String(camera.purpose === id));
+    const words = element("span");
+    words.append(element("strong", name), element("small", says));
+    option.append(element("span", undefined, "cam-ring"), words);
+    option.addEventListener("click", () => busy(option, message, async () => {
+      showCameras(await api("camera-purpose", { camera: camera.name, purpose: id }));
+      return `Saved: ${name}`;
+    }));
+    choose.append(option);
+  }
+  side.append(choose);
+  if (!camera.chosen) side.append(element("p", "Suggested from the camera's name. Tap one to choose.", "note"));
+  if (camera.purpose === "custom") side.append(element("p", "Set up before purposes came in. Choose one to replace it.", "note"));
+  if (ALWAYS[camera.purpose]) side.append(element("p", ALWAYS[camera.purpose], "cam-always"));
+  const look = element("label", undefined, "check"), lookBox = element("input");
+  lookBox.type = "checkbox";
+  lookBox.checked = camera.describe;
+  lookBox.addEventListener("change", () => busy(lookBox, message, async () => {
+    const confirm = await askPassword(lookBox.checked ? `Pictures from ${cameraName(camera.name)} will go to your own model, which looks at each one.` : `Stop your model looking at ${cameraName(camera.name)}? Messages then go by the rules alone.`);
+    showCameras(await api("camera-describe", { camera: camera.name, on: lookBox.checked, confirm }));
+    return lookBox.checked ? "Your model looks at this camera's pictures" : "Your model no longer looks";
+  }));
+  look.append(lookBox, " Your model looks at each picture");
+  side.append(look);
+  if (!camera.describe) side.append(element("p", "Off: no animal is held back, and nothing is learned. Turn it on so BRAM can look.", "note"));
+  hero.append(shot, side);
+
+  const seen = element("section", undefined, "cam-section");
+  seen.append(element("h2", "What it saw"));
+  const list = element("div", undefined, "cam-list"), recent = camera.recent || [];
+  if (!recent.length) list.append(element("p", "Nothing yet.", "note"));
+  const shown = camera.showAll ? recent : recent.slice(0, 6);
+  for (const event of shown) list.append(sighting(camera, event, message));
+  seen.append(list);
+  if (recent.length > shown.length) {
+    const more = element("button", "Show earlier", "quiet small");
+    more.type = "button";
+    more.addEventListener("click", () => { camera.showAll = true; cameraPage(camera); });
+    seen.append(more);
+  }
+
+  const taught = element("section", undefined, "cam-section");
+  taught.append(element("h2", "What you taught it"));
+  const lessons = world.cameraView.learned.map((item, index) => ({ item, index })).filter(({ item }) => item.camera === camera.name).reverse();
+  if (!lessons.length) taught.append(element("p", "Nothing yet. Answer It matters or Doesn't matter on something it saw. What you teach one camera counts on all of them.", "note"));
+  const ul = element("ul", undefined, "cam-lessons");
+  for (const { item, index } of lessons) {
+    const row = element("li"), left = element("span");
+    left.append(element("strong", item.matters ? "Matters" : "Not news", item.matters ? "cam-m" : "cam-n"), ` ${item.note || item.seen}`);
+    if (item.note && item.seen) left.append(element("small", `Your model saw: ${item.seen}`));
+    const forget = element("button", "Forget", "quiet small");
+    forget.type = "button";
+    forget.addEventListener("click", () => busy(forget, message, async () => {
+      showCameras(await api("camera-forget", { index }));
+      return "Forgotten";
+    }));
+    row.append(left, forget);
+    ul.append(row);
+  }
+  taught.append(ul);
+
+  page.replaceChildren(back, hero, status, seen, taught, cameraAdvanced(camera, message));
+}
+
+function sighting(camera, event, message) {
+  const card = element("article", undefined, "cam-sight");
+  const shot = element("div", undefined, "cam-shot");
+  shot.append(cameraPicture(camera, event));
+  const body = element("div", undefined, "cam-body");
+  const head = element("div", undefined, "row");
+  if (event.sent !== null && event.sent !== undefined) head.append(element("span", event.sent ? "Sent" : "Held", `cam-chip ${event.sent ? "sent" : "held"}`));
+  head.append(element("small", when(event.start), "note"));
+  body.append(head, element("p", `${PEOPLE_AND_THINGS[event.label] || event.label}${event.who ? `: ${event.who}` : ""}${event.zones.length ? ` · ${event.zones.join(", ").replaceAll("_", " ")}` : ""}`, "cam-what"));
+  if (event.why) body.append(element("p", event.why, "note"));
+  if (event.description) body.append(element("p", `Your model saw: ${event.description}`, "cam-words"));
+  if (event.taught !== null && event.taught !== undefined) {
+    body.append(element("p", event.taught ? "You said it matters" : "You said it doesn't matter", "good"));
+  } else if (event.description) {
+    const ask = element("div", undefined, "row");
+    for (const [label, matters] of [["It matters", true], ["Doesn't matter", false]]) {
+      const button = element("button", label, "quiet small");
+      button.type = "button";
+      button.addEventListener("click", () => {
+        const form = element("form", undefined, "cam-teach row"), note = element("input"), save = element("button", "Teach BRAM", "small");
+        note.placeholder = matters ? "What is it? Such as a delivery" : "What is it? Such as my car";
+        note.maxLength = 200;
+        note.setAttribute("aria-label", "What is it");
+        form.addEventListener("submit", (submitted) => {
+          submitted.preventDefault();
+          busy(save, message, async () => {
+            form.remove();
+            showCameras(await api("camera-learn", { camera: camera.name, id: event.id, matters, note: note.value }));
+            return "Learned. It counts on every camera.";
+          });
+        });
+        form.append(note, save);
+        ask.replaceWith(form);
+        note.focus();
+      });
+      ask.append(button);
+    }
+    body.append(ask);
+  }
+  card.append(shot, body);
+  return card;
+}
+
+function cameraAdvanced(camera, message) {
+  const box = element("details", undefined, "cam-advanced");
+  box.append(element("summary", "Advanced: zones, doors, and describing it"));
+  const grid = element("div", undefined, "cam-adv-grid");
+  const setup = camera.setup || { doors: [], zones: [] }, boxes = {};
   const group = (title, items, on, note) => {
     const set = element("fieldset");
     set.append(element("legend", title));
@@ -321,137 +565,41 @@ function cameraSetup(camera) {
       set.append(row);
       return input;
     });
-    box.append(set);
+    grid.append(set);
   };
-  group("Messages", CAMERA_KINDS, setup.rules, "Only those turned on in Home Assistant, under What to tell me, are ever sent.");
-  group("Frigate zones that count", camera.zones.map((z) => [z, z.replaceAll("_", " ")]), setup.zones,
-    camera.zones.length ? "None chosen: the whole picture counts. With zones, a person or car outside them is left out, such as on the sidewalk or street." : "This camera has no zones in Frigate, so the whole picture counts.");
-  group("Doors and locks it looks at", cameraDoors.map((d) => [d.entity_id, d.name]), setup.doors,
-    "For a person at a door that is open or unlocked.");
-  const save = element("button", "Save");
+  group("Where counts", camera.zones.map((z) => [z, z.replaceAll("_", " ")]), setup.zones || [],
+    camera.zones.length ? "Frigate zones. None chosen: the whole picture. Outside them is left out, such as the street. A camera that moves is better taught than zoned." : "This camera has no zones in Frigate, so the whole picture counts.");
+  group("Doors it looks at", cameraDoors.map((d) => [d.entity_id, d.name]), setup.doors || [],
+    "Someone here while one is open or unlocked is told at once.");
+  const save = element("button", "Save zones and doors", "small");
   save.type = "button";
   const picked = (title) => boxes[title].filter((input) => input.checked).map((input) => input.value);
-  save.addEventListener("click", () => busy(save, "camera-message", async () => {
-    showCameras(await api("camera-setup", { camera: camera.name, rules: picked("Messages"),
-      zones: picked("Frigate zones that count"), doors: picked("Doors and locks it looks at") }));
+  save.addEventListener("click", () => busy(save, message, async () => {
+    showCameras(await api("camera-setup", { camera: camera.name, zones: picked("Where counts"), doors: picked("Doors it looks at") }));
     return "Saved. Home Assistant uses it from now on, and notes the change in its log.";
   }));
-  box.append(save);
+  const scene = element("div");
+  const text = element("textarea"), keep = element("button", "Save", "small");
+  text.value = camera.scene;
+  text.maxLength = 600;
+  text.rows = 4;
+  text.placeholder = "Ours: the concrete driveway with the basketball hoop. Neighbors': the house with the red door. The street: people walking there.";
+  text.setAttribute("aria-label", `What ${cameraName(camera.name)} sees`);
+  keep.type = "button";
+  keep.addEventListener("click", () => busy(keep, message, async () => {
+    showCameras(await api("camera-scene", { camera: camera.name, text: text.value }));
+    return "Saved. Your model reads it with each picture from this camera.";
+  }));
+  scene.append(element("strong", "Describe what it sees"), element("p", "Things your model can spot in any picture, wherever the camera points.", "note"), text, keep);
+  const stop = element("button", "Stop watching this camera", "quiet small");
+  stop.type = "button";
+  stop.addEventListener("click", () => busy(stop, message, async () => {
+    showCameras(await api("camera", { camera: camera.name, on: false }));
+    return "Not watching. Its events and picture were dropped.";
+  }));
+  grid.append(scene);
+  box.append(grid, save, stop);
   return box;
-}
-
-function showCameras(view) {
-  if (view.doors) cameraDoors = view.doors;
-  $("frigate-url").value = view.url;
-  $("frigate-user").value = view.user;
-  $("frigate-password").value = "";
-  $("frigate-password").placeholder = view.user ? "Saved; leave empty to keep it" : "";
-  $("frigate-off").hidden = !view.url;
-  $("frigate-state").textContent = !view.url ? "Not connected" : view.connected ? "Connected" : "Not answering";
-  $("frigate-state").className = !view.url ? "note" : view.connected ? "good" : "bad";
-  if (view.reason) say("frigate-message", view.reason);
-  if (view.model_problem) say("camera-message", view.model_problem, "bad");
-  $("camera-card").hidden = !view.cameras.length;
-  $("camera-home-box").hidden = world.houses.length < 2;
-  $("camera-home").replaceChildren(...[{ id: "", name: "Choose..." }, ...world.houses].map((house) => {
-    const option = element("option", house.name);
-    option.value = house.id;
-    option.selected = house.id === (view.house || "");
-    return option;
-  }));
-  $("camera-list").replaceChildren(...view.cameras.map((camera) => {
-    const row = element("li"), left = element("span", cameraName(camera.name)), box = element("label", undefined, "check");
-    const input = element("input");
-    input.type = "checkbox";
-    input.checked = camera.on;
-    input.addEventListener("change", () => busy(input, "camera-message", async () => {
-      showCameras(await api("camera", { camera: camera.name, on: input.checked }));
-      return input.checked ? "Watching" : "Not watching. Its events and picture were dropped.";
-    }));
-    if (camera.on) left.append(element("span", cameraLine(camera)[0], "note sub"));
-    if (camera.last?.description) left.append(element("span", camera.last.description, "note sub"));
-    box.append(input, " Watch");
-    const side = element("span");
-    side.append(box);
-    if (camera.on) {
-      const scene = element("details", undefined, "scene"), summary = element("summary", camera.scene ? "What it sees: written" : "Describe what it sees");
-      const text = element("textarea"), save = element("button", "Save"), look = element("img");
-      text.value = camera.scene;
-      text.maxLength = 600;
-      text.rows = 4;
-      text.placeholder = "Things BRAM can spot in any picture, wherever it points. Ours: the concrete driveway with the basketball hoop. Neighbors': the house with the red door and its driveway. The street: people walking there don't matter.";
-      text.setAttribute("aria-label", `What ${cameraName(camera.name)} sees`);
-      look.alt = `${cameraName(camera.name)} now`;
-      scene.open = true;  // shown, not hidden: what it sees now, and the words for it
-      look.src = `/api/camera-live?camera=${encodeURIComponent(camera.name)}&t=${Date.now()}`;
-      look.addEventListener("error", () => look.remove());
-      save.type = "button";
-      save.addEventListener("click", () => busy(save, "camera-message", async () => {
-        showCameras(await api("camera-scene", { camera: camera.name, text: text.value }));
-        return "Saved. Your model gets it with each picture from this camera.";
-      }));
-      scene.append(summary, look, text, save);
-      // The last picture BRAM looked at, to answer Does it matter? about it.
-      if (camera.last) {
-        const last = element("div", undefined, "last-look");
-        if (camera.shot) {
-          const shot = element("img");
-          shot.src = `/api/camera-picture?camera=${encodeURIComponent(camera.name)}&e=${encodeURIComponent(camera.last.id)}`;
-          shot.alt = `${cameraName(camera.name)}: ${cameraLine(camera)[0]}`;
-          shot.addEventListener("error", () => shot.remove());
-          last.append(shot);
-        }
-        last.append(element("small", `What it looked at last: ${cameraLine(camera)[0]}`, "note"), notNews(camera, camera.last, `camera:${camera.last.id}`));
-        left.append(last);
-      }
-      left.append(scene, cameraSetup(camera));
-      const words = element("label", undefined, "check"), say = element("input");
-      say.type = "checkbox";
-      say.checked = camera.describe;
-      say.addEventListener("change", () => busy(say, "camera-message", async () => {
-        const confirm = await askPassword(say.checked ? `Pictures from ${cameraName(camera.name)} will go to your own model to be described.` : `Stop describing ${cameraName(camera.name)}?`);
-        showCameras(await api("camera-describe", { camera: camera.name, on: say.checked, confirm }));
-        return say.checked ? "Your model describes this camera's events" : "Not described";
-      }));
-      words.append(say, " Describe");
-      side.append(words);
-    }
-    row.append(left, side);
-    return row;
-  }));
-  const on = view.cameras.filter((camera) => camera.on);
-  // What BRAM was taught, newest first, each with Forget.
-  $("learned-card").hidden = !view.learned.length;
-  $("learned-list").replaceChildren(...view.learned.map((item, index) => ({ item, index })).reverse().map(({ item, index }) => {
-    const row = element("li"), left = element("span", `${cameraName(item.camera)}: ${item.label}, ${item.matters ? "matters" : "doesn't matter"}`);
-    if (item.note) left.append(element("span", item.note, "note sub"));
-    if (item.seen) left.append(element("span", `It saw: ${item.seen}`, "note sub"));
-    const forget = element("button", "Forget", "quiet small");
-    forget.addEventListener("click", () => busy(forget, "learned-message", async () => {
-      showCameras(await api("camera-forget", { index }));
-      return "Forgotten";
-    }));
-    row.append(left, forget);
-    return row;
-  }));
-  $("quiet-card").hidden = !view.quiet.length;
-  $("quiet-list").replaceChildren(...view.quiet.map((item, index) => {
-    const row = element("li"), left = element("span", `${cameraName(item.camera)}: ${item.label}${item.zones.length ? ` in ${item.zones.join(", ")}` : " outside every zone"}`);
-    if (item.note) left.append(element("span", item.note, "note sub"));
-    const allow = element("button", "Tell me again", "quiet small");
-    allow.addEventListener("click", () => busy(allow, "quiet-message", async () => {
-      showCameras(await api("camera-allow", { index }));
-      return "BRAM tells you about these again";
-    }));
-    row.append(left, allow);
-    return row;
-  }));
-  showLooking(view, on);
-  $("home-cameras-card").hidden = !on.length;
-  dots("home-cameras", on.map((camera) => {
-    const [text, good] = cameraLine(camera);
-    return [cameraName(camera.name), good, text];
-  }));
 }
 
 // Does it matter? The answer, and what it was, teach BRAM's model about this camera.
@@ -550,7 +698,7 @@ function cameraWindow(camera, event) {
   popUp(key, event.label === "person" ? "warn" : "good", `Camera · ${pretty(camera.name)}`, `${what} at ${pretty(camera.name)}`,
     [(event.zones || []).join(", ").replaceAll("_", " "), new Date(event.start * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })].filter(Boolean).join(" · "),
     null,
-    camera.shot ? `/api/camera-picture?camera=${encodeURIComponent(camera.name)}&e=${encodeURIComponent(event.id)}` : "",
+    `/api/camera-event?camera=${encodeURIComponent(camera.name)}&e=${encodeURIComponent(event.id)}`,
     notNews(camera, event, key));
   const win = $("hud-alerts").querySelector(`[data-key="${CSS.escape(key)}"] .body`);
   if (win && event.description && !win.querySelector(".words")) win.insertBefore(element("p", event.description, "words"), win.querySelector("small")?.nextSibling || null);

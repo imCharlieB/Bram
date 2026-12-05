@@ -426,3 +426,20 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 #findings li.explain { list-style: none; margin: 0 0 8px; padding: 8px 10px; border-left: 2px solid var(--hud); background: var(--hud-fill); }
 #findings li.explain p { margin: 2px 0; }
 #findings li.explain ol { margin: 2px 0 4px; padding-left: 20px; }
+/* cameras: tiles and one camera's page, in the deck's look */
+.command button.cam-tile, .command button.cam-opt { color: var(--hud-text); background: rgb(0 6 14 / .62); border: 1px solid var(--hud-line); border-radius: 0; font-weight: 400; letter-spacing: 0; }
+.command button.cam-tile:hover, .command button.cam-opt:hover { border-color: var(--hud); box-shadow: 0 0 12px color-mix(in srgb, var(--hud) 30%, transparent); }
+.command button.cam-opt[aria-checked="true"] { border-color: var(--hud); background: var(--hud-fill); }
+.command button.cam-opt[aria-checked="true"] strong { color: var(--hud); }
+.command .cam-info strong { color: var(--hud-text); }
+.command .cam-for { color: var(--hud); }
+.command .cam-shot, .command .cam-sight .cam-shot, .command .cam-hero .cam-shot { border-radius: 0; }
+.command .cam-hero .cam-shot { border-color: var(--hud-line); }
+.command .cam-sight, .command .cam-lessons li { border-radius: 0; border-color: var(--hud-line); background: rgb(0 6 14 / .62); }
+.command .cam-chip { border-radius: 0; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.command .cam-chip.sent { color: #02131a; background: var(--hud); }
+.command .cam-chip.held { color: var(--hud-text); background: var(--hud-fill); border: 1px solid var(--hud-line); }
+.command .cam-badge { border-radius: 0; color: #02131a; background: var(--hud-warn); }
+.command .cam-always, .command .cam-m { color: var(--hud-warn); }
+.command .cam-ring { border-color: var(--hud-dim); }
+.command button.cam-opt[aria-checked="true"] .cam-ring { border-color: var(--hud); background: radial-gradient(circle, var(--hud) 0 4px, transparent 5px); }
