@@ -2376,7 +2376,8 @@ async function openGuide() {
   const ha = view.ha || {}, now = ha.settings || {}, server = view.server;
   const answers = {
     phones: now.phones?.length ? [...now.phones] : (ha.phones || []).map((p) => p.id),
-    entities: (ha.devices || []).map((d) => d.entity_id),
+    // What BRAM recommends, room by room; the rest is the owner's to pick.
+    entities: [...(ha.suggested || [])],
     history: true, memory: true, think: true, learn: true, questions: true,
     cameras: (view.cameras.cameras || []).map((c) => ({ name: c.name, on: true, purpose: c.purpose, describe: true })),
     night_from: (now.night_from || "22:00:00").slice(0, 5), night_to: (now.night_to || "06:00:00").slice(0, 5),
@@ -2457,17 +2458,48 @@ function showGuideStep() {
       }, phone.person ? phone.id.replace("mobile_app_", "") : ""));
     }
   } else if (step === "watch") {
-    head("What should I watch?", "Everything I found is ticked. Untick anything you don't want me to see.");
-    const groups = {};
-    for (const device of ha.devices || []) (groups[GUIDE_KINDS[device.kind] || "Other"] ||= []).push(device);
-    for (const [title, list] of Object.entries(groups).sort()) {
-      body.append(element("div", title, "group"));
-      for (const device of list.sort((a, b) => (a.area + a.name).localeCompare(b.area + b.name))) {
-        body.append(guideTick(device.name, answers.entities.includes(device.entity_id), (on) => {
-          answers.entities = on ? [...answers.entities, device.entity_id] : answers.entities.filter((e) => e !== device.entity_id);
-        }, device.area));
+    // Room by room, in plain words: what BRAM picked in each, and the rest folded away.
+    const rooms = {};
+    for (const device of ha.devices || []) (rooms[device.area || "Whole home"] ||= []).push(device);
+    const names = Object.keys(rooms).sort((a, b) => (a === "Whole home" ? -1 : b === "Whole home" ? 1 : a.localeCompare(b)));
+    const total = element("p", "", "good");
+    const count = () => {
+      const watched = (ha.devices || []).filter((d) => answers.entities.includes(d.entity_id));
+      total.textContent = `I'll watch ${watched.length} things in ${new Set(watched.map((d) => d.area || "Whole home")).size} rooms.`;
+    };
+    head("What should I watch?", "For each room I picked what matters: doors, windows, locks, safety sensors, the thermostat, and one temperature, humidity, and motion sensor. Tap one to turn it off, or open \"more\" to add something.");
+    body.append(total);
+    for (const room of names) {
+      const list = rooms[room], card = element("div", undefined, "guide-room");
+      card.append(element("h3", room));
+      const picked = list.filter((d) => answers.entities.includes(d.entity_id) || (ha.suggested || []).includes(d.entity_id));
+      const rest = list.filter((d) => !picked.includes(d));
+      // The stove is one line, however many parts it has.
+      const stove = picked.filter((d) => d.kind === "cooking"), lines = picked.filter((d) => d.kind !== "cooking");
+      const line = (what, label, ids) => {
+        const row = element("label", undefined, "check guide-line"), box = element("input");
+        box.type = "checkbox";
+        box.checked = ids.some((id) => answers.entities.includes(id));
+        box.addEventListener("change", () => {
+          answers.entities = box.checked ? [...new Set([...answers.entities, ...ids])] : answers.entities.filter((e) => !ids.includes(e));
+          count();
+        });
+        row.append(box, element("strong", what), element("span", label, "note"));
+        return row;
+      };
+      for (const device of lines.sort((a, b) => a.what.localeCompare(b.what))) card.append(line(device.what, device.name, [device.entity_id]));
+      if (stove.length) card.append(line("Stove", stove[0].name.split(" ").slice(0, 3).join(" "), stove.map((d) => d.entity_id)));
+      if (!picked.length) card.append(element("p", "Nothing here I'd watch.", "note"));
+      if (rest.length) {
+        const more = element("details");
+        more.append(element("summary", `${rest.length} more in this room, not watched`));
+        for (const device of rest.sort((a, b) => (a.what + a.name).localeCompare(b.what + b.name))) more.append(line(device.what, device.name, [device.entity_id]));
+        card.append(more);
       }
+      body.append(card);
     }
+    body.append(element("p", "Want the full list of everything? In Home Assistant: Settings, Devices & services, BRAM, Configure, What BRAM can see.", "note"));
+    count();
   } else if (step === "model") {
     head("Your AI model", view.server.model ? `I'm using ${view.server.model}, on your own network.`
       : "BRAM thinks with an AI model on your own network, such as Ollama. Choose one under Settings, Model, then come back; everything else works without it.");

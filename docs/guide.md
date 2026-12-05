@@ -16,7 +16,7 @@ The first time you sign in to BRAM's page, its setup guide opens. It asks one th
 
 1. **Connect Home Assistant:** select **Get code**, enter it in Home Assistant under **Settings > Devices & services > Add integration > BRAM**, then **Check again**.
 2. **Which phones should I message?** The phones with the Home Assistant app.
-3. **What should I watch?** Everything BRAM found, ticked, by kind and room. Untick what you don't want it to see.
+3. **What should I watch?** Room by room, what BRAM picked in each: every door, window, lock, and safety sensor, the thermostat, the stove, and one temperature, one humidity, and one motion sensor. Tap one to turn it off, or open a room's "more" to add a light or anything else. For the full list, use Home Assistant: **Configure > What BRAM can see**.
 4. **Your AI model.**
 5. **How smart should I be?** History, memory, thinking on its own, learning your routines, and asking you questions, each Yes or No.
 6. **Your cameras:** what each one is for, if Frigate is connected.

@@ -61,14 +61,18 @@ async def info(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
         state = hass.states.get(entity_id)
         if state is None:
             continue
-        devices.append({"entity_id": entity_id, "name": str(state.name)[:80],
-                        "kind": kind_of(entity_id, state.attributes.get("device_class")) or
-                        "other", "area": _area(hass, entity_id)[:40]})
+        kind = kind_of(entity_id, state.attributes.get("device_class")) or "other"
+        devices.append({"entity_id": entity_id, "name": str(state.name)[:80], "kind": kind,
+                        "what": _what(kind, entity_id, str(state.name),
+                                      state.attributes.get("device_class")),
+                        "area": _area(hass, entity_id)[:40]})
     options = entry.options
     return {
         "phones": [{"id": p, "person": known.get(p, ("", False))[0][:60]}
                    for p in phones(hass)],
         "devices": devices[:MAX_FOUND],
+        # What BRAM recommends watching, from scratch: ticked for the owner, the rest theirs.
+        "suggested": recommend(hass, devices),
         "settings": {
             CONF_PHONES: list(options.get(CONF_PHONES, [])),
             CONF_ENTITIES: chosen,
@@ -77,6 +81,67 @@ async def info(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
             **{k: bool(options.get(k, False)) for k in SWITCHES},
         },
     }
+
+
+# Readings that are not the room's own: a thermostat's setting, a leak sensor's thermometer.
+NOT_THE_ROOM = re.compile(r"target|set ?point|cooling|heating|leak|water|battery|cpu|chip|"
+                          r"processor|internal|device|ups\b|router|printer|nozzle|bed temp|"
+                          r"freezer|fridge|oven|stove|range|cooktop", re.I)
+# A phone, a watch, or a test sensor says where someone is, not who is in the room.
+NOT_A_ROOM_SENSOR = re.compile(r"phone|ultra|pixel|iphone|galaxy|watch|tablet|test", re.I)
+ALWAYS = ("person", "lock", "opening", "leak", "smoke", "co", "gas", "heat", "hazard",
+          "climate", "appliance", "valve")
+
+
+def _what(kind: str, entity_id: str, name: str, device_class: object) -> str:
+    """What a device is, in a word anyone knows."""
+    if entity_id.startswith("weather."):
+        return "Weather"
+    if kind == "opening":
+        lowered = f"{device_class} {name}".lower()
+        return ("Garage door" if "garage" in lowered else "Window" if "window" in lowered
+                else "Gate" if "gate" in lowered else "Door")
+    return {"person": "Person", "lock": "Lock", "leak": "Water leak", "smoke": "Smoke",
+            "co": "Carbon monoxide", "gas": "Gas", "heat": "Heat", "hazard": "Safety",
+            "climate": "Thermostat", "temperature": "Temperature", "humidity": "Humidity",
+            "motion": "Motion", "cooking": "Stove", "appliance": "Appliance", "valve": "Valve",
+            "light": "Light", "switch": "Switch", "fan": "Fan", "media": "Speaker or TV",
+            "satellite": "Voice assistant"}.get(
+                "temperature" if entity_id.startswith("weather.") else kind, "Other")
+
+
+def recommend(hass: HomeAssistant, devices: list[dict[str, Any]]) -> list[str]:
+    """What BRAM would watch, from scratch, room by room: every door, window, lock, and safety
+    sensor, the thermostat, the stove and appliances, and one temperature, one humidity, and
+    one motion sensor a room. Not lights, switches, or speakers: those are the owner's to add."""
+    registry = er.async_get(hass)
+    picked: list[str] = []
+    best: dict[tuple[str, str], tuple[int, str]] = {}  # (room, kind): (rank, entity)
+    devices_with_humidity = {registry.async_get(d["entity_id"]).device_id for d in devices
+                             if d["kind"] == "humidity" and registry.async_get(d["entity_id"])}
+    for device in devices:
+        entity_id, kind, name = device["entity_id"], device["kind"], device["name"]
+        if kind in ALWAYS or entity_id.startswith("weather."):
+            picked.append(entity_id)
+        elif kind == "cooking":
+            # The stove's own states, such as a burner's or the oven's, not its 30 settings.
+            if (entity_id.split(".", 1)[0] in ("sensor", "binary_sensor")
+                    and re.search(r"state|running", name, re.I)
+                    and not re.search(r"hot surface|smart control|child lock", name, re.I)):
+                picked.append(entity_id)
+        elif kind in ("temperature", "humidity") and not NOT_THE_ROOM.search(name):
+            entry = registry.async_get(entity_id)
+            # A room sensor reads both: the one with humidity beside it is the room's own.
+            rank = 0 if entry and entry.device_id in devices_with_humidity else 1
+            key = (device["area"], kind)
+            if key not in best or rank < best[key][0]:
+                best[key] = (rank, entity_id)
+        elif kind == "motion" and not NOT_A_ROOM_SENSOR.search(name):
+            rank = 0 if re.search(r"presence|occupancy", name, re.I) else 1
+            key = (device["area"], kind)
+            if key not in best or rank < best[key][0]:
+                best[key] = (rank, entity_id)
+    return list(dict.fromkeys([*picked, *(e for _, e in best.values())]))
 
 
 def apply(hass: HomeAssistant, entry: ConfigEntry, wanted: object) -> dict[str, Any]:

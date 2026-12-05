@@ -444,6 +444,17 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 #guide-body .yesno small { display: block; color: var(--dim); }
 #guide-body select, #guide-body input[type=time] { max-width: 220px; }
 #guide .guide-nav { justify-content: space-between; }
+#guide .guide-room { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--hud-line); background: rgb(0 6 14 / .62); }
+#guide .guide-room h3 { margin: 0 0 4px; font: 600 .8rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--hud); }
+#guide .guide-line { display: grid; grid-template-columns: auto 9rem minmax(0, 1fr); gap: 10px; align-items: center; }
+#guide .guide-line .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#guide .guide-room details { margin: 4px 0 0; padding: 0; border: 0; }
+#guide .guide-room details summary { font-size: .85rem; }
+@media (max-width: 520px) { #guide .guide-line { grid-template-columns: auto minmax(0, 1fr); } #guide .guide-line .note { grid-column: 2; } }
+#guide .guide-group { margin: 0; padding: 8px 12px; border: 1px solid var(--hud-line); background: rgb(0 6 14 / .62); }
+#guide .guide-group summary { display: flex; gap: 8px; align-items: center; color: var(--hud-text); }
+#guide .guide-group[open] { display: grid; gap: 4px; }
+#guide .guide-group label.check { padding-left: 24px; font-size: .9rem; }
 #guide .guide-nav button { margin: 0; }
 .command button.chip.yes { color: #02131a; background: var(--hud); }
 /* cameras: tiles and one camera's page, in the deck's look */

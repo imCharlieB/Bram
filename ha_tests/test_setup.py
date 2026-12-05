@@ -55,3 +55,46 @@ async def test_from_the_server_only_as_the_guide(hass, home):
     await hass.async_block_till_done()
     assert [m["result"]["result"] for m in sent] == ["done", "refused"]
     assert home.options["humid"] is True and "stage" not in home.options
+
+
+async def test_room_by_room_it_picks_what_matters_and_one_of_each(hass, home):
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+    owner = MockConfigEntry(domain="test")
+    owner.add_to_hass(hass)
+    room = ar.async_get(hass).async_create("Bedroom")
+    made = {}
+
+    def make(object_id, domain, name, device, **attrs):
+        if device not in made:
+            made[device] = dr.async_get(hass).async_get_or_create(
+                config_entry_id=owner.entry_id, identifiers={("test", device)}, name=device)
+            dr.async_get(hass).async_update_device(made[device].id, area_id=room.id)
+        er.async_get(hass).async_get_or_create(domain, "test", object_id,
+                                               suggested_object_id=object_id,
+                                               device_id=made[device].id)
+        hass.states.async_set(f"{domain}.{object_id}", "1", {"friendly_name": name, **attrs})
+
+    make("window", "binary_sensor", "Bedroom Window", "contact", device_class="window")
+    make("ac_leak", "binary_sensor", "AC Leak", "leak", device_class="moisture")
+    make("leak_temp", "sensor", "Leak Sensor Temperature", "leak", device_class="temperature",
+         unit_of_measurement="°F")
+    make("room_temp", "sensor", "Room Temperature", "room", device_class="temperature",
+         unit_of_measurement="°F")
+    make("room_humid", "sensor", "Room Humidity", "room", device_class="humidity",
+         unit_of_measurement="%")
+    make("target", "sensor", "Thermostat Target Temperature", "stat",
+         device_class="temperature", unit_of_measurement="°F")
+    make("phone", "binary_sensor", "Alex S24 Ultra Presence", "phone", device_class="presence")
+    make("radar", "binary_sensor", "Bedroom Presence", "radar", device_class="presence")
+    make("ceiling", "light", "Ceiling light", "bulb")
+    found = await setup.info(hass, home)
+    picked = set(found["suggested"])
+    assert {"binary_sensor.window", "binary_sensor.ac_leak", "sensor.room_temp",
+            "sensor.room_humid", "binary_sensor.radar"} <= picked
+    assert not picked & {"sensor.leak_temp", "sensor.target", "binary_sensor.phone",
+                         "light.ceiling"}
+    whats = {d["entity_id"]: d["what"] for d in found["devices"]}
+    assert (whats["binary_sensor.window"], whats["binary_sensor.ac_leak"],
+            whats["light.ceiling"]) == ("Window", "Water leak", "Light")

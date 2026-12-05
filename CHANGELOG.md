@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.99.1
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- **The setup guide's "What should I watch?" goes room by room.** For each room it picks what matters, in plain words: every door, window, lock, and safety sensor, the thermostat, the stove, and one temperature, one humidity, and one motion sensor. The rest of each room is folded under "more". Before, it ticked every one of the hundreds of things Home Assistant has.
 ## 0.99.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.
