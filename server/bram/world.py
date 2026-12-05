@@ -31,7 +31,7 @@ MEANING = {
 
 
 # Kinds that say something other than yes or no.
-READINGS = ("climate", "temperature", "humidity", "appliance", "other")
+READINGS = ("climate", "temperature", "humidity", "appliance", "cooking", "other")
 SAFETY = ("leak", "smoke", "co", "gas", "heat", "hazard")
 
 

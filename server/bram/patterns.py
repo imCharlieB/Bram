@@ -155,6 +155,9 @@ STOPPED = re.compile(r"\b(?:not running|idle|off|ready|finished|done|paused|stop
 ON_NAMES = re.compile(r"\b(?:cooktop|stove|oven|range|burner|washer|dryer|dishwasher|kettle|"
                       r"fryer|iron|heater)\b")
 UNKNOWN_STATES = ("", "unknown", "unavailable", "none")
+# Parts of a cooking appliance that are not it cooking: its lamp, a setting, its connection.
+NOT_COOKING = re.compile(r"smart control|child lock|lamp|light|door|pan detected|hot surface|"
+                         r"cloud|energy saving|sound|update|alarm|remote|wi-?fi", re.I)
 MIN_RUNS = 5  # finished runs of the same kind before "usually" means anything
 LONGER = 2  # times its usual length
 AT_LEAST = 1200  # and at least twenty minutes past it, so short things are not news
@@ -165,9 +168,11 @@ def run_state(state: str, name: str, kind: str) -> str:
     said = " ".join(state.lower().replace("_", " ").split())[:40]
     if said in UNKNOWN_STATES:
         return "unknown"
+    if kind == "cooking" and NOT_COOKING.search(name):
+        return "stop"
     if STOPPED.search(said):
         return "stop"
-    if RUNS.search(said) or said == "on" and (kind == "appliance"
+    if RUNS.search(said) or said == "on" and (kind in ("appliance", "cooking")
                                                or ON_NAMES.search(name.lower())):
         return f"run:{said}"
     return "stop"

@@ -16,6 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
+from . import cooking
 from .const import (
     CONF_PHONES,
     CONF_WEEKEND_FROM,
@@ -41,11 +42,13 @@ DAY = 86400
 MUTE = "BRAM_QUIET_"
 UNKNOWN = ("unavailable", "unknown", "")
 RULES = ("night", "away", "left_open", "offline", "open_night", "open_climate", "motion_away",
-         "too_hot", "too_cold", "freezing", "humid", "check", "left_on", "unusual")
+         "too_hot", "too_cold", "freezing", "humid", "check", "left_on", "unusual", "cooking_on")
 # A door, lock, or motion while away or at night: one story with what comes with it.
 STORY = ("night", "away", "open_night", "motion_away", "unusual")
 # These matter at night, so they do not wait for quiet hours to end.
-URGENT = ("night", "away", "open_night", "motion_away", "freezing", "check", "unusual")
+URGENT = ("night", "away", "open_night", "motion_away", "freezing", "check", "unusual",
+          "cooking_on")
+COOKING_WAIT = 60  # a burner turned off as they walk out the door is not news
 CHECK_FOR = 45  # minutes after its hour that a nightly check still tells
 LEFT_ON_FOR = 600  # seconds on while everyone is away before it is told
 COMFORT_WAIT = 1800  # a room must stay too hot or too cold this long
@@ -215,6 +218,30 @@ class HouseRules:
             return "open_garages"
         return "open_doors"
 
+    def _sleeping(self) -> bool:
+        """Someone's asleep helper is on: going to bed with the oven on is news."""
+        return any((s := self._hass.states.get(e)) is not None and s.state == "on"
+                   for e in self._asleep)
+
+    def _cooking(self, away: bool) -> Iterator[tuple[str, str, float, str]]:
+        """A stove, oven, or cooktop on, one message for each appliance, naming what is on."""
+        on: dict[str, tuple[str, list[str], str]] = {}
+        for entity_id in self._entities:
+            state = self._hass.states.get(entity_id)
+            if (state is None or self._kind(entity_id, state) != "cooking"
+                    or not cooking.running(entity_id, self._name(entity_id), state.state)):
+                continue
+            device_id, name = cooking.device(self._hass, entity_id)
+            part = self._name(entity_id).removeprefix(name).strip()
+            for end in (" state", " machine state", " running", " power"):
+                part = part.removesuffix(end)
+            first, parts, _ = on.get(device_id, (entity_id, [], name))
+            on[device_id] = (first, [*parts, part] if part and part not in parts else parts, name)
+        why = "everyone I track is away" if away else "someone is going to sleep"
+        for first, parts, name in on.values():
+            what = f" ({', '.join(parts[:4])})" if parts else ""
+            yield "cooking_on", first, COOKING_WAIT, f"{name} is on{what}, and {why}."
+
     def everyone_away(self) -> bool:
         """True only if every shared person is known to be away (B2)."""
         people = [e for e in self._entities if e.startswith("person.")]
@@ -269,6 +296,8 @@ class HouseRules:
                 if (entity_id in self._entities and state is not None
                         and state.state not in ("off", "closed", "locked", *UNKNOWN)):
                     yield "unusual", entity_id, 0, text
+        if "cooking_on" in self._on and (away or self._sleeping()):
+            yield from self._cooking(away)
         if away:
             for entity_id in self._left_on:
                 state = self._hass.states.get(entity_id)
@@ -440,7 +469,8 @@ class HouseRules:
                  "too_cold": "too cold", "freezing": "near freezing", "humid": "humid",
                  "check": "still open at its nightly check",
                  "left_on": "on while everyone is away",
-                 "unusual": "unusual for this time of day"}
+                 "unusual": "unusual for this time of day",
+                 "cooking_on": "on while away or going to sleep"}
         for key, (rule, wait, _text) in facts.items():
             if key in self._muted:
                 continue

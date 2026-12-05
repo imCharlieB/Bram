@@ -45,6 +45,7 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Open at night | Off |
 | | Open while heating or cooling | Off |
 | While everyone is away | A lock unlocked, or a door or window open | Off |
+| | Stove or oven on, while away or going to sleep | Off |
 | | Motion | Off |
 | Learned from your home | Something unusual for this time of day: open, unlocked, or a reading far from its usual | Off |
 | What BRAM watches > Temperature and humidity | Too hot, too cold, near freezing, humid | Off |

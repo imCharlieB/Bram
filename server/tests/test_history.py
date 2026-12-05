@@ -327,3 +327,15 @@ def test_an_appliance_running_far_longer_than_usual_is_unusual(env):
     found = env.h.unusual("h1", UTC)
     assert {"entity_id": "sensor.oven", "text": "Oven: cooking for 2 h. It usually lasts about "
             "45 min, from the last 6 times."} in found
+
+
+def test_the_ovens_temperature_is_never_a_usual_reading(env):
+    """350 at dinner time is cooking, not a room far from its usual (owner's call)."""
+    for _ in range(20):
+        for _ in range(12):
+            env.say("sensor.oven_temp", "cooking", "70", "Oven", values={"now": 70.0, "unit": "°F"})
+            env.minutes(5)
+        env.now += 86400 - 3600
+    env.say("sensor.oven_temp", "cooking", "350", "Oven", values={"now": 350.0, "unit": "°F"})
+    env.minutes(30)
+    assert not [i for i in env.h.unusual("h1", UTC) if i["entity_id"] == "sensor.oven_temp"]

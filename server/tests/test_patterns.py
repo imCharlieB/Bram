@@ -133,3 +133,11 @@ def test_an_appliance_running_far_longer_than_usual():
     assert long_runs([*usual[:8], ("sensor.oven", "Oven", on_since, "run:cooking")], now) == []
     # A different kind of run has its own usual: self-cleaning takes hours.
     assert long_runs([*usual, ("sensor.oven", "Oven", on_since, "run:cleaning")], now) == []
+
+
+def test_a_cooking_appliance_runs_only_by_its_state():
+    from bram.patterns import run_state
+    assert run_state("on", "Samsung Range Burner 2 state", "cooking") == "run:on"
+    assert run_state("on", "Samsung Range Lamp", "cooking") == "stop"
+    assert run_state("on", "Samsung Range Smart Control", "cooking") == "stop"
+    assert run_state("on", "Samsung Range Burner 1 hot surface", "cooking") == "stop"

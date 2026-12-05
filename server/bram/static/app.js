@@ -1309,7 +1309,7 @@ const TITLES = {
   leak: "Safety", smoke: "Safety", co: "Safety", gas: "Safety", heat: "Safety", hazard: "Safety",
   lock: "Locks and doors", opening: "Locks and doors", person: "People", motion: "Motion", light: "Lights",
   switch: "Switches and fans", fan: "Switches and fans", media: "Media", satellite: "Voice",
-  climate: "Climate", temperature: "Climate", humidity: "Climate", appliance: "Appliances", valve: "Appliances", other: "Other",
+  climate: "Climate", temperature: "Climate", humidity: "Climate", appliance: "Appliances", valve: "Appliances", cooking: "Appliances", other: "Other",
 };
 const ORDER = ["Safety", "Locks and doors", "People", "Motion", "Climate", "Lights", "Switches and fans", "Media", "Voice", "Appliances", "Other"];
 

@@ -42,7 +42,7 @@ MEANING = {
     "valve": ("open", "closed"),
 }
 # Kinds that say something other than yes or no.
-READINGS = ("climate", "temperature", "humidity", "appliance", "other")
+READINGS = ("climate", "temperature", "humidity", "appliance", "cooking", "other")
 # These alert until someone answers.
 SAFETY = ("leak", "smoke", "co", "gas", "heat", "hazard")
 # How BRAM's options group what it may see.
@@ -50,7 +50,8 @@ GROUPS = {
     "people": ("person",), "doors": ("lock", "opening"), "safety": SAFETY,
     "motion": ("motion",), "lights": ("light",), "switches": ("switch", "fan"),
     "media": ("media",), "voice": ("satellite",),
-    "climate": ("climate", "temperature", "humidity"), "appliances": ("appliance", "valve"),
+    "climate": ("climate", "temperature", "humidity"),
+    "appliances": ("appliance", "valve", "cooking"),
     "other": ("other",),
 }
 MOODS = {
@@ -65,7 +66,7 @@ ICON = {
     "light": "mdi:lightbulb", "switch": "mdi:toggle-switch", "fan": "mdi:fan",
     "media": "mdi:speaker", "satellite": "mdi:account-voice", "climate": "mdi:thermostat",
     "temperature": "mdi:thermometer", "humidity": "mdi:water-percent",
-    "appliance": "mdi:water-boiler", "valve": "mdi:valve",
+    "appliance": "mdi:water-boiler", "valve": "mdi:valve", "cooking": "mdi:stove",
 }
 DEFAULT_NIGHT_FROM, DEFAULT_NIGHT_TO = "22:00:00", "06:00:00"
 DEFAULT_OPEN_MINUTES = 10

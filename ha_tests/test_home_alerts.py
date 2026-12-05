@@ -370,3 +370,35 @@ async def test_no_quiet_hours_set_means_quiet_at_night(hass):
     assert own.active(datetime.time(21, 30)) and not own.active(datetime.time(8))
     never = Quiet(hass, {"quiet_from": "00:00:00", "quiet_to": "00:00:00"})
     assert not never.active(datetime.time(3))
+
+
+@pytest.mark.rule("C1")
+async def test_a_stoves_hot_surface_is_cooking_not_a_fire_alarm(hass, env):
+    """A range's burner reports heat while you cook. It is not a heat detector, even if it was
+    taken for one before; a heat detector on its own still alerts."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bram import cooking
+    from custom_components.bram.feed import kind_of
+    burner, fire = "binary_sensor.range_burner_1_hot_surface", "binary_sensor.attic_heat"
+    owner = MockConfigEntry(domain="smartthings")
+    owner.add_to_hass(hass)
+    stove = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("smartthings", "range")},
+        manufacturer="Samsung Electronics", name="Kitchen Range", model="TP1X_DA-KS-RANGE-0102X")
+    er.async_get(hass).async_get_or_create("binary_sensor", "smartthings", "burner_1",
+                                           suggested_object_id="range_burner_1_hot_surface",
+                                           device_id=stove.id)
+    heat = {"device_class": "heat", "friendly_name": "Burner 1 hot surface"}
+    await env.start(entities=[LEAK, burner, fire])
+    await env.set("off", burner, heat)  # known as heat before the stove was recognized
+    cooking.refresh(hass)
+    assert kind_of(burner, "heat") == "cooking"
+    await env.set("on", burner, heat)
+    await env.wait(60)
+    assert env.safety() == []
+    await env.set("on", fire, {"device_class": "heat", "friendly_name": "Attic heat"})
+    await env.wait(5)
+    assert len(env.safety()) == 1
+    cooking.ENTITIES.clear()

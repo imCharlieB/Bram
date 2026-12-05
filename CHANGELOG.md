@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.93.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- **A stove's hot-surface sensors are never a fire alarm.** A range, oven, or cooktop is recognized by its name or model, and everything on it is a cooking reading: a burner's hot surface sends no safety alert, the oven's temperature is never a room's, and its door is not a door of the house.
+- **Stove or oven on, while away or going to sleep.** Turn it on under **What BRAM watches > Locks, doors, and windows > While everyone is away**: a burner or the oven still on a minute after everyone leaves, or after your asleep helper turns on, is told at once.
 ## 0.92.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

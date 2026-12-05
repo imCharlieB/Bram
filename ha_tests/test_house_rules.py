@@ -465,3 +465,48 @@ async def test_what_happens_within_minutes_at_night_is_one_story(hass, env):
     third = env.calls[2].data
     assert third["title"] == "BRAM camera" and third["data"]["tag"] != first["data"]["tag"]
     cameras.stop()
+
+
+async def test_the_stove_left_on_when_everyone_leaves_or_someone_goes_to_sleep(hass, env):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bram import cooking
+    owner = MockConfigEntry(domain="smartthings")
+    owner.add_to_hass(hass)
+    stove = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("smartthings", "range")},
+        name="Samsung Range", model="TP1X_DA-KS-RANGE-0102X")
+    parts = {}
+    for key, object_id in (("burner", "samsung_range_burner_2_state"),
+                           ("lamp", "samsung_range_lamp"),
+                           ("control", "samsung_range_smart_control")):
+        domain = "sensor" if key == "burner" else "binary_sensor"
+        parts[key] = er.async_get(hass).async_get_or_create(
+            domain, "smartthings", key, suggested_object_id=object_id,
+            device_id=stove.id).entity_id
+    cooking.refresh(hass)
+    asleep = "input_boolean.bedtime"
+    await env.start(entities=[LOCK, DOOR, ALEX, SAM, *parts.values()], asleep=[asleep],
+                    cooking_on=True)
+    hass.states.async_set(parts["lamp"], "on", {"friendly_name": "Samsung Range Lamp"})
+    hass.states.async_set(parts["control"], "on", {"friendly_name": "Samsung Range Smart Control"})
+    await env.set(parts["burner"], "running")
+    hass.states.async_set(parts["burner"], "running",
+                          {"friendly_name": "Samsung Range Burner 2 state"})
+    await env.set(asleep, "off")
+    await env.wait(5)
+    assert env.calls == []  # cooking while home and awake is not news
+    await env.set(ALEX, "not_home")
+    await env.set(SAM, "not_home")
+    await env.wait(3)
+    assert env.texts() == ["Samsung Range is on (Burner 2), and everyone I track is away."]
+    await env.set(ALEX, "home")
+    await env.set(asleep, "on")
+    await env.wait(3)
+    assert env.texts()[-1] == "Samsung Range is on (Burner 2), and someone is going to sleep."
+    hass.states.async_set(parts["burner"], "ready",
+                          {"friendly_name": "Samsung Range Burner 2 state"})
+    await env.wait(5)
+    assert len(env.calls) == 2  # the lamp and Smart Control are not the stove cooking
+    cooking.ENTITIES.clear()

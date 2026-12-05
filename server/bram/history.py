@@ -180,7 +180,7 @@ class History:
                 with self._db:
                     self._db.execute("INSERT OR REPLACE INTO change VALUES (?, ?, ?)",
                                      (device, self._clock(), state))
-        elif event.kind in ("appliance", "other"):
+        elif event.kind in ("appliance", "cooking", "other"):
             self._run(event)
 
     def _run(self, event: Event) -> None:
@@ -503,7 +503,7 @@ class History:
         # Only temperature, humidity and power: totals like kWh only ever go up.
         devices = {r[0]: r for r in self._db.execute(
             "SELECT id, entity_id, name, unit, area, kind, metric FROM device "
-            "WHERE house_id = ? AND kind != 'climate'", (house_id,)).fetchall()}
+            "WHERE house_id = ? AND kind NOT IN ('climate', 'cooking')", (house_id,)).fetchall()}
         inside = {d for d, r in devices.items()
                   if (r[3] in USUAL_UNITS or r[6] == "humidity")
                   and not r[1].startswith("weather.") and not outdoors(r[2], r[4])}
@@ -524,7 +524,7 @@ class History:
         found += long_runs(((r[0], r[1], r[2], r[3]) for r in self._db.execute(
             "SELECT device.entity_id, device.name, change.at, change.state FROM change "
             "JOIN device ON device.id = change.device WHERE device.house_id = ? "
-            "AND device.kind IN ('appliance', 'other') AND change.at >= ? "
+            "AND device.kind IN ('appliance', 'cooking', 'other') AND change.at >= ? "
             "ORDER BY change.device, change.at",
             (house_id, self._clock() - (UNUSUAL_DAYS + 1) * 86400))), self._clock())
         self._unusual[house_id] = ((slot, str(zone)), found)

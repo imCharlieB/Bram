@@ -219,11 +219,13 @@
             "description": "Away counts only the people BRAM can see, so share everyone who lives here. These ignore quiet hours.",
             "data": {
               "away": "A lock unlocked, or a door or window open",
-              "motion_away": "Motion"
+              "motion_away": "Motion",
+              "cooking_on": "Stove or oven on, while away or going to sleep"
             },
             "data_description": {
               "away": "Every door and window counts here, whatever you chose above.",
-              "motion_away": "Told once per sensor until someone is home again. Pets can set this off."
+              "motion_away": "Told once per sensor until someone is home again. Pets can set this off.",
+              "cooking_on": "A burner, cooktop, or oven still on a minute after everyone leaves, or after someone's asleep helper turns on. Ignores quiet hours."
             }
           },
           "learned": {

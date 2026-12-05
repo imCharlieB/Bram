@@ -29,6 +29,7 @@ A rule is hard only if code enforces it and an automated test proves it. Prompt 
 | A13 | The owner's off switch works without the model or the server. | Switch in the integration | Works with both offline |
 | A14 | BRAM does not unlock while nobody is confirmed home, even with approval, unless the owner enables that exact lock. | Gate | Away and unknown both refuse |
 | A15 | BRAM cannot trigger an external automation to avoid approval. | Gate (see A7) | Attempt is refused |
+| A16 | Starting anything that cooks or heats, such as an oven, is always Tier 3: BRAM asks, and one tap on the owner's own signed-in phone approves that exact mode, temperature, and time, once. It runs only while someone is confirmed home and the appliance's own remote control (such as Samsung's Smart Control) is turned on at the appliance. BRAM never turns on a burner or cooktop. Turning a cooking appliance off, or stopping its timer, needs no approval. (Added with owner approval on 2026-12-05.) | Gate: built-in floor for cooking appliances; approval record | Start without approval, with a reused or altered approval, while away, with remote control off, and a burner request all fail; off works without approval |
 
 ## B. Truth
 

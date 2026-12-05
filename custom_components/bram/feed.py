@@ -16,7 +16,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 
-from . import cameras, gate
+from . import cameras, cooking, gate
 from .client import connect
 from .const import CONF_FINGERPRINT, CONF_ROOMS, DOMAIN, MOODS
 from .details import WITH_PARTS, detail, room_sensors, siblings
@@ -44,6 +44,8 @@ _COVER = {"door", "garage", "gate", "window"}
 
 def kind_of(entity_id: str, device_class: str | None) -> str | None:
     """The kind BRAM understands, or None."""
+    if entity_id in cooking.ENTITIES:
+        return "cooking"  # a burner's hot surface is not a fire alarm, nor the oven a room
     domain = entity_id.split(".", 1)[0]
     if domain in ("person", "lock", "light", "switch", "fan", "climate"):
         return domain

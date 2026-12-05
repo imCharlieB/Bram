@@ -147,6 +147,8 @@ class HomeAlerts:
             kind = kind_of(entity_id, state.attributes.get("device_class"))
             if kind in TEXT:
                 self._kinds[entity_id] = kind
+            elif kind == "cooking":
+                self._kinds.pop(entity_id, None)  # a burner's hot surface is not a fire alarm
         kind = self._kinds.get(entity_id)
         if kind is None:
             return

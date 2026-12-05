@@ -26,7 +26,7 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 |---|---|
 | **Safety alerts** | Leak, smoke, CO, gas, and heat. Repeats until someone acknowledges. Runs in Home Assistant, so it works with the server or model down |
 | **Silent sensors** | Tells you when a safety sensor stops reporting. Unknown is never treated as safe |
-| **Locks, doors, and windows** | Unlocked at night, open while away, left open, open at night, open while heating or cooling, offline. What happens within minutes while away or at night, such as a door and then a person at it, is one story on your phone, marked as a possible incident |
+| **Locks, doors, and windows** | Unlocked at night, open while away, left open, open at night, open while heating or cooling, offline, the stove or oven left on when you leave or go to sleep. What happens within minutes while away or at night, such as a door and then a person at it, is one story on your phone, marked as a possible incident |
 | **Motion and comfort** | Motion while everyone is away. Too hot, too cold, near freezing, and humid, with your own limits |
 | **Problems with Home Assistant** | Failed integrations, repeating errors, low batteries, offline devices, stuck sensors, broken automations, old backups |
 | **3D printers** | Found by itself: progress, time left, temperatures. Told when a print finishes, fails, or pauses, or a heater is left on |

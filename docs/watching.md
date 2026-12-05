@@ -47,13 +47,23 @@ A device changes, or a timer runs
 | | Safety | Everything else |
 |---|---|---|
 | Repeats | Up to 11 times, until acknowledged | Once each time it happens |
-| Quiet hours | Ignored | Respected, except unlocked at night, open at night, open or unlocked while away, motion while away, and near freezing |
+| Quiet hours | Ignored | Respected, except unlocked at night, open at night, open or unlocked while away, motion while away, the stove left on, and near freezing |
 | Can be stopped | No, only acknowledged | Yes, with **Stop these** |
 | Daily limit | None | 10 for notices, 20 for lock and door rules |
 | If sending fails | Tried again every minute | Tried again |
 | Also shown inside Home Assistant | Yes | No |
 
 A leak that dries out keeps reminding until someone acknowledges it. A lock that is locked again simply ends.
+
+### Stoves and ovens
+
+A range, oven, or cooktop is known by its name or model in Home Assistant, such as a Samsung range. Everything on it is a cooking reading:
+
+- A burner's **hot surface** sensor is never a fire alarm, even though Home Assistant calls it a heat sensor. A real heat detector elsewhere still alerts as always.
+- The oven's **temperature** is never a room's temperature and never "unusual for the hour".
+- The oven's **door** is not a door of the house, so it is never "open at night" or "left open".
+
+What BRAM uses is each part's state, such as **Burner 2 state** or **Machine state**: to tell you when one is left on (above), and to learn how long it usually runs ([unusual](watching.md#unusual-hours)). Its lamp, child lock, and Smart Control are not it cooking.
 
 ### Unknown is not safe
 
@@ -145,6 +155,7 @@ In **Configure > People and times**, set **Daily summary at**. Once a day it lis
 | | Open while heating or cooling | One stays open past the left-open minutes while a thermostat is heating or cooling | After they end |
 | While everyone is away | A lock unlocked, or a door or window open | It has been so for 2 minutes and everyone BRAM can see is away. Every door and window counts | Yes |
 | | Motion | Motion while everyone is away, once per sensor until someone is home. Pets can set it off | Yes |
+| | Stove or oven on, while away or going to sleep | A burner, cooktop, or oven is still on a minute after everyone leaves, or after someone's asleep helper turns on: "Samsung Range is on (Burner 2), and someone is going to sleep." One message for each appliance | Yes |
 | Night hours | Night starts, night ends, and Friday and Saturday hours | | |
 
 The **Watching** menu ends with **Back**, which returns to BRAM's main settings.

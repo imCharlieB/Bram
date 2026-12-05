@@ -4,12 +4,13 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from . import blueprints, review
+from . import blueprints, cooking, review
 from .camera_watch import CameraWatch
 from .checks import Checks
 from .const import CONF_ENTITIES, DOMAIN
@@ -54,6 +55,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     feed.alerts = HomeAlerts(hass, entry, feed)
     entry.async_on_unload(await feed.alerts.start())
     entry.async_on_unload(Digest(hass, entry, feed).start())
+    # Cooking appliances first, so nothing on one is ever taken for an alarm, a room, or a door.
+    cooking.refresh(hass)
+
+    @callback
+    def registry_changed(_event: Event) -> None:
+        cooking.refresh(hass)
+    entry.async_on_unload(hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED,
+                                                registry_changed))
+    entry.async_on_unload(hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED,
+                                                registry_changed))
     # One story for what happens within minutes while away or at night, from any of them.
     incidents = Incidents(feed.note)
     feed.rules = HouseRules(hass, entry, feed.note, feed.teller, feed.send_watching, incidents)
