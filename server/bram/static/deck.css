@@ -141,7 +141,10 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 #hud .dot.checking { background: none; border: 1px dashed var(--hud-dim); box-shadow: none; }
 
 .dials { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.weather { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: center; }
+.weather { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: center; }
+.dial-row { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 6px; }
+.dial-row .instrument { width: 84px; flex: none; }
+.dial-row .instrument span { font: .6rem var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 .instrument { position: relative; width: 100%; max-width: 118px; aspect-ratio: 1; justify-self: center; }
 .instrument canvas { display: block; width: 100%; height: 100%; }
 .instrument div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }

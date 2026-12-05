@@ -1349,8 +1349,14 @@ function cookingNow(devices) {
   const words = parts.length ? parts.map((d) => d.name.split(" ")) : [];
   let shared = 0;
   while (words.length && words.every((w) => w[shared] && w[shared] === words[0][shared])) shared += 1;
-  const name = (d) => d.name.split(" ").slice(shared).join(" ").replace(/ (state|machine state|running)$/i, "").replace(/^Machine$|^Cavity$/i, "Oven") || d.name;
-  return { parts, on: [...new Set(on.map(name))], device: words.length ? words[0].slice(0, shared).join(" ") : "" };
+  const name = (d) => d.name.split(" ").slice(shared).join(" ").replace(/ (state|machine state|running)$/i, "").replace(/^(Machine|Cavity|Running)$/i, "Oven") || d.name;
+  // The oven: its mode and temperature, when its parts are shared.
+  const oven = on.some((d) => /oven|cavity|machine/i.test(name(d)) || name(d) === "Oven");
+  const mode = parts.find((d) => d.id.startsWith("select.") && /mode/i.test(d.name) && !/no operation/i.test(d.says || ""));
+  const heat = parts.find((d) => d.id.startsWith("sensor.") && /temperature/i.test(d.name) && /\d/.test(d.says || ""));
+  const ovenText = oven ? ["Oven", mode?.says, heat && heat.says.replace(/\.0\b/, "").replace(/\s+/g, "")].filter(Boolean).join(" ") : "";
+  const burners = [...new Set(on.map(name))].filter((n) => n !== "Oven");
+  return { parts, on: [...new Set(on.map(name))], oven: ovenText, burners, device: words.length ? words[0].slice(0, shared).join(" ") : "" };
 }
 
 // A row on one of the side screens: what, a value, and why underneath.
@@ -1819,8 +1825,20 @@ function showClimate(brain) {
   if ($("climate-pane").hidden) return;
   const last = (list) => [...list].reverse().find((v) => v !== null && v !== undefined);
   const out = last(outside), inn = last(inside);
-  deck.weather(out ?? null);
+  // Out, the house inside, and each outbuilding, such as the shed: a dial each.
+  const places = (brain.places || []).slice(0, 3);
+  for (const old of [...$("climate-dials").querySelectorAll(".place")]) old.remove();
+  places.forEach((p, i) => {
+    const box = element("div", undefined, "instrument place"), canvas = element("canvas"), words = element("div");
+    canvas.id = `dial-place-${i}`;
+    canvas.width = canvas.height = 200;
+    words.append(element("b", `${Math.round(p.value)}°`), element("span", p.name));
+    box.append(canvas, words);
+    $("climate-dials").append(box);
+  });
+  deck.weather(out ?? null, [["dial-in", inn ?? null], ...places.map((p, i) => [`dial-place-${i}`, p.value])]);
   $("temp-out").textContent = out === undefined ? "--" : `${Math.round(out)}°`;
+  $("temp-in").textContent = inn === undefined ? "--" : `${Math.round(inn)}°`;
   $("climate-now").textContent = [out !== undefined && `${out}° out`, inn !== undefined && `${inn}° in`].filter(Boolean).join(" · ");
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 300 46");
@@ -1885,7 +1903,10 @@ function showSystems(brain) {
     list.push({ name: "Printers", value: why ? (why.length > 28 ? why.slice(0, 27) + "…" : why) : printing.length ? `${printing[0].progress ?? "--"}%` : PRINTER[printers[0].state] || "idle", hot: wrong ? "warn" : "", on: printing.length > 0 });
   }
   const kitchen = cookingNow(devices);
-  if (kitchen.parts.length) list.push({ name: "Kitchen", value: kitchen.on.length ? `${kitchen.on.slice(0, 2).join(", ")} on` : "off", hot: "", on: kitchen.on.length > 0 });
+  if (kitchen.parts.length) {
+    const said = [kitchen.oven, kitchen.burners.length ? `${kitchen.burners.slice(0, 2).join(", ")} on` : ""].filter(Boolean).join(" · ");
+    list.push({ name: "Stove", value: said || "off", hot: "", on: kitchen.on.length > 0 });
+  }
   if (world.monitors.length) {
     const upNow = world.monitors.filter((m) => m.up).length, down = world.monitors.filter((m) => m.up === false);
     const checking = world.monitors.some((m) => m.up === null);
@@ -1974,9 +1995,10 @@ const FOCUS = {
     const rooms = deviceRows(devices.filter((d) => d.kind === "temperature" || d.kind === "humidity"), "No room sensors shared.");
     return ["Each thermostat, what it is doing, and how long it ran today. Then the rooms' own sensors.", [...units, element("h3", "Room sensors"), ...rooms]];
   },
-  Kitchen: (devices) => {
+  Stove: (devices) => {
     const kitchen = cookingNow(devices);
-    return [kitchen.on.length ? `${kitchen.device || "The stove"}: ${kitchen.on.join(", ")} on.` : `${kitchen.device || "The stove"} is off.`,
+    const said = [kitchen.oven, kitchen.burners.length ? `${kitchen.burners.join(", ")} on` : ""].filter(Boolean).join(", ");
+    return [said ? `${kitchen.device || "The stove"}: ${said}.` : `${kitchen.device || "The stove"} is off.`,
       deviceRows(kitchen.parts.filter((d) => !d.id.startsWith("switch.") && !/hot surface|child lock|lamp|pan detected/i.test(d.name)), "Nothing from the stove is shared.")];
   },
   Printers: () => ["Every printer, printing or not.", (world.printersNow || []).length ? world.printersNow.flatMap((p) => {

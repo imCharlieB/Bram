@@ -13,7 +13,7 @@ const deck = (() => {
   const TAU = Math.PI * 2;
   let w = 0, h = 0, spin = 0, last = 0, speed = 1, frame = 0, mood = "ok", alarm = "", lastAlarm = 0;
   // When something happens, the brain takes that system's color for a few seconds.
-  const HUES = { People: "#5dff9d", Lights: "#ffe066", Security: "#ffb84d", Safety: "#ff4d63", Climate: "#7ad7ff", Printers: "#b88cff", Kitchen: "#ff7a45", Messages: "#ff7ad9", Learning: "#b88cff", "Home Assistant": "#2fe6ff", Router: "#64b5ff", Cameras: "#ff9d5c", Model: "#c9a0ff", Monitors: "#2fe6ff" };
+  const HUES = { People: "#5dff9d", Lights: "#ffe066", Security: "#ffb84d", Safety: "#ff4d63", Climate: "#7ad7ff", Printers: "#b88cff", Stove: "#ff7a45", Messages: "#ff7ad9", Learning: "#b88cff", "Home Assistant": "#2fe6ff", Router: "#64b5ff", Cameras: "#ff9d5c", Model: "#c9a0ff", Monitors: "#2fe6ff" };
   let tint = null;
   let level = 0;  // how loud the voice is now, smoothed
   const name = { born: 0, last: -1e9 };
@@ -93,7 +93,7 @@ const deck = (() => {
   }
   let color = {}, dust = [], threads = [], systems = [], pulses = [], waves = [], flashes = {};
   let placed = [];
-  let ear = null, earKind = "", heard = null, talking = 0, voice = [], sayTimer = 0, outdoor = null;
+  let ear = null, earKind = "", heard = null, talking = 0, voice = [], sayTimer = 0, outdoor = null, temps = [];
   let talkUntil = 0;  // without real audio, BRAM "speaks" for as long as the answer would take
   let spoken = "", talkFrom = 0, ringPhase = 0;
   let brainLook = "holo";
@@ -191,7 +191,7 @@ const deck = (() => {
     wake();
   }
 
-  function weather(degrees) { outdoor = degrees; }
+  function weather(degrees, more = []) { outdoor = degrees; temps = more; }
 
   // --- the house, drawn from its rooms ---
 
@@ -512,6 +512,8 @@ const deck = (() => {
     dialRing("dial-date", now.getDate() / 31, t, color.main);
     dialRing("dial-time", (now.getMinutes() * 60 + now.getSeconds()) / 3600, -t, color.sky);
     if (outdoor !== null) dialRing("dial-temp", Math.max(0, Math.min(1, (outdoor + 10) / 120)), t * .7, color.warn);
+    // Inside, and each outbuilding such as the shed: one dial each.
+    for (const [id, degrees] of temps) if (degrees !== null) dialRing(id, Math.max(0, Math.min(1, (degrees + 10) / 120)), -t * .6, id === "dial-in" ? color.sky : color.main);
   }
 
   function loop(time) {

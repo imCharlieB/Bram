@@ -72,6 +72,18 @@ OUTDOOR = ("outside", "outdoor", "yard", "garden", "porch", "patio", "deck", "dr
 USUAL_UNITS = ("°F", "°C", "W", "kW")  # readings with a usual range by hour
 
 
+# Places on the property that are not the house: their own temperature, never the home's.
+OUTBUILDINGS = ("shed", "garage", "workshop", "barn", "greenhouse", "outbuilding", "pool house",
+                "attic", "crawl space", "crawlspace")
+
+
+def outbuilding(name: str, area: str) -> str:
+    """The place a sensor is in when it is not the house, such as Shed, or ""."""
+    words = f"{area} {name}".casefold()
+    found = next((w for w in OUTBUILDINGS if w in words), "")
+    return (area or found.capitalize()) if found else ""
+
+
 def outdoors(name: str, area: str) -> bool:
     """A temperature sensor outside the home, by its area or name, such as Back yard."""
     words = f"{area} {name}".casefold()
@@ -425,6 +437,8 @@ class History:
                 slot["outside"] = round(row["value"], 1)
             elif outdoors(row["name"], row["area"]):
                 slot["yard"].append(row["value"])  # outside, not part of the inside average
+            elif outbuilding(row["name"], row["area"]):
+                continue  # a shed or a garage is not the house: shown on its own
             else:
                 slot["inside"].append(row["value"])
         for s in found.values():

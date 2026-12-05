@@ -65,7 +65,7 @@ A range, oven, or cooktop is known by its name or model in Home Assistant, such 
 
 **The oven preheated.** Each time the oven comes up to temperature, your phone gets "Samsung Range is preheated to 350°F.": when its temperature reaches what it is set to, or its cavity goes from preheating to cooking. Once each time it is on; quiet hours hold it. It is on for any stove you share.
 
-On Home, the stove orbits the brain as **Kitchen**, showing what is on, such as "Burner 3, Cooktop on", and lights the brain while you cook. Tap it for each part's state.
+On Home, the stove orbits the brain as **Stove**, showing what is on, such as "Oven Bake 350°F · Burner 3 on", and lights the brain while you cook. The oven's mode shows when its **Cooking mode** is shared. Tap it for each part's state.
 
 What BRAM uses is each part's state, such as **Burner 2 state** or **Machine state**: to tell you when one is left on (above), and to learn how long it usually runs ([unusual](watching.md#unusual-hours)). Its lamp, child lock, and Smart Control are not it cooking.
 

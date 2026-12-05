@@ -28,7 +28,7 @@ from .chat import MAX_TEXT, Busy, Chat
 from .cleanup import Cleanup, Plan
 from .explain import JUST_BEFORE, cause_of, explain
 from .findings import Findings
-from .history import History
+from .history import History, outbuilding, outdoors
 from .local_model import check_local, cloud, local_models, open_brain, pictures_allowed
 from .memory import Memory
 from .models.base import Image, Message, ModelError
@@ -712,6 +712,7 @@ class ConfigPage:
             "thinking": {"on": self.thinker.on, "busy": self.thinker.busy,
                          "down": self.thinker.down} if self.thinker is not None else None,
             "series": history.series(houses[0][0]) if history and houses else [],
+            "places": self._places(houses[0][0]) if houses else [],
             "climate": history.climate_days(houses[0][0], 1, zone) if history and houses else [],
             # each thermostat against the room's own sensor, for "I noticed"
             "compare": [r for r in history.compare(houses[0][0]) if r["samples"] >= 6]
@@ -1483,6 +1484,23 @@ class ConfigPage:
                 if not _older(self._worlds()[house_id].version, CAMERA_ZONES):
                     await self._send_house(house_id, {"type": "camera_zones", "zones": {
                         n: self.cameras.zones.get(n, []) for n in names}})
+
+    def _places(self, house_id: str) -> list[dict]:
+        """Each outbuilding's temperature now, such as the shed's: its own dial on Home."""
+        world = self._worlds().get(house_id)
+        found: dict[str, list[float]] = {}
+        units: dict[str, str] = {}
+        for event in world.all() if world is not None and world.live else []:
+            values = event.detail.get("values", {})
+            name, area = event.name or "", str(event.detail.get("area", ""))
+            if (event.kind != "temperature" or outdoors(name, area)
+                    or not (place := outbuilding(name, area))
+                    or not isinstance(values.get("now"), (int, float))):
+                continue
+            found.setdefault(place, []).append(float(values["now"]))
+            units[place] = str(values.get("unit", ""))
+        return [{"name": place[:20], "value": round(sum(v) / len(v), 1), "unit": units[place]}
+                for place, v in sorted(found.items())][:3]
 
     async def tell_page(self, only: str | None = None) -> None:
         """Where a tap on a phone message opens this page, for each Home Assistant that knows."""

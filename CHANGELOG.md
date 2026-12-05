@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.98.0
+
+Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.
+
+- **The house temperature is the house.** A shed, garage, workshop, barn, greenhouse, attic, or crawl space is no longer averaged into **In**. The **Climate** card on Home has a dial each for **Out**, **In**, and places such as your **Shed**.
+- **The stove on Home is called Stove**, and shows the oven's mode and temperature, such as "Oven Bake 350°F · Burner 3 on".
 ## 0.97.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.

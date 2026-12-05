@@ -128,7 +128,10 @@
           </div>
           <div class="glass" id="climate-pane" data-focus="Climate" hidden><h2>Climate <span id="climate-now"></span></h2>
             <div class="weather">
-              <div class="instrument"><canvas id="dial-temp" width="200" height="200"></canvas><div><b id="temp-out"></b><span>Out</span></div></div>
+              <div class="dial-row" id="climate-dials">
+                <div class="instrument"><canvas id="dial-temp" width="200" height="200"></canvas><div><b id="temp-out"></b><span>Out</span></div></div>
+                <div class="instrument"><canvas id="dial-in" width="200" height="200"></canvas><div><b id="temp-in"></b><span>In</span></div></div>
+              </div>
               <div id="hud-climate"></div>
             </div>
             <span class="why" id="climate-why"></span>

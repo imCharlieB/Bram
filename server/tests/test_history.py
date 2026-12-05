@@ -339,3 +339,19 @@ def test_the_ovens_temperature_is_never_a_usual_reading(env):
     env.say("sensor.oven_temp", "cooking", "350", "Oven", values={"now": 350.0, "unit": "°F"})
     env.minutes(30)
     assert not [i for i in env.h.unusual("h1", UTC) if i["entity_id"] == "sensor.oven_temp"]
+
+
+def test_a_shed_is_not_the_house(env):
+    """A shed or garage has its own temperature: never in the house's average, nor outside."""
+    from bram.history import outbuilding
+    assert outbuilding("ShedTemp Temperature", "Shed") == "Shed"
+    assert outbuilding("Garage temp", "") == "Garage"
+    assert outbuilding("Kitchen Temp", "Kitchen") == ""
+    for _ in range(3):
+        env.say("sensor.kitchen", "temperature", "72", "Kitchen Temp", area="Kitchen",
+                values={"now": 72.0, "unit": "°F"})
+        env.say("sensor.shed", "temperature", "95", "ShedTemp Temperature", area="Shed",
+                values={"now": 95.0, "unit": "°F"})
+        env.minutes(20)
+    last = [s for s in env.h.series("h1") if s["inside"] is not None][-1]
+    assert last["inside"] == 72.0 and last["outside"] is None
