@@ -39,8 +39,9 @@ def describe_setup(setup: dict) -> str:
                         else "all you turned on"),
         "zones: " + (", ".join(setup.get("zones") or []) or "the whole picture"),
         "doors: " + (", ".join(setup.get("doors") or []) or "none")])
-# A person while everyone is away, at an open or unlocked door, or at night does not wait.
-URGENT = ("camera_away", "camera_door", "camera_night")
+# A person while everyone is away, at an open or unlocked door, or at night; or what the
+# model says looks like a break-in (alarm).
+URGENT = ("camera_away", "camera_door", "camera_night", "camera_alarm")
 OPEN = {"on": "open", "open": "open", "opening": "opening", "unlocked": "unlocked",
         "unlocking": "unlocking"}
 DEFAULT_REPEAT = 30  # minutes before the same thing on the same camera is news again
@@ -51,6 +52,7 @@ STAY = 30  # seconds a car must stay: one driving past is gone sooner
 # one is told, another car on that camera within this long is most likely the same one.
 CAR_AGAIN = 6 * 3600
 JUDGE_WAIT = 45  # seconds a routine message waits for the model's words, at most
+LOOK_WAIT = 20  # seconds an urgent one waits for the model's look, at most (C6)
 DAILY = 30
 DAY = 86400
 MUTE = "BRAM_CAMERA_"
@@ -217,14 +219,34 @@ class CameraWatch:
                     self._later(camera, event["id"], STAY - lasted)
                 return  # gone already: it drove past
         rule, text = found
-        if rule not in URGENT and camera in self.judged and not event.get("description"):
-            if event["id"] not in self._judging:  # wait for its words, but not for long
+        if camera in self.judged and not event.get("description"):
+            # Wait for the model's look, but not for long; urgent ones for less (C6).
+            wait = LOOK_WAIT if rule in URGENT else JUDGE_WAIT
+            if event["id"] not in self._judging:
                 self._judging.add(event["id"])
-                self._later(camera, event["id"], JUDGE_WAIT)
+                self._later(camera, event["id"], wait)
                 return
-            if now - event["start"] < JUDGE_WAIT:
+            if now - event["start"] < wait:
                 return
         self._judging.discard(event["id"])
+        # What the model saw. Only a sure answer changes anything; none, and it goes as before.
+        seen = event.get("seen") if isinstance(event.get("seen"), dict) else {}
+        alarm = seen.get("urgent") is True
+        # Only a clear picture can show that no one is there.
+        if not alarm and seen.get("clear") is True and (
+                event["label"] == "person" and seen.get("person") is False
+                or event["label"] == "car" and seen.get("vehicle") is False):
+            self._seen[event["id"]] = now
+            thing = "no person" if event["label"] == "person" else "no vehicle"
+            self._note(f"cameras:{camera}:{event['label']}", "held", f"Your model saw {thing}: "
+                       f"{event.get('description', '')}", "cameras", "low")
+            return
+        if seen.get("package") is True and event["label"] != "package":
+            parcel = self._rule({**event, "label": "package", "camera": camera})
+            if parcel is not None and rule not in URGENT:
+                event, (rule, text) = {**event, "label": "package"}, parcel
+        if alarm:
+            rule, text = "camera_alarm", f"{text} Your model says it looks urgent."
         self._seen[event["id"]] = now
         what_key = f"{camera}:{'person' if event['label'] == 'person' else event['label']}"
         if rule not in URGENT and event.get("not_news"):
@@ -262,10 +284,12 @@ class CameraWatch:
         # Does it matter? Asked on the phone too; the answer teaches BRAM's model.
         buttons = [*actions, {"action": MATTERS + event["id"], "title": "It matters"},
                    {"action": NOT_NEWS + event["id"], "title": "Doesn't matter"}]
+        # Claimed before sending, so two events at the same moment are one message.
+        before = {k: self._last[k] for k in (key, across) if k in self._last}
+        self._last[key] = self._last[across] = now
         if await notify(self._hass, self._phones, "BRAM camera", text, f"bram_camera_{what}",
                         safety=False, actions=buttons, finding=f"cameras:{key}",
                         image=picture(self._hass, event)):
-            self._last[key] = self._last[across] = now
             self._sent_events[event["id"]] = (camera, event["label"],
                                               tuple(sorted(event["zones"])))
             while len(self._sent_events) > 100:
@@ -277,6 +301,11 @@ class CameraWatch:
                 self._teller.told(f"camera:{key}", text)
             self._save()
         else:
+            for k in (key, across):  # not sent, so the next one may try
+                if k in before:
+                    self._last[k] = before[k]
+                else:
+                    self._last.pop(k, None)
             self._note(f"cameras:{key}", "not sent", "No phone accepted it", "cameras", "low")
         self._note(f"cameras:{key}", "closed", "Over", "cameras", "low")
 

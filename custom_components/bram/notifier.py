@@ -78,7 +78,9 @@ async def notify(hass: HomeAssistant, targets: list[str], title: str, text: str,
     Home Assistant admins, if any are known."""
     if admins and not safety:
         targets = await for_admins(hass, targets)
-    data: dict = {"tag": tag, "actions": actions}
+    # Delivered at once: an Android phone holds normal-priority pushes while it is idle, and
+    # a camera message hours late is no use. This changes when it arrives, not how loud it is.
+    data: dict = {"tag": tag, "actions": actions, "ttl": 0, "priority": "high"}
     if image is not None and image.startswith("/api/"):
         data["image"] = image
     if (url := url or link(hass, finding)) is not None:

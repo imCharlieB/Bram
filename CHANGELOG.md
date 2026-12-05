@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.89.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- On cameras with **Describe** on, your model looks at each picture before the message goes out: an animal Frigate took for a person sends nothing, a package it sees is told as a package, and someone trying a door is told even in quiet hours. An unclear picture changes nothing. Turn on snapshots in Frigate so it has a real picture (rule C6, changed with owner approval).
+- Camera and other routine messages arrive at once. They were sent at normal priority, which an idle Android phone may hold for hours; now every BRAM message is sent to be delivered at once. Only safety alerts are loud.
+- Two camera events at the same moment send one message, not two.
+
 ## 0.88.2
 
 Update the BRAM Server (pull the new image), then press Ctrl+F5.

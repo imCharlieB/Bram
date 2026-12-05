@@ -85,6 +85,7 @@ CAMERA_ZONES = (0, 41)  # and offers Frigate's zones in its settings from this o
 CAMERA_WORDS = (0, 42)  # and the model's description of an event from this one
 ROUTER_IN_HOME = (0, 49)  # Home Assistant takes the router's device list from this one
 CAMERA_JUDGE = (0, 58)  # and holds routine camera messages the model says don't matter
+CAMERA_LOOK = (0, 89)  # and weighs what the model saw: no person, a package, or urgent
 CAMERA_SETUP = (0, 80)  # and takes each camera's setup from BRAM's page from this one
 CAMERA_QUIET = (0, 44)  # and what the owner said is not news from this one
 DESCRIBE_PICTURE = (
@@ -99,9 +100,23 @@ JUDGE_PICTURE = (
     "as their own car parked in its usual place, or the neighbor in his own driveway. Answer "
     "with JSON: words is your description, not_news is true only when you are sure it is one "
     "of those and nothing else is happening. If unsure, not_news is false.")
-JUDGED = {"type": "object", "properties": {"words": {"type": "string"},
-                                           "not_news": {"type": "boolean"}},
-          "required": ["words", "not_news"]}
+# What the model sees, so an animal Frigate took for a person wakes no one (C6). Each is
+# false only when the model is sure; anything unclear goes out as before.
+LOOK_PICTURE = (
+    " Answer with JSON. words is your description. clear is true only when the picture is "
+    "sharp and large enough to tell what is in it; a small, dark, or blurry picture is not "
+    "clear. person is false only when you are sure no "
+    "person is in the picture, such as when it is only a cat, a bird, a duck, or a shadow. "
+    "vehicle is false only when you are sure no car, truck, or other vehicle is in it. package "
+    "is true only when you clearly see a package or parcel, such as one left at a door. urgent "
+    "is true only when someone seems to be breaking in, trying a door or window, climbing in, "
+    "or there is fire or smoke. not_news is true only when you are sure the picture shows "
+    "nothing but what the owner said did not matter; if they said nothing, it is false.")
+JUDGED = {"type": "object", "properties": {
+    "words": {"type": "string"}, "not_news": {"type": "boolean"},
+    "clear": {"type": "boolean"}, "person": {"type": "boolean"}, "vehicle": {"type": "boolean"},
+    "package": {"type": "boolean"}, "urgent": {"type": "boolean"}},
+    "required": ["words", "clear", "not_news", "person", "vehicle", "package", "urgent"]}
 
 
 class ConfigPage:
@@ -1380,13 +1395,18 @@ class ConfigPage:
                 names = self.cameras.names_for(house_id)
                 words = not _older(self._worlds()[house_id].version, CAMERA_WORDS)
                 judge = not _older(self._worlds()[house_id].version, CAMERA_JUDGE)
+                look = not _older(self._worlds()[house_id].version, CAMERA_LOOK)
                 await self._send_house(house_id, {"type": "cameras", "names": names, "last": {
                     n: for_home(e, self.cameras.description(e) if words else None,
-                                e["id"] in self.cameras.not_news if judge else None)
+                                e["id"] in self.cameras.not_news if judge else None,
+                                self.cameras.looked.get(e["id"]) if look else None)
                     for n in names if (e := self.cameras.last(n))}})
                 if judge:
+                    # A Home Assistant that weighs what the model saw waits for its look on
+                    # every described camera; an older one only where something was taught.
+                    waits = self.cameras.described() if look else self.cameras.judged()
                     await self._send_house(house_id, {"type": "camera_judged", "names": [
-                        n for n in self.cameras.judged() if n in names]})
+                        n for n in waits if n in names]})
                 if not _older(self._worlds()[house_id].version, CAMERA_QUIET):
                     await self._send_house(house_id, {"type": "camera_quiet", "patterns": [
                         {"camera": q["camera"], "label": q["label"], "zones": q["zones"]}
@@ -1406,11 +1426,14 @@ class ConfigPage:
             version = self._worlds()[house_id].version
             words = not _older(version, CAMERA_WORDS)
             judge = not _older(version, CAMERA_JUDGE)
+            look = not _older(version, CAMERA_LOOK)
             await self._send_house(house_id, {"type": "camera", "camera": event["camera"],
                                               "event": for_home(event, self.cameras.description(
                                                   event) if words else None,
                                                   event["id"] in self.cameras.not_news
-                                                  if judge else None)})
+                                                  if judge else None,
+                                                  self.cameras.looked.get(event["id"])
+                                                  if look else None)})
 
     async def _camera_describe(self, body: dict) -> web.Response:
         if body.get("on") is True and not self._settings.all()["model"]:
@@ -1478,10 +1501,10 @@ class ConfigPage:
         return _json(self.cameras.view())
 
     async def _describe_picture(self, picture: bytes | list[bytes], camera: str,
-                                context: dict | None = None) -> str | tuple[str, bool] | None:
-        """The owner's own model, on their network, puts one event's picture into words. When
-        the owner said something on this camera doesn't matter, it also says whether this
-        picture matches that; only a routine message may then be held back (C6)."""
+                                context: dict | None = None) -> dict | None:
+        """The owner's own model, on their network, puts one event's picture into words, and
+        says what it sees: a person, a vehicle, a package, something urgent, or only what the
+        owner said doesn't matter (C6)."""
         saved = self._settings.all()
         if not saved["model"]:
             return None
@@ -1489,32 +1512,40 @@ class ConfigPage:
             raise ModelError("your model is in the cloud, and cloud pictures are off under "
                              "Settings, Model")
         model = await open_brain(self._settings, saved["model_url"], saved["model"],
-                                 saved["context"], max_output=120)
+                                 saved["context"], max_output=220)
         judge = any("did not matter" in line for line in (context or {}).get("taught", []))
         try:
             reply = await model.chat([
-                Message("system", _taught(DESCRIBE_PICTURE + (JUDGE_PICTURE if judge else ""),
-                                          context or {})),
+                Message("system", _taught(DESCRIBE_PICTURE + (JUDGE_PICTURE if judge else "")
+                                          + LOOK_PICTURE, context or {})),
                 Message("user", f"A picture from the {camera} camera." if isinstance(
                     picture, bytes) else f"{len(picture)} pictures from the {camera} camera, "
                     "in order, taken while one event lasted. Say in one or two sentences what "
                     "happened from the first to the last, not each picture.",
                         images=tuple(Image(p) for p in (
                             [picture] if isinstance(picture, bytes) else picture)))],
-                schema=JUDGED if judge else None)
+                schema=JUDGED)
         finally:
             await model.close()
-        text, not_news = reply.text, False
-        if judge:
-            try:
-                answer = json.loads(reply.text)
-                text, not_news = str(answer["words"]), answer["not_news"] is True
-            except (ValueError, KeyError, TypeError):
-                pass  # unclear: its text only, and nothing is held back
+        text, not_news, seen = reply.text, False, None
+        try:
+            answer = json.loads(reply.text)
+            text = str(answer["words"])
+            not_news = judge and answer["not_news"] is True
+            # Only plain true or false counts; anything else is unsure, and nothing changes.
+            seen = {k: answer[k] for k in ("clear", "person", "vehicle", "package", "urgent")
+                    if isinstance(answer.get(k), bool)}
+            if seen.get("clear") is not True or "unclear" in text.lower():
+                # A picture it could not see well proves nothing is absent: only what it did
+                # see may count, never that someone is not there.
+                seen = {"clear": False, **{k: v for k, v in seen.items()
+                                           if k in ("package", "urgent") and v is True}}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass  # unclear: its text only, and nothing is held back
         words = " ".join("".join(c if c.isprintable() else " " for c in text).split())[:300]
         if not words:
             return None
-        return (words, not_news) if judge else words
+        return {"words": words, "not_news": not_news, "seen": seen}
 
     async def _camera_picture(self, request: web.Request) -> web.Response:
         data = self.cameras.picture(request.query.get("camera"))

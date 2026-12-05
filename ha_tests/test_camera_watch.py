@@ -97,6 +97,23 @@ async def test_once_per_camera_and_across_cameras(env):
                            "Someone at front door, and it's night."]
 
 
+async def test_two_events_at_the_same_moment_are_one_message(hass, env):
+    import asyncio
+    await env.start(camera_night=True)
+    env.night = True
+    sent = []
+
+    async def slow_phone(hass, targets, title, text, *args, **kw):
+        await asyncio.sleep(0.01)  # a real phone takes a moment to accept it
+        sent.append(text)
+        return True
+
+    with patch("custom_components.bram.camera_watch.notify", slow_phone):
+        await asyncio.gather(env.watch.weigh("garage", event(1)),
+                             env.watch.weigh("garage", event(2)))
+    assert sent == ["Someone at garage, and it's night."]
+
+
 async def test_stranger_and_known_people(env):
     await env.start(camera_stranger=True)
     await env.see("front_door", event(1, who="Alex"))
@@ -266,3 +283,60 @@ async def test_a_parked_car_seen_again_is_not_told_again(hass, env):
     later = {**event(3, "car", zones=["driveway"], at=env.now), "end": env.now.timestamp() + 60}
     await env.see("roof", later)
     assert len(env.texts()) == 2
+
+
+def looked(i, label="person", at=None, **seen):
+    return {**event(i, label, at=at), "description": "Words.", "seen": seen}
+
+
+@pytest.mark.rule("C6")
+async def test_an_animal_frigate_took_for_a_person_is_no_message_day_or_night(env):
+    await env.start(camera_stranger=True, camera_night=True, camera_repeat=1)
+    env.watch.judged = {"porch"}
+    await env.see("porch", looked(1, clear=True, person=False, package=False, urgent=False))
+    env.night = True
+    await env.see("porch", looked(2, clear=True, person=False, package=False, urgent=False))
+    assert env.calls == []  # a cat at night wakes no one
+    assert "Your model saw no person" in env.notes[-1][2]  # still listed, with its picture
+
+
+@pytest.mark.rule("C6")
+async def test_unsure_or_no_answer_goes_out_as_before(env):
+    await env.start(camera_stranger=True, camera_repeat=1)
+    env.watch.judged = {"porch"}
+    await env.see("porch", looked(1))  # the model gave no sure answer
+    env.now += datetime.timedelta(minutes=2)
+    # "No person" in a picture it could not see well proves nothing: told.
+    await env.see("porch", looked(3, at=env.now, clear=False, person=False, urgent=False))
+    env.now += datetime.timedelta(minutes=2)
+    await env.see("porch", looked(2, at=env.now, person=True, urgent=False))
+    assert len(env.calls) == 3
+
+
+@pytest.mark.rule("C6")
+async def test_an_urgent_message_waits_for_the_look_twenty_seconds_at_most(env):
+    await env.start(camera_night=True)
+    env.night = True
+    env.watch.judged = {"porch"}
+    await env.see("porch", event(1))
+    assert env.calls == []  # waiting for the model's look
+    env.watch.stop()
+    env.now += datetime.timedelta(seconds=21)
+    await env.see("porch", event(1))  # no look came: told anyway
+    assert env.texts() == ["Someone at porch, and it's night."]
+
+
+async def test_a_package_the_model_sees_is_told_as_a_package(env):
+    await env.start(camera_stranger=True, camera_package=True)
+    env.watch.judged = {"porch"}
+    await env.see("porch", looked(1, person=True, package=True, urgent=False))
+    assert env.texts()[0].startswith("A package at porch.")
+
+
+@pytest.mark.rule("C6")
+async def test_the_model_can_make_it_urgent_even_in_quiet_hours(env):
+    await env.start(camera_stranger=True, quiet_from="00:00:00", quiet_to="23:59:00")
+    env.watch.judged = {"porch"}
+    await env.see("porch", looked(1, person=True, urgent=True))
+    assert env.texts() == ["A person Frigate does not know at porch. Your model says it looks "
+                           "urgent. Words."]

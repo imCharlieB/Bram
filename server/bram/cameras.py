@@ -316,7 +316,7 @@ def _changed(before: bytes, after: bytes) -> bool:
 
 
 def for_home(event: dict[str, Any], description: str | None = None,
-             not_news: bool | None = None) -> dict[str, Any]:
+             not_news: bool | None = None, seen: dict | None = None) -> dict[str, Any]:
     """What Home Assistant is told about an event. Checked again there. The model's words
     go only to a Home Assistant that knows them (0.42 or later), and its not news only to one
     that waits for it (0.58 or later)."""
@@ -326,7 +326,8 @@ def for_home(event: dict[str, Any], description: str | None = None,
     if description is None:
         return told
     return {**told, "description": description,
-            **({"not_news": not_news} if not_news is not None else {})}
+            **({"not_news": not_news} if not_news is not None else {}),
+            **({"seen": seen} if seen else {})}
 
 
 class Cameras:
@@ -350,6 +351,7 @@ class Cameras:
         self.describer: Callable[[bytes, str], Any] | None = None
         self.descriptions: dict[str, str] = {}  # event id: the model's words
         self.not_news: set[str] = set()  # event ids the model matched to "doesn't matter"
+        self.looked: dict[str, dict] = {}  # event id: what the model saw (person, package...)
         self.frames: dict[str, list[bytes]] = {}  # event id: pictures while it lasted
         self.summed: set[str] = set()  # event ids summed up from several pictures
         self.told: dict[str, None] = {}  # event ids Home Assistant told the owner about
@@ -734,10 +736,14 @@ class Cameras:
             async with self._model_lock, asyncio.timeout(90):
                 found = await self.describer(picture, place(event["camera"]),
                                              self.context(event["camera"]))
-            words, not_news = found if isinstance(found, tuple) else (found, False)
+            seen = None
+            if isinstance(found, dict):
+                words, not_news, seen = found.get("words"), found.get("not_news"), found.get("seen")
+            else:
+                words, not_news = found if isinstance(found, tuple) else (found, False)
             self.model_problem = ""
         except (ModelError, TimeoutError) as err:
-            words, not_news = None, False
+            words, not_news, seen = None, False, None
             self.model_problem = (f"Your model could not describe a picture: {err}"
                                   if str(err) else "Your model took too long to describe a "
                                   "picture")
@@ -750,8 +756,11 @@ class Cameras:
             self.frames.pop(event["id"], None)
         if not_news and event["camera"] in self.judged():
             self.not_news.add(event["id"])
+        if seen:
+            self.looked[event["id"]] = seen
         while len(self.descriptions) > 200:
             self.not_news.discard(next(iter(self.descriptions)))
+            self.looked.pop(next(iter(self.descriptions)), None)
             self.descriptions.pop(next(iter(self.descriptions)))
         latest = next((e for e in self.events.get(event["camera"], [])
                        if e["id"] == event["id"]), event)

@@ -84,6 +84,17 @@ async def test_leak_is_sent_at_once_without_the_server(env):
     assert data["importance"] == "max" and data["priority"] == "high"
 
 
+async def test_every_message_is_delivered_at_once_not_only_safety(hass):
+    # An idle Android phone holds normal-priority pushes, sometimes for hours.
+    from custom_components.bram.notifier import notify
+    calls = async_mock_service(hass, "notify", "mobile_app_phone")
+    assert await notify(hass, ["mobile_app_phone"], "BRAM camera", "A person at the door",
+                        "bram_camera_x", safety=False, actions=[])
+    data = calls[0].data["data"]
+    assert data["priority"] == "high" and data["ttl"] == 0
+    assert "importance" not in data and "push" not in data  # not as loud as a safety alert
+
+
 @pytest.mark.rule("C4")
 async def test_repeats_to_limit_then_stops(env):
     await env.start()

@@ -21,7 +21,16 @@ Frigate sees a person, car, animal, or package
   → Told to your phone with the picture, unless it is the same as one told recently
 ```
 
-The decision is code, not the model. The one exception is what you teach: once you have said something on a camera doesn't matter, your model may hold back a routine message that matches it (see [Teach BRAM a camera](#teach-bram-a-camera)). A person while everyone is away, at a door, or at night is never held, and a slow model never holds anything back for long (rule C6).
+The rules are code. On a camera with **Describe** on, your model also looks at each picture before the message goes out (rule C6):
+
+- **Not really a person:** if Frigate says "person" but the model is sure, from a clear picture, that it is only a cat, a duck, or a shadow, no message is sent, day or night. The event is still listed with its picture, marked "Your model saw no person". The same goes for a car that is not there.
+- **A package:** if the model sees a package and package messages are on for that camera, you are told "A package at" that camera.
+- **Urgent:** if the model sees someone trying a door or breaking in, the message goes out even in quiet hours, saying it looks urgent.
+- **Unsure:** a small, dark, or blurry picture proves nothing, so the message goes out as before. So does one the model is slow with: an urgent message waits at most 20 seconds, a routine one 45.
+
+Your model needs a real picture to tell a duck from a person. Turn on **snapshots** for each camera in Frigate; without them BRAM can only show it Frigate's small thumbnail, and it then holds nothing back.
+
+Once you have said something on a camera doesn't matter, your model may also hold back a routine message that matches it (see [Teach BRAM a camera](#teach-bram-a-camera)).
 
 ## What it tells you
 
@@ -111,7 +120,7 @@ Only that event's pictures go to the model, and only for those cameras. Your own
 
 **One summary per event.** The first picture is described at once, so a message is never held up. While the event goes on, BRAM also takes the camera's picture every 10 seconds, up to 6, and drops any that barely changed. When the event ends, or after 40 seconds, your model gets them all together and says what happened from the first to the last, such as "A person walked to the door, left a box, and walked back to the street." That summary then replaces the first words.
 
-The words appear in the event's window on Home and under **Settings > Cameras**. An urgent message goes out at once and includes them only if they are ready. A routine one waits for them only on a camera where you said something doesn't matter, as above. Turning **Watch** off for a camera also turns off **Describe** and drops its words.
+The words appear in the event's window on Home and under **Settings > Cameras**. An urgent message waits for them at most 20 seconds, a routine one at most 45, as above. Turning **Watch** off for a camera also turns off **Describe** and drops its words.
 
 ## On BRAM's page
 

@@ -108,6 +108,8 @@ Home Assistant and each of Telegram and ntfy send at most 10 routine messages a 
 3. Quiet hours: left empty, they follow your night hours and asleep helper; set your own, or the same time twice for never. They apply only to Home Assistant's messages and never to safety alerts.
 4. On BRAM's device page, press **Send test message**.
 
+Every BRAM message is sent to be delivered at once, so an Android phone does not hold it while the phone is idle. Only safety alerts are also loud and break through Do Not Disturb.
+
 Safety alerts have **Acknowledge**. Lock, door, and silent-sensor messages have **Stop these**, and a message you get often also has **Less often**. To see the buttons, expand the message: drag it down on Android, or press and hold it on iPhone.
 
 Tap a message to open it on BRAM's page, under Findings, with its story and buttons. The phone opens the address you entered when adding BRAM to Home Assistant, so it must be able to reach the server there. The first time, the phone's browser may warn about BRAM's own certificate. A grouped message, the daily summary, and the security check open Findings.
