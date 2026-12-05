@@ -1827,20 +1827,18 @@ function showClimate(brain) {
   if ($("climate-pane").hidden) return;
   const last = (list) => [...list].reverse().find((v) => v !== null && v !== undefined);
   const out = last(outside), inn = last(inside);
-  // Out, the house inside, and each outbuilding, such as the shed: a dial each.
-  const places = (brain.places || []).slice(0, 3);
-  for (const old of [...$("climate-dials").querySelectorAll(".place")]) old.remove();
-  places.forEach((p, i) => {
-    const box = element("div", undefined, "instrument place"), canvas = element("canvas"), words = element("div");
-    canvas.id = `dial-place-${i}`;
-    canvas.width = canvas.height = 200;
-    words.append(element("b", `${Math.round(p.value)}°`), element("span", p.name));
-    box.append(canvas, words);
-    $("climate-dials").append(box);
-  });
-  deck.weather(out ?? null, [["dial-in", inn ?? null], ...places.map((p, i) => [`dial-place-${i}`, p.value])]);
-  $("temp-out").textContent = out === undefined ? "--" : `${Math.round(out)}°`;
+  // One dial: out on the outside ring, the house, then an outbuilding such as the shed. The
+  // house in the middle, the others beside it in their rings' colors.
+  const places = (brain.places || []).slice(0, 2), hues = ["violet", "pink"];
+  deck.weather(out ?? null, [[out ?? null, "warn"], [inn ?? null, "sky"], ...places.map((p, i) => [p.value, hues[i]])]);
   $("temp-in").textContent = inn === undefined ? "--" : `${Math.round(inn)}°`;
+  const side = [[out, "Out", "var(--hud-warn)"], ...places.map((p, i) => [p.value, p.name, ["#b88cff", "#ff7ad9"][i]])]
+    .filter(([v]) => v !== undefined && v !== null).map(([v, name, hue]) => {
+      const tag = element("i", `${name} ${Math.round(v)}°`);
+      tag.style.color = hue;
+      return tag;
+    });
+  $("temp-side").replaceChildren(...side);
   $("climate-now").textContent = [out !== undefined && `${out}° out`, inn !== undefined && `${inn}° in`].filter(Boolean).join(" · ");
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 300 46");

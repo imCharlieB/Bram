@@ -507,13 +507,35 @@ const deck = (() => {
     d.restore();
     d.globalAlpha = .6; d.lineWidth = 2; d.beginPath(); d.arc(m, m, m - 38, -t, -t + 1.5); d.stroke(); d.globalAlpha = 1;
   }
+  // One dial, a ring for each: out on the outside, the house, then an outbuilding such as the
+  // shed. Each fills to its own temperature, and each turns a little on its own.
+  function tempRings(id, rings, t) {
+    const c = $(id);
+    if (!c || !c.getBoundingClientRect().width || !rings.length) return;
+    const d = c.getContext("2d"), s = c.width, m = s / 2;
+    d.clearRect(0, 0, s, s); d.lineCap = "round";
+    rings.forEach(([degrees, name], i) => {
+      const stroke = color[name] || color.main, r = m - 16 - i * 22;
+      d.strokeStyle = stroke;
+      d.globalAlpha = .16; d.lineWidth = 11; d.beginPath(); d.arc(m, m, r, 0, TAU); d.stroke();
+      if (degrees === null) return;
+      const share = Math.max(.005, Math.min(1, (degrees + 10) / 120));
+      d.globalAlpha = 1; d.shadowColor = stroke; d.shadowBlur = 12;
+      d.beginPath(); d.arc(m, m, r, -Math.PI / 2, -Math.PI / 2 + share * TAU); d.stroke(); d.shadowBlur = 0;
+      // a small mark riding each ring, each at its own pace
+      const a = t * (.35 + i * .2) * (i % 2 ? -1 : 1);
+      d.globalAlpha = .7; d.lineWidth = 2; d.beginPath(); d.arc(m, m, r - 9, a, a + .9); d.stroke();
+    });
+    d.save(); d.translate(m, m); d.rotate(t * .25); d.strokeStyle = color.main;
+    for (let i = 0; i < 72; i += 1) { const a = i / 72 * TAU; d.globalAlpha = i % 6 ? .25 : .7; d.lineWidth = i % 6 ? 1 : 2; d.beginPath(); d.moveTo(Math.cos(a) * (m - 2), Math.sin(a) * (m - 2)); d.lineTo(Math.cos(a) * (m - 7), Math.sin(a) * (m - 7)); d.stroke(); }
+    d.restore(); d.globalAlpha = 1;
+  }
+
   function dials(t) {
     const now = new Date();
     dialRing("dial-date", now.getDate() / 31, t, color.main);
     dialRing("dial-time", (now.getMinutes() * 60 + now.getSeconds()) / 3600, -t, color.sky);
-    if (outdoor !== null) dialRing("dial-temp", Math.max(0, Math.min(1, (outdoor + 10) / 120)), t * .7, color.warn);
-    // Inside, and each outbuilding such as the shed: one dial each.
-    for (const [id, degrees] of temps) if (degrees !== null) dialRing(id, Math.max(0, Math.min(1, (degrees + 10) / 120)), -t * .6, id === "dial-in" ? color.sky : color.main);
+    tempRings("dial-temp", temps, t);
   }
 
   function loop(time) {

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.98.3
+
+Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.
+
+- The **Climate** card has one dial: a ring each for outside, the house, and a place such as your shed, with the house's temperature in the middle and the others beside it in their rings' colors.
 ## 0.98.2
 
 Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.
