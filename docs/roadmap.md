@@ -132,7 +132,7 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 | Poor air | ⬜ |
 | Appliance running far longer than usual; power far from usual for the hour | ✅ 0.91, [Unusual hours](watching.md#unusual-hours) |
 | A sensor that keeps flipping on and off, and something on far longer than it ever is | ⬜ |
-| One incident, not several alerts: what happened within a few minutes of each other, such as a door, then motion, then a camera, told as one possible incident, marked as a guess | ⬜ |
+| One incident, not several alerts: what happened within a few minutes of each other, such as a door, then motion, then a camera, told as one possible incident, marked as a guess | ✅ 0.92, [One story](watching.md#one-story-not-several-messages) |
 
 ### Security
 

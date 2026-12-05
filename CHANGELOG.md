@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.92.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- **One story, not several messages.** What happens within a few minutes while everyone is away or at night, such as the front lock unlocked and then a person at the front door, is one message on your phone that grows as each piece comes, marked as a possible incident. Each piece still goes out the moment it happens. Safety alerts are never joined.
+- What BRAM thinks worth telling is now listed under Findings too. It was sent to your phone but not kept.
 ## 0.91.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

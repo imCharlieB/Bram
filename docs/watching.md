@@ -151,6 +151,21 @@ The **Watching** menu ends with **Back**, which returns to BRAM's main settings.
 
 Two or more routine messages at once become one, without a button. A routine message waits 20 seconds first, so others that come up with it join it. Important ones never wait. Night and away messages that come due together become one for each rule, such as "Everyone I track is away, and these are open or unlocked: Bedroom window and Office window." They are never held back or mixed with routine ones.
 
+#### One story, not several messages
+
+What happens within a few minutes while everyone is away or at night is told as one story. Say the front lock is unlocked at night, then a person is at the front door: the first message goes out at once as always, and the second replaces it on your phone with the whole story:
+
+> **BRAM: possible incident**
+> These came within minutes of each other, so they may be one thing:
+> 11:02 PM: Front lock is unlocked, and it's night.
+> 11:03 PM: Someone at front door, and it's night.
+
+- What joins: unlocked or open at night, unlocked or open while everyone is away, motion while away, something unusual for the hour, and a camera's person while away, at night, or at an open door, or that your model says looks urgent.
+- A piece joins when it comes within 5 minutes of the last one. Up to 8 are kept; after a quiet 5 minutes the next one starts a new story.
+- Nothing waits to be joined: each piece is sent the moment it comes, as before. The newest camera picture stays on the message.
+- It is a guess that they belong together, and it says so. The story is listed under **Findings** as a possible incident, beside each piece's own finding.
+- Safety alerts, such as a leak or smoke, are never part of a story. They come on their own, as always (rules C1 and C3).
+
 #### How often
 
 See [How often BRAM tells you](watching.md#how-often-bram-tells-you): urgent, each time, once until fixed, and reminders, with **Less often** when you want it.

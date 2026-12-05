@@ -418,3 +418,50 @@ async def test_watching_shows_night_mode_only_while_it_is_night(env):
     env.clock(9)
     await env.wait(1)
     assert not any(i["kind"] == "night" for i in reports[-1])
+
+
+async def test_what_happens_within_minutes_at_night_is_one_story(hass, env):
+    """The lock unlocked at night, then a person at the front door: one message that grows,
+    marked as a guess (B3). Each piece goes out the moment it comes."""
+    from custom_components.bram.camera_watch import CameraWatch
+    from custom_components.bram.incidents import TITLE, Incidents
+    notes = []
+    incidents = Incidents(lambda *a: notes.append(a))
+    entry = MockConfigEntry(domain="bram", options={
+        "entities": [LOCK, DOOR, ALEX, SAM], "phones": ["mobile_app_phone"],
+        "night_from": "22:00:00", "night_to": "06:00:00", "open_minutes": 10,
+        "camera_night": True, **ALL})
+    env.entry = entry
+    env.rules = HouseRules(hass, entry, incidents=incidents)
+    env.stop = await env.rules.start()
+    hass.config.components.add("frigate")
+    cameras = CameraWatch(hass, entry, env.rules.everyone_away, env.rules.is_night,
+                          incidents=incidents)
+    await cameras.start()
+
+    def person(i):
+        return {"id": f"e{i}", "label": "person", "who": "", "zones": [],
+                "start": env.now.timestamp(), "end": None, "picture": True, "summary": "x"}
+
+    env.clock(23)
+    await env.set(LOCK, "unlocked")
+    await env.wait(3)
+    assert env.texts() == ["Front lock is unlocked, and it's night."]  # at once, as before
+    first = env.calls[0].data
+    await cameras.weigh("front_door", person(1))
+    await hass.async_block_till_done()
+    second = env.calls[1].data
+    assert second["title"] == TITLE and second["data"]["tag"] == first["data"]["tag"]
+    lines = second["message"].splitlines()
+    assert lines[0].startswith("These came within minutes of each other, so they may be")
+    assert lines[1].endswith(": Front lock is unlocked, and it's night.")
+    assert lines[2].endswith(": Someone at front door, and it's night.")
+    assert second["data"]["image"].startswith("/api/frigate/")  # the picture still comes
+    assert any(n[0].startswith("incident:") and n[1] == "open" for n in notes)
+    # Long after: a new story, told on its own.
+    env.now += datetime.timedelta(minutes=40)
+    await cameras.weigh("yard", person(2))
+    await hass.async_block_till_done()
+    third = env.calls[2].data
+    assert third["title"] == "BRAM camera" and third["data"]["tag"] != first["data"]["tag"]
+    cameras.stop()

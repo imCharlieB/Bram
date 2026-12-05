@@ -2129,7 +2129,7 @@ async function loadHistory() {
 }
 
 const WHAT = { open: "Found", closed: "Over", sent: "Told", "not sent": "Could not be sent", acked: "Acknowledged", stopped: "Stopped", snoozed: "Snoozed" };
-const FROM = { safety: "Safety", silent: "Silent sensor", rules: "Locks and doors", security: "Security", monitors: "Monitor", connection: "Connection", message: "Message", learning: "Learning", problems: "Problem", printers: "Printer", cameras: "Camera" };
+const FROM = { safety: "Safety", silent: "Silent sensor", rules: "Locks and doors", security: "Security", monitors: "Monitor", connection: "Connection", message: "Message", learning: "Learning", problems: "Problem", printers: "Printer", cameras: "Camera", incident: "Possible incident", thinking: "BRAM thinks" };
 let lastFinding = null;
 
 // Why it happened and what to do: fixed words, and BRAM's own record. No model.

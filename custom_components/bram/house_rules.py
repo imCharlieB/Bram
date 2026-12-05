@@ -28,6 +28,7 @@ from .const import (
 )
 from .feed import kind_of
 from .home_alerts import GROUP_MAX, Quiet, within
+from .incidents import Incidents
 from .names import name_of
 from .notifier import notify
 from .shared import shared
@@ -41,6 +42,8 @@ MUTE = "BRAM_QUIET_"
 UNKNOWN = ("unavailable", "unknown", "")
 RULES = ("night", "away", "left_open", "offline", "open_night", "open_climate", "motion_away",
          "too_hot", "too_cold", "freezing", "humid", "check", "left_on", "unusual")
+# A door, lock, or motion while away or at night: one story with what comes with it.
+STORY = ("night", "away", "open_night", "motion_away", "unusual")
 # These matter at night, so they do not wait for quiet hours to end.
 URGENT = ("night", "away", "open_night", "motion_away", "freezing", "check", "unusual")
 CHECK_FOR = 45  # minutes after its hour that a nightly check still tells
@@ -81,8 +84,10 @@ class HouseRules:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry,
                  note: Callable[..., None] = lambda *a: None,
                  teller: Teller | None = None,
-                 report: Callable[[list[dict]], bool] = lambda items: True) -> None:
+                 report: Callable[[list[dict]], bool] = lambda items: True,
+                 incidents: Incidents | None = None) -> None:
         self._note = note
+        self._incidents = incidents
         self._report = report
         self._held: set[str] = set()
         self._last_report: list[dict] | None = None
@@ -378,10 +383,21 @@ class HouseRules:
                 actions = [{"action": MUTE + key, "title": "Stop these"},
                            *([] if batch[0][0] else self._teller.actions(f"rule:{key}"))
                            ] if len(batch) == 1 else []
-                if await notify(self._hass, self._phones, "BRAM watch",
-                                self._together(batch), f"bram_{key}",
-                                safety=False, actions=actions,
-                                finding=f"rules:{key}" if len(batch) == 1 else None):
+                title, words, tag = "BRAM watch", self._together(batch), f"bram_{key}"
+                finding = f"rules:{key}" if len(batch) == 1 else None
+                joined = None
+                if self._incidents is not None and batch[0][0] and all(
+                        k.partition(":")[0] in STORY for _, k, _ in batch):
+                    # Part of what is happening now: one story on the phone.
+                    joined = self._incidents.join(words, now)
+                    tag = joined.tag
+                    if joined.title is not None:
+                        title, words, actions, finding = (joined.title, joined.text, [],
+                                                          joined.finding)
+                if await notify(self._hass, self._phones, title, words, tag,
+                                safety=False, actions=actions, finding=finding):
+                    if joined is not None:
+                        self._incidents.sent(joined)
                     self._told.update(k for _, k, _ in batch)
                     if actions:
                         self._teller.offer(f"rules:{key}", actions, "rules",

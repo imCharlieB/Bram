@@ -17,6 +17,7 @@ from .digest import Digest
 from .feed import Feed
 from .home_alerts import HomeAlerts
 from .house_rules import HouseRules
+from .incidents import Incidents
 from .learning import Learner
 from .notifier import set_page
 from .outbox import Outbox
@@ -53,11 +54,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     feed.alerts = HomeAlerts(hass, entry, feed)
     entry.async_on_unload(await feed.alerts.start())
     entry.async_on_unload(Digest(hass, entry, feed).start())
-    feed.rules = HouseRules(hass, entry, feed.note, feed.teller, feed.send_watching)
+    # One story for what happens within minutes while away or at night, from any of them.
+    incidents = Incidents(feed.note)
+    feed.rules = HouseRules(hass, entry, feed.note, feed.teller, feed.send_watching, incidents)
     entry.async_on_unload(await feed.rules.start())
     feed.camera_watch = CameraWatch(hass, entry, feed.rules.everyone_away, feed.rules.is_night,
                                     feed.note, feed.teller, lambda c: feed.camera_events.get(c),
-                                    feed.camera_not_news, feed.camera_decided)
+                                    feed.camera_not_news, feed.camera_decided, incidents)
     entry.async_on_unload(await feed.camera_watch.start())
     feed.problems = ProblemWatch(hass, entry, feed.rules.is_night, feed.note,
                                  feed.teller)

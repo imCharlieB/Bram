@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_PHONES, DOMAIN
 from .home_alerts import Quiet, within
+from .incidents import Incidents
 from .names import name_of
 from .notifier import notify
 from .teller import EACH_TIME, Teller
@@ -84,7 +85,8 @@ class CameraWatch:
                  latest: Callable[[str], dict | None] = lambda camera: None,
                  not_news: Callable[..., bool] = lambda camera, event_id, matters: False,
                  decided: Callable[..., Any] = lambda camera, event_id, sent, why: None,
-                 ) -> None:
+                 incidents: Incidents | None = None) -> None:
+        self._incidents = incidents
         self._not_news = not_news  # tells the server, which keeps the list (BRAM's page)
         self._decided = decided  # what was done with each event, and why, for BRAM's page
         # Events waiting for the model's look, so a newer one on a busy camera never loses one.
@@ -322,12 +324,20 @@ class CameraWatch:
         # shows three buttons, so Less often is offered on BRAM's page, not here.
         buttons = [{"action": MATTERS + event["id"], "title": "It matters"},
                    {"action": NOT_NEWS + event["id"], "title": "Doesn't matter"}, *actions]
+        title, tag, finding, joined = "BRAM camera", f"bram_camera_{what}", f"cameras:{key}", None
+        if self._incidents is not None and rule in URGENT:
+            # Part of what is happening now, such as a door unlocked a minute ago: one story.
+            joined = self._incidents.join(said, now)
+            tag = joined.tag
+            if joined.title is not None:
+                title, text, buttons, finding = joined.title, joined.text, [], joined.finding
         # Claimed before sending, so two events at the same moment are one message.
         before = {k: self._last[k] for k in (key, across) if k in self._last}
         self._last[key] = self._last[across] = now
-        if await notify(self._hass, self._phones, "BRAM camera", text, f"bram_camera_{what}",
-                        safety=False, actions=buttons, finding=f"cameras:{key}",
-                        image=image):
+        if await notify(self._hass, self._phones, title, text, tag,
+                        safety=False, actions=buttons, finding=finding, image=image):
+            if joined is not None:
+                self._incidents.sent(joined)
             self._sent_events[event["id"]] = (camera, event["label"],
                                               tuple(sorted(event["zones"])))
             while len(self._sent_events) > 100:
