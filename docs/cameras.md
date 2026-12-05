@@ -31,7 +31,7 @@ On BRAM's page, **Settings > Cameras** shows each camera as a tile: its picture,
 | Driveway | People, and a car that pulls in and stays at least 30 seconds | Your own cars parked, cars driving past, animals |
 | Yard or outside | People | Cars and animals |
 | Inside | Only a person while everyone is away | Everything while someone is home, and pets |
-| Back yard: no one should be here | A person Frigate does not know, any time, at once, even in quiet hours. Family only while everyone is away or at night | Family by day, animals |
+| Back yard | A person Frigate does not know, any time, at once, even in quiet hours. Family only while everyone is away or at night | Family by day, animals |
 | Baby room | A person Frigate does not know, at once; crying, if Frigate listens for it (below); anyone while everyone is away | The parents Frigate knows, pets |
 | Garage, inside | A person while everyone is away, at night, or at an open door | Cars parked inside, you working in there by day |
 | Pool | Anyone at all, any time, at once, even in quiet hours | Animals |

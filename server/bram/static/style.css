@@ -186,17 +186,18 @@ button.cam-tile.off { opacity: .65; }
 .cam-connect { margin-top: 0; }
 .cam-connect summary { color: var(--text); font-weight: 600; }
 button.cam-back { margin: 0 0 14px; }
-.cam-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.cam-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .cam-hero .cam-shot { border-radius: 12px; border: 1px solid var(--line); }
 .cam-side h1 { margin: 0; }
 .cam-side h2 { margin: 14px 0 6px; }
-.cam-choose { display: grid; gap: 6px; }
-button.cam-opt { margin: 0; display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 9px 12px; text-align: left; font-weight: 400; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 11px; }
+.cam-choose { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cam-says { margin: 8px 0 0; font-size: .9rem; }
+button.cam-opt { margin: 0; display: flex; gap: 8px; align-items: center; width: 100%; padding: 7px 10px; font-size: .9rem; text-align: left; font-weight: 400; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 11px; }
 button.cam-opt:hover { border-color: #4a46a0; }
 button.cam-opt[aria-checked="true"] { border-color: var(--cyan); background: #12203a; }
 button.cam-opt strong { display: block; }
 button.cam-opt small { color: var(--dim); }
-.cam-ring { flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--dim); }
+.cam-ring { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--dim); }
 button.cam-opt[aria-checked="true"] .cam-ring { border-color: var(--cyan); background: radial-gradient(circle, var(--cyan) 0 4px, transparent 5px); }
 .cam-always { margin: 10px 0 4px; color: #ffc861; font-size: .88rem; }
 #camera-detail { scroll-margin-top: 64px; }

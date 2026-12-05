@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.98.2
+
+Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.
+
+- A camera's page is tidier: what it is for is a compact grid of names, with what the chosen one does said once under them.
 ## 0.98.1
 
 Update Home Assistant's BRAM in HACS, then restart Home Assistant. Update the BRAM Server too (pull the new image) to stay on the same version.

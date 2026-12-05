@@ -304,7 +304,7 @@ const PURPOSES = [
   ["drive", "Driveway", "People, and a car that pulls in and stays. Your own parked cars and cars driving past are held."],
   ["yard", "Yard or outside", "People. Cars and animals are held."],
   ["inside", "Inside", "Only a person while everyone is away. Pets and you at home are never news."],
-  ["private", "Back yard: no one should be here", "Anyone Frigate does not know, any time, at once. Family only while everyone is away or at night."],
+  ["private", "Back yard", "No one should be here: anyone Frigate does not know, any time, at once. Family only while everyone is away or at night."],
   ["baby", "Baby room", "Anyone Frigate does not know, at once, and crying, if Frigate listens for it on this camera."],
   ["garage", "Garage, inside", "A person while everyone is away or at night. Parked cars are held."],
   ["pool", "Pool", "Anyone at all, any time, at once. Animals are held."],
@@ -454,9 +454,9 @@ function cameraPage(camera) {
     option.type = "button";
     option.setAttribute("role", "radio");
     option.setAttribute("aria-checked", String(camera.purpose === id));
-    const words = element("span");
-    words.append(element("strong", name), element("small", says));
-    option.append(element("span", undefined, "cam-ring"), words);
+    // Names only: what the chosen one does is said once, under them.
+    option.append(element("span", undefined, "cam-ring"), element("strong", name));
+    option.title = says;
     option.addEventListener("click", () => busy(option, message, async () => {
       showCameras(await api("camera-purpose", { camera: camera.name, purpose: id }));
       return `Saved: ${name}`;
@@ -464,6 +464,8 @@ function cameraPage(camera) {
     choose.append(option);
   }
   side.append(choose);
+  const chosen = PURPOSES.find(([id]) => id === camera.purpose);
+  if (chosen) side.append(element("p", chosen[2], "cam-says"));
   if (!camera.chosen) side.append(element("p", "Suggested from the camera's name. Tap one to choose.", "note"));
   if (camera.purpose === "custom") side.append(element("p", "Set up before purposes came in. Choose one to replace it.", "note"));
   if (ALWAYS[camera.purpose]) side.append(element("p", ALWAYS[camera.purpose], "cam-always"));
