@@ -69,6 +69,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     incidents = Incidents(feed.note)
     feed.rules = HouseRules(hass, entry, feed.note, feed.teller, feed.send_watching, incidents)
     entry.async_on_unload(await feed.rules.start())
+    # A tap on Approve for the oven: checked again there, and only once (A4, A16).
+    entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action",
+                                                feed.oven.answered))
     feed.camera_watch = CameraWatch(hass, entry, feed.rules.everyone_away, feed.rules.is_night,
                                     feed.note, feed.teller, lambda c: feed.camera_events.get(c),
                                     feed.camera_not_news, feed.camera_decided, incidents)

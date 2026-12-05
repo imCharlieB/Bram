@@ -15,6 +15,7 @@ DEFAULTS: dict[str, Any] = {
     "custom_style": "", "timezone": "", "keep_history": False,
     "history_limit_mb": 2048,
     "think": False,  # BRAM thinks on its own: off until the owner turns it on (F8)
+    "page_url": "",  # the address the owner opens this page at, for links in phone messages
 }
 
 

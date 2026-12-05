@@ -204,6 +204,15 @@
         <ul id="houses"></ul>
       </div>
       <div class="card">
+        <h2>BRAM's address for links</h2>
+        <p class="note">Tapping a BRAM message on your phone opens this page here. Use the address you open it at, such as one with its own certificate.</p>
+        <form id="address-form" class="row">
+          <input id="page-url" type="url" placeholder="https://" maxlength="200" aria-label="BRAM's address">
+          <button id="address-save">Save</button>
+        </form>
+        <p class="message" id="address-message" role="status"></p>
+      </div>
+      <div class="card">
         <h2>Connect a Home Assistant</h2>
         <form id="pair-form">
           <label for="home">Name for this home</label>

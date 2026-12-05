@@ -16,7 +16,7 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 
 ![BRAM's Home page](https://raw.githubusercontent.com/imCharlieB/Bram/main/docs/images/home.jpg)
 
-> **Early development.** BRAM watches, tells, and talks. **It controls only lights and switches, and only when you ask.** It never unlocks, opens, or disarms anything, and it does not replace certified smoke, CO, or security alarms.
+> **Early development.** BRAM watches, tells, and talks. **It controls only lights and switches when you ask, and starts an oven only after you tap Approve on your phone.** It never unlocks, opens, or disarms anything, and it does not replace certified smoke, CO, or security alarms.
 
 [What it does](#what-it-does) · [What you need](#what-you-need) · [Install](#install) · [First days](#first-days) · [Status](#status) · [Update](#update) · [Problems](#problems) · [Documentation](#documentation)
 
@@ -26,6 +26,7 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 |---|---|
 | **Safety alerts** | Leak, smoke, CO, gas, and heat. Repeats until someone acknowledges. Runs in Home Assistant, so it works with the server or model down |
 | **Silent sensors** | Tells you when a safety sensor stops reporting. Unknown is never treated as safe |
+| **Oven** | Ask how to cook something and BRAM offers to start the oven; it starts only after you tap Approve on your phone, while someone is home |
 | **Locks, doors, and windows** | Unlocked at night, open while away, left open, open at night, open while heating or cooling, offline, the stove or oven left on when you leave or go to sleep. What happens within minutes while away or at night, such as a door and then a person at it, is one story on your phone, marked as a possible incident |
 | **Motion and comfort** | Motion while everyone is away. Too hot, too cold, near freezing, and humid, with your own limits |
 | **Problems with Home Assistant** | Failed integrations, repeating errors, low batteries, offline devices, stuck sensors, broken automations, old backups |
@@ -99,7 +100,7 @@ BRAM has two halves. HACS installs the integration; the server runs in Docker.
 | **Learn** | Suggested night hours and left-open time, nightly checks for what is often left open, things left on while away, fewer messages about what you keep hiding; all approved on a review page, or by answering BRAM's questions. What is usual at each hour for doors, locks, and readings, and how long each appliance usually runs | Usual arrivals and lockup, automations it drafts |
 | **Talk** | Chat on its page, in Assist, and in Telegram; voice; personalities; blueprints; your own model or a cloud one | Speakers in rooms |
 | **Explain** | Likely cause and what to do for each finding, how often it happened and how long it lasted, and what started just before; ask about any of it in chat. Energy and water used by each meter | Longer totals |
-| **Control and fix** | The lights and switches you share, on, off, and dimmed when you ask in chat, Assist, or Telegram, with an off switch in Home Assistant | One-tap repairs, more kinds of devices, then locks with your approval |
+| **Control and fix** | The lights and switches you share, on, off, and dimmed when you ask in chat, Assist, or Telegram, with an off switch in Home Assistant. An oven started only by a tap on Approve on your phone | One-tap repairs, more kinds of devices, then locks with your approval |
 | **Cameras and people** | Frigate events, camera messages with pictures, a page per camera with what it is for and what it saw, your model looking at each picture, zones and doors for each camera, descriptions from your own model, asking a camera in chat, scheduled camera checks, a dashboard card; each phone matched to its person, with Home Assistant's own problems sent to its administrators | Each person picking kinds of message, faces |
 
 [The whole plan](https://github.com/imCharlieB/Bram/blob/main/docs/roadmap.md)
@@ -143,7 +144,7 @@ Update both and keep them on the same version; BRAM warns you when they differ. 
 | [Using BRAM](https://github.com/imCharlieB/Bram/blob/main/docs/guide.md) | Day to day: the Home page, Findings, History |
 | [What BRAM tells you](https://github.com/imCharlieB/Bram/blob/main/docs/watching.md) | Watching, messages, problems, printers, monitors, security, learning |
 | [Cameras](https://github.com/imCharlieB/Bram/blob/main/docs/cameras.md) | Frigate, camera messages, teaching a camera, the dashboard card |
-| [Chat and voice](https://github.com/imCharlieB/Bram/blob/main/docs/chat.md) | Chat, control of lights and switches, memory, voice, personality, blueprints |
+| [Chat and voice](https://github.com/imCharlieB/Bram/blob/main/docs/chat.md) | Chat, control of lights and switches, starting the oven, memory, voice, personality, blueprints |
 | [Settings](https://github.com/imCharlieB/Bram/blob/main/docs/settings.md) | Every setting, configuration, devices |
 | [How BRAM works](https://github.com/imCharlieB/Bram/blob/main/docs/how-it-works.md) | Architecture, security, what BRAM stores |
 | [Plan](https://github.com/imCharlieB/Bram/blob/main/docs/roadmap.md) | What is built and what comes next |

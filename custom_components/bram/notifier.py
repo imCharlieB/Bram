@@ -4,7 +4,7 @@ It takes no input from the server or a model.
 """
 from __future__ import annotations
 
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
@@ -15,6 +15,18 @@ PAGE = "bram_page"  # BRAM's page, from the address the owner entered at setup
 
 def set_page(hass: HomeAssistant, host: str, port: int) -> None:
     hass.data[PAGE] = f"https://{host}:{port}/"
+
+
+def set_address(hass: HomeAssistant, url: object) -> bool:
+    """The address the owner opens BRAM's page at, from BRAM's page. https and a host only."""
+    if not isinstance(url, str) or len(url) > 200:
+        return False
+    parts = urlsplit(url)
+    if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password
+            or parts.path not in ("", "/") or parts.query or parts.fragment):
+        return False
+    hass.data[PAGE] = f"https://{parts.netloc}/"
+    return True
 
 
 def link(hass: HomeAssistant, finding: str | None) -> str | None:

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.95.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- **Start the oven from chat, with a tap on your phone.** Ask how to cook something; BRAM gives the temperature and time and offers to start the oven. Say yes, and your phone asks you to **Approve** that exact mode, temperature, and time. Only the tap starts it, only while someone is home and the oven's Smart Control is on (rule A16, added with owner approval). "Turn the oven off" works without approval. See [The oven](docs/chat.md#the-oven).
+- **BRAM's address for links.** Under **Settings > Homes**, the address you open BRAM's page at, such as one with its own certificate. Tapping a BRAM message on your phone opens it there.
+- Camera pictures are shown whole, not cropped and zoomed in.
 ## 0.94.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.

@@ -193,6 +193,7 @@ async def _feed(request: web.Request) -> web.WebSocketResponse:
                     if request.app.get(CONFIG) is not None:
                         await request.app[CONFIG].tell_cameras(house_id)
                         await request.app[CONFIG].tell_router(house_id)
+                        await request.app[CONFIG].tell_page(house_id)
                     if request.app.get(ALERTS) is not None:
                         request.app[ALERTS].house_up(house_id, _name(request.app, house_id))
                 elif kind == "state" and ready:
@@ -538,6 +539,35 @@ async def act_house(app: web.Application, house_id: str, entity_id: str, action:
     return result if isinstance(result, dict) else None
 
 
+async def oven_house(app: web.Application, house_id: str, wanted: dict, person: str,
+                     message: str) -> dict | None:
+    """Ask Home Assistant about the oven. Starting only sends the owner's phone a request to
+    approve; Home Assistant checks everything (A16). This only asks and waits."""
+    ws = app[SOCKETS].get(house_id)
+    if ws is None:
+        return None
+    key = (house_id, secrets.token_hex(8))
+    waiting = app[ASKED][key] = asyncio.get_running_loop().create_future()
+    request = {"type": "oven", "id": key[1], "what": wanted["what"],
+               "mode": wanted.get("mode"), "temperature": wanted.get("temperature"),
+               "minutes": wanted.get("minutes"), "person": person[:64],
+               "message": message[:500], "expires": time.time() + 20}
+    try:
+        await ws.send_json(request)
+        async with asyncio.timeout(ACT_TIMEOUT):
+            result = await waiting
+    except (TimeoutError, ConnectionError):
+        result = None
+    finally:
+        app[ASKED].pop(key, None)
+    app[AUDIT].record(house_id, f"asked by {person[:64]}", f"oven {wanted['what']}",
+                      str((result or {}).get("reason") or "no answer")[:120],
+                      str((result or {}).get("result") or "no answer")[:40],
+                      approver="a tap on the owner's phone" if wanted["what"] == "start"
+                      else "none needed to turn off")
+    return result if isinstance(result, dict) else None
+
+
 async def _answer(app: web.Application, ws: web.WebSocketResponse, house_id: str,
                   data: dict) -> None:
     question, text, talk = data.get("id"), data.get("text"), data.get("conversation")
@@ -736,6 +766,7 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
             app.on_cleanup.append(_stop)
         app[CHAT], app[CONFIG] = page.chat, page
         page.chat.act = lambda *a: act_house(app, *a)
+        page.chat.oven = lambda *a: oven_house(app, *a)
         page.questions.answer_with(lambda *a: answer_house(app, *a))
         page.chat.controls = lambda house: app[CONTROLS].get(house, [])
         page.chat.factor_on = lambda: settings.factor() is not None

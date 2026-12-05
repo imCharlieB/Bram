@@ -239,7 +239,7 @@ More blueprints are on the [plan](roadmap.md).
 
 ## Control
 
-BRAM can turn on and off the lights and switches it can see, and dim the lights, when you ask. Nothing else: it never unlocks, opens, heats, or disarms anything. Each further kind of device is a separate step, approved by the owner.
+BRAM can turn on and off the lights and switches it can see, and dim the lights, when you ask. It can also start an oven, but only after you tap **Approve** on your phone (below). It never unlocks, opens, or disarms anything, and never turns on a burner. Each further kind of device is a separate step, approved by the owner.
 
 ### Turn it on
 
@@ -261,3 +261,25 @@ In Home Assistant: **Settings > Devices & services > BRAM > Configure > Control*
 - BRAM says it changed only once Home Assistant reads it back changed. Otherwise it says it asked, but the device did not report the change.
 - Home Assistant decides every request: shared, control and the off switch on, the request less than 20 seconds old and used once, brightness 1 to 100, and no more than 6 changes to one device a minute or 10 in five minutes.
 - Every request is recorded on BRAM's **Log**: who asked, what, the reason, and the result.
+
+### The oven
+
+Ask BRAM how to cook something, such as "We need to cook a 15 lb turkey". With an oven shared, your model gives the temperature and time and ends with what to say, such as **Say "start the oven at 325 for 4 hours"**. Say that, or just **yes**, and BRAM asks your phone:
+
+> **BRAM: approve the oven**
+> Start Samsung Range: Bake at 325°F for 4 h? Asked by Alex.
+> **Approve** · **No**
+
+Only a tap on **Approve** starts it (rule A16). Home Assistant then sets the mode, temperature, and cook time, presses start, and tells you once the oven says it is cooking.
+
+| Say | Does |
+|---|---|
+| "Start the oven at 325 for 4 hours" "Preheat the oven to 400 for 45 minutes on convection bake" | Asks your phone to approve exactly that. Bake, unless you name another mode the oven has |
+| "Turn the oven off" "Stop the oven" | Stops it at once. No approval needed |
+
+- **Approve must be tapped within 2 minutes, once, on the phone of a Home Assistant admin.** A "yes" in chat, by voice, or from someone else's phone never starts it.
+- **Someone must be home**, and the oven's own remote control must be on at the oven, such as Samsung's **Smart Control**. Both are checked when you ask and again when you tap.
+- **Control must be on** (above), and **Let BRAM control** too. A burner or the cooktop is never turned on.
+- **The temperature and time** are your oven's own limits, and up to 12 hours.
+- **BRAM says it started only once the oven reports cooking.** If not, it says the oven did not say so, so you can check it.
+- The oven is found by its controls in Home Assistant: a cooking mode, a setpoint, a start button, and a stop button, on a device named like a range or an oven. Share any one of its sensors with BRAM.

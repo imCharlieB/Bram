@@ -214,6 +214,9 @@ function personality() {
 async function loadSettings() {
   const { settings, modes, custom_limit } = await api("settings");
   modelSaved = Boolean(settings.model);
+  // BRAM's address for links: what was saved, or the address this page is open at now.
+  if (document.activeElement !== $("page-url")) $("page-url").value = settings.page_url || (location.protocol === "https:" ? location.origin + "/" : "");
+  $("address-message").textContent = settings.page_url ? "" : "Not saved yet: press Save to use this address.";
   loadSteps();
   $("tile-model").textContent = settings.model || "Not chosen";
   $("tile-personality").textContent = modes.find((mode) => mode.id === settings.personality)?.name || "";
@@ -2585,6 +2588,11 @@ onClick("router-off", "router-message", async () => {
   const confirm = await askPassword("Disconnect the router? BRAM forgets its address and key.");
   showRouter(await api("router-off", { confirm }));
   return "Disconnected";
+});
+onSubmit("address-form", "address-save", "address-message", async () => {
+  await api("settings", { page_url: $("page-url").value });
+  await loadSettings();
+  return "Saved. Tapping a BRAM message opens this address.";
 });
 onSubmit("frigate-form", "frigate-save", "frigate-message", async () => {
   const confirm = await askPassword("BRAM will read Frigate's cameras and events. It never changes Frigate.");

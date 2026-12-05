@@ -731,3 +731,50 @@ async def test_a_question_about_the_cameras_gets_what_they_saw(env):
     assert "Camera garage: offline" in env.system and "cameras detected" in env.system
     await env.chat.ask("k", "tell me a joke")
     assert "Camera roof" not in env.system and "- cameras:" in env.system
+
+
+@pytest.mark.parametrize(("text", "found"), [
+    ("start the oven at 325 for 4 hours", {"what": "start", "temperature": 325, "minutes": 240,
+                                           "mode": None}),
+    ("Preheat the oven to 400 degrees for 45 minutes on convection bake",
+     {"what": "start", "temperature": 400, "minutes": 45, "mode": "convection bake"}),
+    ("set the oven to bake at 350 for an hour and a half",
+     {"what": "start", "temperature": 350, "minutes": 90, "mode": "bake"}),
+    ("turn the oven off", {"what": "stop"}), ("stop the oven", {"what": "stop"}),
+    ("how long does a turkey take in the oven?", None),
+    ("turn on burner 2", None)])
+def test_oven_commands_are_read_by_code(text, found):
+    from bram.control import oven_command
+    assert oven_command(text) == found
+
+
+@pytest.mark.rule("A16")
+async def test_the_oven_is_only_asked_of_the_owners_phone(env):
+    """The model offers; only the owner's words, read by code, ask; only a tap starts (A6)."""
+    asked = []
+
+    async def oven(home, wanted, person, message):
+        asked.append((wanted, person))
+        if wanted["what"] == "stop":
+            return {"result": "done", "reason": "Kitchen Range was turned off"}
+        return {"result": "asked", "reason": "Start Kitchen Range: Bake at 325°F for 4 h?"}
+
+    env.chat.oven = oven
+    env.set("Range state", "cooking", "Idle")
+    env.answer = ("Roast it at 325°F for about 4 hours, to 165°F in the thigh. "
+                  'Say "start the oven at 325 for 4 hours" and I\'ll ask your phone to approve it.')
+    await env.chat.ask("k", "we need to cook a 15 lb turkey", house=env.house, person="Alex")
+    assert "An oven is shared with you" in env.seen[-1][0][0].content
+    assert asked == []  # the model's words start nothing
+    reply = await env.chat.ask("k", "yes", house=env.house, person="Alex")
+    assert reply.text == ("I've asked your phone. Tap Approve to start: Start Kitchen Range: "
+                          "Bake at 325°F for 4 h?")
+    assert asked == [({"what": "start", "temperature": 325, "minutes": 240, "mode": None},
+                      "Alex")]
+    before = len(env.seen)
+    await env.chat.ask("k", "yes", house=env.house, person="Alex")  # once: nothing offered now
+    assert len(asked) == 1 and len(env.seen) > before  # the model answers; nothing starts
+    reply = await env.chat.ask("k", "start the oven at 325", house=env.house)
+    assert "how long" in reply.text and len(asked) == 1
+    reply = await env.chat.ask("k", "turn the oven off", house=env.house)
+    assert reply.text == "Kitchen Range was turned off." and asked[-1][0] == {"what": "stop"}

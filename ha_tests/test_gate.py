@@ -152,7 +152,9 @@ async def test_the_server_cannot_turn_control_on(hass, lights):
 @pytest.mark.rule("A8")
 def test_the_gate_can_call_only_light_and_switch_services():
     text = (ROOT / "custom_components/bram/gate.py").read_text(encoding="utf-8")
-    assert re.findall(r"async_call\((\S+)", text) == ["domain,"]
+    # Lights and switches, and the oven's own controls after a tap on Approve (A16).
+    assert re.findall(r"async_call\((\S+)", text) == [
+        "domain,", '"select",', '"number",', '"number",', '"button",', '"button",']
     assert re.search(r'DOMAINS = \("light", "switch"\)', text)
 
 

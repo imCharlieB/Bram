@@ -16,6 +16,42 @@ NAME_ON_OFF = re.compile(_LEAD + r"(?:turn|switch|shut)\s+(?:the\s+)?(.+?)\s+(on
 LEVEL = re.compile(_LEAD + r"(?:dim|set|turn|bring)\s+(?:the\s+)?(.+?)\s+(?:to|at|down\s+to|"
                    r"up\s+to)\s+(\d{1,3})\s*(?:%|percent)?" + _END, re.I)
 _STOP = {"the", "light", "lights", "lamp", "switch", "plug", "in", "on", "my", "a", "of"}
+# The oven, in the owner's own words. Starting it is only ever asked of their phone (A16).
+OVEN_OFF = re.compile(_LEAD + r"(?:turn\s+(?:the\s+)?oven\s+off|turn\s+off\s+(?:the\s+)?oven|"
+                      r"(?:stop|cancel|shut\s+off)\s+(?:the\s+)?oven)\b", re.I)
+OVEN_START = re.compile(_LEAD + r"(?:start|set|preheat|turn\s+on|heat|put)\b.*\boven\b", re.I)
+_DEGREES = re.compile(r"\b(\d{3})\s*(?:°\s*f?|degrees?|deg|f)?\b", re.I)
+_HOURS = re.compile(r"\b(\d+(?:\.\d+)?|an?|one|two|three|four|five|six)\s*(?:and\s+a\s+half\s+)?"
+                    r"(?:hours?|hrs?|h)\b(\s+and\s+a\s+half)?", re.I)
+_MINUTES = re.compile(r"\b(\d+)\s*(?:minutes?|mins?)\b", re.I)
+_SPOKEN = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+MODES = ("convection bake", "convection roast", "air fry", "keep warm", "bake", "roast",
+         "broil", "warm", "proof", "dehydrate")
+YES = re.compile(r"^\s*(?:yes|yeah|yep|sure|ok(?:ay)?|do it|go ahead|please do|start it)"
+                 r"\b[\s.!]*$", re.I)
+# What BRAM says to offer it, so "yes" can mean exactly that and nothing else.
+OFFERED = re.compile(r'say\s+"(start the oven at [^"]+)"', re.I)
+
+
+def oven_command(text: str) -> dict[str, Any] | None:
+    """Start or stop the oven, with its temperature, minutes, and mode, read by code."""
+    if OVEN_OFF.match(text):
+        return {"what": "stop"}
+    if not OVEN_START.match(text):
+        return None
+    degrees = next((int(d) for d in _DEGREES.findall(text) if 150 <= int(d) <= 550), None)
+    minutes = 0
+    if found := _HOURS.search(text):
+        count = found.group(1).lower()
+        hours = float(_SPOKEN.get(count, 0) or count)
+        if "half" in found.group(0).lower():
+            hours += 0.5
+        minutes += round(hours * 60)
+    if found := _MINUTES.search(text):
+        minutes += int(found.group(1))
+    lowered = text.lower()
+    mode = next((m for m in MODES if m in lowered), None)
+    return {"what": "start", "temperature": degrees, "minutes": minutes or None, "mode": mode}
 
 
 def command(text: str) -> tuple[str, str, int | None] | None:

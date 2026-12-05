@@ -18,9 +18,11 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from . import cameras, cooking, gate
 from .client import connect
-from .const import CONF_FINGERPRINT, CONF_ROOMS, DOMAIN, MOODS
+from .const import CONF_FINGERPRINT, CONF_PHONES, CONF_ROOMS, DOMAIN, MOODS
 from .details import WITH_PARTS, detail, room_sensors, siblings
 from .names import entity_name
+from .notifier import set_address
+from .oven import Oven
 from .queries import answer
 from .shared import shared
 
@@ -116,6 +118,11 @@ class Feed:
         self.gate = gate.Gate(hass, entry.options)
         self.gate.changed = self.send_control
         self._acting: set[asyncio.Task] = set()
+        # The oven, only by a tap on the owner's phone (A16): its own checks, in oven.py.
+        self.oven = Oven(hass, list(entry.options.get(CONF_PHONES, [])),
+                         lambda: self._entities,
+                         lambda: self.rules is not None and self.rules.someone_home(),
+                         lambda: self.gate.stage == "lights" and self.gate.switch, self.note)
         # The bedtime helper chosen under People and times: its on and off, for Learning. It
         # is always sent as the bedtime helper, even when it is also shared.
         self._asleep: list[str] = list(entry.options.get("asleep", []))
@@ -282,6 +289,12 @@ class Feed:
             result = {"error": "failed"}
         self.send({"type": "result", "id": data["id"], "result": result})
 
+    async def _oven(self, data: dict) -> None:
+        """Checked in oven.py; the server only learns whether the phone was asked."""
+        result = await self.oven.request(data)
+        rid = data.get("id") if isinstance(data.get("id"), str) else ""
+        self.send({"type": "acted", "id": rid[:32], **result})
+
     async def _act(self, data: dict) -> None:
         """Everything is decided by the gate; the server only learns the result."""
         result = await self.gate.run(data)
@@ -324,6 +337,14 @@ class Feed:
             task = self._hass.async_create_task(self._query(data), "bram query")
             self._queries.add(task)
             task.add_done_callback(self._queries.discard)
+            return
+        if (isinstance(data, dict) and data.keys() == {"type", "url"} and data["type"] == "page"):
+            set_address(self._hass, data["url"])  # where a tap on a message opens BRAM's page
+            return
+        if isinstance(data, dict) and data.get("type") == "oven" and len(self._acting) < 3:
+            task = self._hass.async_create_task(self._oven(data), "bram oven")
+            self._acting.add(task)
+            task.add_done_callback(self._acting.discard)
             return
         if isinstance(data, dict) and data.get("type") == "action" and len(self._acting) < 3:
             task = self._hass.async_create_task(self._act(data), "bram action")

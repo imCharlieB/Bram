@@ -13,6 +13,7 @@ import time
 from collections.abc import Awaitable, Callable
 from importlib.metadata import version
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, available_timezones
 
 import segno
@@ -90,6 +91,7 @@ CAMERA_SETUP = (0, 80)  # and takes each camera's setup from BRAM's page from th
 CAMERA_QUIET = (0, 44)  # and what the owner said is not news from this one
 CAMERA_PURPOSE = (0, 90)  # and takes "send none" from a camera set to Don't tell me
 CAMERA_NEWER = (0, 94)  # and anyone, a stranger at once, and crying
+PAGE_LINKS = (0, 95)  # and opens this page at the address the owner chose
 DESCRIBE_PICTURE = (
     "You describe one picture from a home security camera. Say what is visible in one or two "
     "short, plain sentences: people, vehicles, animals, packages, and what they are doing. "
@@ -620,6 +622,8 @@ class ConfigPage:
                 self._settings.update_channel("cloud", {"provider": "", "key": ""})
             if "personality" in values and self._mood_changed is not None:
                 await self._mood_changed()
+            if "page_url" in values:
+                await self.tell_page()
         except (ValueError, ModelError) as err:
             return _json({"error": str(err)}, 400)
         # Names only: a custom style is personal text (E10).
@@ -1480,6 +1484,15 @@ class ConfigPage:
                     await self._send_house(house_id, {"type": "camera_zones", "zones": {
                         n: self.cameras.zones.get(n, []) for n in names}})
 
+    async def tell_page(self, only: str | None = None) -> None:
+        """Where a tap on a phone message opens this page, for each Home Assistant that knows."""
+        url = self._settings.all()["page_url"]
+        for house_id, _ in self._pairing.houses():
+            world = self._worlds().get(house_id)
+            if (only in (None, house_id) and url and self._send_house is not None
+                    and world is not None and not _older(world.version, PAGE_LINKS)):
+                await self._send_house(house_id, {"type": "page", "url": url})
+
     async def _camera_event(self, event: dict, new: bool) -> None:
         house_id = self.cameras.house()
         if house_id is not None and self._takes_cameras(house_id):
@@ -1710,9 +1723,25 @@ async def _valid(body: dict) -> dict:
             values[key] = value
         elif key == "think" and isinstance(value, bool):
             values[key] = value
+        elif key == "page_url" and isinstance(value, str) and len(value) <= 200:
+            values[key] = page_address(value)
         else:
             raise ValueError(f"Invalid setting: {str(key)[:40]}")
     return values
+
+
+def page_address(value: str) -> str:
+    """This page's address for links: https only, its host and port, nothing more."""
+    if not value.strip():
+        return ""
+    parts = urlsplit(value.strip())
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        raise ValueError("BRAM's address must start with https:// and name its host")
+    try:
+        port = parts.port
+    except ValueError:
+        raise ValueError("That address has a port that is not a number") from None
+    return f"https://{parts.hostname}{f':{port}' if port else ''}/"
 
 
 def _key(token: str) -> str:

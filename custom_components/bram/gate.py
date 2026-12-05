@@ -21,6 +21,7 @@ from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
+from . import cooking
 from .shared import shared
 
 _LOGGER = logging.getLogger(__name__)
@@ -183,3 +184,43 @@ class Gate:
                 return {"result": "done", "reason": decision.reason}
             await asyncio.sleep(0.25)
         return {"result": "unconfirmed", "reason": "it did not report the change"}
+
+# --- the oven (A16): only after a tap on Approve, which oven.py checks first ---
+
+OVEN_ROLES = {"mode": "select", "setpoint": "number", "time": "number", "start": "button",
+              "stop": "button"}
+
+
+def _oven_part(entity_id: object, role: str) -> str:
+    """One control of a cooking appliance, of the kind its role needs; never a burner."""
+    if (not isinstance(entity_id, str) or entity_id.split(".", 1)[0] != OVEN_ROLES[role]
+            or entity_id not in cooking.ENTITIES or re.search(r"burner|cooktop|hob|zone",
+                                                              entity_id, re.I)):
+        raise ValueError(f"not the oven's {role}")
+    return entity_id
+
+
+async def start_oven(hass: HomeAssistant, controls: Mapping[str, str], mode: str,
+                     temperature: int, minutes: int, context: Context) -> None:
+    """Set the mode, temperature, and cook time, then press start. Called only by oven.py,
+    after an admin's tap on Approve for exactly these, in time, once (A4, A16). Every part is
+    checked before any is touched."""
+    mode_id = _oven_part(controls.get("mode"), "mode")
+    setpoint_id = _oven_part(controls.get("setpoint"), "setpoint")
+    time_id = _oven_part(controls["time"], "time") if controls.get("time") else None
+    start_id = _oven_part(controls.get("start"), "start")
+    await hass.services.async_call("select", "select_option", {
+        "entity_id": mode_id, "option": mode}, blocking=True, context=context)
+    await hass.services.async_call("number", "set_value", {
+        "entity_id": setpoint_id, "value": temperature}, blocking=True, context=context)
+    if time_id is not None:
+        await hass.services.async_call("number", "set_value", {
+            "entity_id": time_id, "value": minutes}, blocking=True, context=context)
+    await hass.services.async_call("button", "press", {
+        "entity_id": start_id}, blocking=True, context=context)
+
+
+async def stop_oven(hass: HomeAssistant, entity_id: str) -> None:
+    """Turning the oven off needs no approval (A16)."""
+    await hass.services.async_call("button", "press", {
+        "entity_id": _oven_part(entity_id, "stop")}, blocking=True, context=Context())

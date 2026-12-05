@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 from .audit import Audit
 from .cleanup import Cleanup, Plan
-from .control import answer, command, which
+from .control import OFFERED, YES, answer, command, oven_command, which
 from .explain import JUST_BEFORE, explain
 from .findings import Findings
 from .history import History
@@ -205,6 +205,7 @@ class Chat:
         self._past, self._findings = past, findings
         self._settings, self._pairing, self._audit = settings, pairing, audit
         self._worlds, self._monitors, self._open, self._clock = worlds, monitors, opener, clock
+        self._offered: dict[str, tuple[float, str]] = {}  # what BRAM offered to start
         self._look_up = look_up
         self._conversations: dict[str, Conversation] = {}
         self._lock = asyncio.Lock()
@@ -273,6 +274,7 @@ class Chat:
             self._conversations.pop(f"person:{person}", None)
 
     act: Callable | None = None
+    oven: Callable | None = None  # asks Home Assistant, which asks the owner's phone (A16)
     controls: Callable[[str], list[dict]] = staticmethod(lambda house: [])
     factor_on: Callable[[], bool] = staticmethod(lambda: False)
     thoughts: Callable[[str], list[dict]] = staticmethod(lambda house: [])  # BRAM's own
@@ -280,6 +282,8 @@ class Chat:
     async def _control(self, text: str, house: str | None, person: str) -> Reply | None:
         """A command in the owner's own words, read by code. The model never sees it, and
         Home Assistant's gate decides. None: not a command, so the model answers."""
+        if (oven := await self._oven(text, house, person)) is not None:
+            return oven
         found = command(text)
         if found is None:
             return None
@@ -304,6 +308,32 @@ class Chat:
         result = await self.act(home, light["entity_id"], action, level, person, text)
         said = answer(result, light["name"], action, level)
         return Reply(said, [said] if (result or {}).get("result") == "done" else [])
+
+    async def _oven(self, text: str, house: str | None, person: str) -> Reply | None:
+        """Start or stop the oven. Starting only asks the owner's phone; a tap there is the
+        approval, never a word here (A6, A16). Yes means only what BRAM just offered."""
+        wanted = oven_command(text)
+        offered = self._offered.pop(person, None)
+        if wanted is None and offered is not None and YES.match(text) and (
+                self._clock() - offered[0] < 600):
+            wanted = oven_command(offered[1])
+        if wanted is None:
+            return None
+        homes = [h for h, _ in self._pairing.houses() if house in (None, h)]
+        if self.oven is None or not homes:
+            return Reply("I can't reach Home Assistant to ask about the oven.", [])
+        if wanted["what"] == "start" and (wanted["temperature"] is None or not wanted["minutes"]):
+            return Reply("Say the temperature and how long, such as \"start the oven at 325 for "
+                         "4 hours\".", [])
+        result = await self.oven(homes[0], wanted, person, text) or {}
+        reason = str(result.get("reason") or "")
+        if result.get("result") == "asked":
+            return Reply(f"I've asked your phone. Tap Approve to start: {reason}", [])
+        if result.get("result") == "done":
+            return Reply(f"{reason}.", [reason])
+        if not result:
+            return Reply("Home Assistant did not answer about the oven.", [])
+        return Reply(f"I can't do that with the oven: {reason}.", [])
 
     def _remembering(self, text: str, person: str) -> Reply | None:
         """Remember, forget, or say what is remembered. Plain words; no model involved."""
@@ -411,6 +441,12 @@ class Chat:
             # What stays the same comes first, so the model reuses what it already read; the
             # home, which changes every time, goes with the new question.
             system = "\n\n".join((RULES, LOOK, f"Style: {manner}"))
+            if self._has_oven(house):
+                system += ("\n\nAn oven is shared with you. When the owner asks how to cook "
+                           "something in it, give the temperature and time, then end with "
+                           "exactly: Say \"start the oven at TEMPERATURE for TIME\" and I'll ask "
+                           "your phone to approve it. Use numbers, such as 325 and 4 hours. You "
+                           "cannot start it yourself; never say you did.")
             question = Message("user", text)
             now = f"{self._summary(text, states, house, extra)}\n\n{text}"
             asked = Message("user", now, images=() if seen is None else (Image(seen[1]),))
@@ -444,6 +480,8 @@ class Chat:
             answer = answer.strip()[:4000]
             if not answer:
                 raise ModelError("The model said nothing. Try again")
+            if (offer := OFFERED.search(answer)) is not None:
+                self._offered[person] = (self._clock(), offer.group(1))
             conversation.messages = [*conversation.messages, question,
                                      Message("assistant", answer)][-MAX_HISTORY:]
             conversation.used = self._clock()
@@ -460,6 +498,10 @@ class Chat:
                 facts = [*facts, "Not saved to memory. To keep something, say \"Remember "
                          "that...\"" + ("" if remembering else ", with memory on")]
             return Reply(answer, facts)
+
+    def _has_oven(self, house: str | None) -> bool:
+        return any(event.kind == "cooking" for house_id, world in self._worlds().items()
+                   if house in (None, house_id) for event in world.all())
 
     # --- what BRAM knows ---
 

@@ -245,6 +245,11 @@ class HouseRules:
             what = f" ({', '.join(parts[:4])})" if parts else ""
             yield "cooking_on", first, COOKING_WAIT, f"{name} is on{what}, and {why}."
 
+    def someone_home(self) -> bool:
+        """True only if a shared person is known to be home (B2): unknown is not home."""
+        return any((s := self._hass.states.get(e)) is not None and s.state == "home"
+                   for e in self._entities if e.startswith("person."))
+
     def everyone_away(self) -> bool:
         """True only if every shared person is known to be away (B2)."""
         people = [e for e in self._entities if e.startswith("person.")]
