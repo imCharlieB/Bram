@@ -301,6 +301,11 @@ const PURPOSES = [
   ["drive", "Driveway", "People, and a car that pulls in and stays. Your own parked cars and cars driving past are held."],
   ["yard", "Yard or outside", "People. Cars and animals are held."],
   ["inside", "Inside", "Only a person while everyone is away. Pets and you at home are never news."],
+  ["private", "Back yard: no one should be here", "Anyone Frigate does not know, any time, at once. Family only while everyone is away or at night."],
+  ["baby", "Baby room", "Anyone Frigate does not know, at once, and crying, if Frigate listens for it on this camera."],
+  ["garage", "Garage, inside", "A person while everyone is away or at night. Parked cars are held."],
+  ["pool", "Pool", "Anyone at all, any time, at once. Animals are held."],
+  ["gate", "Side gate or entry", "People and packages, like a front door. Animals are held."],
   ["off", "Don't tell me", "Nothing from this camera. Frigate still records it."],
 ];
 const PURPOSE_NAME = Object.fromEntries([...PURPOSES.map(([id, name]) => [id, name]), ["custom", "Set up before"]]);
@@ -309,6 +314,11 @@ const ALWAYS = {
   drive: "Always told at once: a person while everyone is away, at night, or at an open door.",
   yard: "Always told at once: a person while everyone is away, at night, or at an open door.",
   inside: "A person while everyone is away is told at once, even in quiet hours.",
+  private: "Always told at once, even in quiet hours: a stranger any time, and anyone while everyone is away or at night.",
+  baby: "Always told at once, even in quiet hours: a stranger, crying, and anyone while everyone is away.",
+  garage: "Always told at once: a person while everyone is away, at night, or at an open door.",
+  pool: "Always told at once, even in quiet hours: anyone at all.",
+  gate: "Always told at once: a person while everyone is away, at night, or at an open door.",
 };
 let cameraDoors = [], cameraOpen = null;
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.94.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- **A stove you share is watched without a switch.** Stove or oven left on while away or going to sleep is on by itself; turn it off under **While everyone is away** if you want.
+- **More camera purposes:** Back yard (no one should be here), Baby room, Garage inside, Pool, and Side gate or entry. A back yard tells you about a stranger at once, any time, and family only while away or at night. A pool tells you about anyone at once.
+- **Crying.** A baby room camera tells you when Frigate hears crying, at once, even in quiet hours. Frigate must listen for `crying` on that camera; see [Crying](docs/cameras.md#crying).
 ## 0.93.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

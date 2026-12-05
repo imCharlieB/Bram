@@ -155,7 +155,7 @@ In **Configure > People and times**, set **Daily summary at**. Once a day it lis
 | | Open while heating or cooling | One stays open past the left-open minutes while a thermostat is heating or cooling | After they end |
 | While everyone is away | A lock unlocked, or a door or window open | It has been so for 2 minutes and everyone BRAM can see is away. Every door and window counts | Yes |
 | | Motion | Motion while everyone is away, once per sensor until someone is home. Pets can set it off | Yes |
-| | Stove or oven on, while away or going to sleep | A burner, cooktop, or oven is still on a minute after everyone leaves, or after someone's asleep helper turns on: "Samsung Range is on (Burner 2), and someone is going to sleep." One message for each appliance | Yes |
+| | Stove or oven on, while away or going to sleep | A burner, cooktop, or oven is still on a minute after everyone leaves, or after someone's asleep helper turns on: "Samsung Range is on (Burner 2), and someone is going to sleep." One message for each appliance. **On by itself** once you share a stove; turn it off here if you want | Yes |
 | Night hours | Night starts, night ends, and Friday and Saturday hours | | |
 
 The **Watching** menu ends with **Back**, which returns to BRAM's main settings.

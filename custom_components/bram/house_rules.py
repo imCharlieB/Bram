@@ -48,6 +48,7 @@ STORY = ("night", "away", "open_night", "motion_away", "unusual")
 # These matter at night, so they do not wait for quiet hours to end.
 URGENT = ("night", "away", "open_night", "motion_away", "freezing", "check", "unusual",
           "cooking_on")
+ON_ONCE_SHARED = ("cooking_on",)
 COOKING_WAIT = 60  # a burner turned off as they walk out the door is not news
 CHECK_FOR = 45  # minutes after its hour that a nightly check still tells
 LEFT_ON_FOR = 600  # seconds on while everyone is away before it is told
@@ -98,7 +99,9 @@ class HouseRules:
         self._noted: set[str] = set()
         self._hass = hass
         options = entry.options
-        self._on = {r for r in RULES if options.get(r)}
+        # A stove you shared is watched without a switch; nothing is shared on a new install,
+        # so nothing is sent (F5). The switch stays, to turn it off.
+        self._on = {r for r in RULES if options.get(r, r in ON_ONCE_SHARED)}
         # Nightly checks the owner approved from what BRAM learned.
         self._checks: dict[str, int] = {c["entity_id"]: c["hour"] for c in options.get(
             "checks", []) if isinstance(c, dict) and isinstance(c.get("hour"), int)}

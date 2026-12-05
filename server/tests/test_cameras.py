@@ -471,7 +471,7 @@ async def test_each_camera_is_set_up_on_brams_page(env):
                 ("front_door", "lock.front", [], [])):
         with pytest.raises(FrigateError):
             env.cameras.set_setup(*bad)
-    assert len(CAMERA_RULES) == 6
+    assert len(CAMERA_RULES) == 9
 
 
 async def test_what_the_cameras_saw_is_told_only_for_described_cameras(env):
@@ -582,3 +582,12 @@ def test_the_model_is_told_what_the_camera_is_for_and_the_home_now():
     assert "The home right now: Tracked people: all are away" in text
     assert "On this camera, a car: it did not matter." in text
 
+
+
+def test_the_newer_purposes():
+    from bram.cameras import PURPOSES, for_older, purpose_of, suggest
+    assert [suggest(c) for c in ("back_yard", "Backyard", "nursery_cam", "pool", "side_gate")] \
+        == ["private", "private", "baby", "pool", "gate"]
+    assert purpose_of(list(PURPOSES["pool"])) == "pool"
+    # An older Home Assistant does not know the newer kinds: they are left out for it.
+    assert for_older(list(PURPOSES["baby"])) == ["camera_away"]

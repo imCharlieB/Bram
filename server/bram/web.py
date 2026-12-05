@@ -21,7 +21,7 @@ from aiohttp import web
 from . import second_factor
 from .alerts import Alerts, Outgoing, quiet_until
 from .audit import KINDS, Audit
-from .cameras import Cameras, FrigateError, for_home
+from .cameras import Cameras, FrigateError, for_home, for_older
 from .channels import TOKEN, ChannelError, Ntfy, Telegram, new_topic
 from .chat import MAX_TEXT, Busy, Chat
 from .cleanup import Cleanup, Plan
@@ -89,6 +89,7 @@ CAMERA_LOOK = (0, 89)  # and weighs what the model saw: no person, a package, or
 CAMERA_SETUP = (0, 80)  # and takes each camera's setup from BRAM's page from this one
 CAMERA_QUIET = (0, 44)  # and what the owner said is not news from this one
 CAMERA_PURPOSE = (0, 90)  # and takes "send none" from a camera set to Don't tell me
+CAMERA_NEWER = (0, 94)  # and anyone, a stranger at once, and crying
 DESCRIBE_PICTURE = (
     "You describe one picture from a home security camera. Say what is visible in one or two "
     "short, plain sentences: people, vehicles, animals, packages, and what they are doing. "
@@ -123,6 +124,13 @@ PURPOSE_WORDS = {
              "cars parked there do not, and neither do cars driving past.",
     "yard": "outside the home. People matter; cars and animals do not.",
     "inside": "inside the home. Only a person while everyone is away matters.",
+    "private": "a place where no one should be, such as a back yard. Any person there who is "
+               "not family matters at once.",
+    "baby": "a baby's room. A person who is not a parent matters at once.",
+    "garage": "inside a garage. A person while everyone is away or at night matters; cars "
+              "parked inside do not.",
+    "pool": "a pool. Any person there matters at once, and animals do not.",
+    "gate": "an entry gate or side door. People and packages there matter.",
 }
 JUDGED = {"type": "object", "properties": {
     "words": {"type": "string"}, "not_news": {"type": "boolean"},
@@ -1461,10 +1469,13 @@ class ConfigPage:
                 if not _older(self._worlds()[house_id].version, CAMERA_SETUP):
                     # Each camera's doors, zones, and messages, set on this page. They only
                     # narrow: Home Assistant decides which kinds are on, and logs each change.
-                    knows_none = not _older(self._worlds()[house_id].version, CAMERA_PURPOSE)
+                    version = self._worlds()[house_id].version
+                    knows_none = not _older(version, CAMERA_PURPOSE)
+                    newer = not _older(version, CAMERA_NEWER)
+                    setups = {n: s if newer else {**s, "rules": for_older(s["rules"])}
+                              for n, s in self.cameras.setups().items() if n in names}
                     await self._send_house(house_id, {"type": "camera_setup", "cameras": {
-                        n: s for n, s in self.cameras.setups().items()
-                        if n in names and (s["rules"] or knows_none)}})
+                        n: s for n, s in setups.items() if s["rules"] or knows_none}})
                 if not _older(self._worlds()[house_id].version, CAMERA_ZONES):
                     await self._send_house(house_id, {"type": "camera_zones", "zones": {
                         n: self.cameras.zones.get(n, []) for n in names}})

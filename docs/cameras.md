@@ -31,13 +31,34 @@ On BRAM's page, **Settings > Cameras** shows each camera as a tile: its picture,
 | Driveway | People, and a car that pulls in and stays at least 30 seconds | Your own cars parked, cars driving past, animals |
 | Yard or outside | People | Cars and animals |
 | Inside | Only a person while everyone is away | Everything while someone is home, and pets |
+| Back yard: no one should be here | A person Frigate does not know, any time, at once, even in quiet hours. Family only while everyone is away or at night | Family by day, animals |
+| Baby room | A person Frigate does not know, at once; crying, if Frigate listens for it (below); anyone while everyone is away | The parents Frigate knows, pets |
+| Garage, inside | A person while everyone is away, at night, or at an open door | Cars parked inside, you working in there by day |
+| Pool | Anyone at all, any time, at once, even in quiet hours | Animals |
+| Side gate or entry | People and packages, like a front door | Animals |
 | Don't tell me | Nothing | Everything. Frigate still records it |
 
-Until you choose, each camera uses what its name suggests, marked **(suggested)**: a doorbell or porch is a front door, a garage or driveway is a driveway, a bedroom or kitchen is inside, and anything else is the yard.
+Until you choose, each camera uses what its name suggests, marked **(suggested)**: a baby or nursery camera is a baby room, a pool is a pool, a back yard is the back yard, a gate is a side gate, a doorbell or porch is a front door, a garage or driveway is a driveway, a bedroom or kitchen is inside, and anything else is the yard.
 
 **Always told at once,** on a front door, driveway, or yard camera: a person while everyone BRAM can see is away, a person at a door that is open or unlocked, and a person at night. These ignore quiet hours. On an inside camera, only a person while everyone is away.
 
 "People" means people Frigate does not know. With face recognition on in Frigate, someone it names is told only when one of the always-told rules applies; without it, every person is unknown.
+
+### Crying
+
+A baby room camera tells you when Frigate hears crying. Frigate does not listen for it unless you ask, so in Frigate's settings for that camera:
+
+```yaml
+cameras:
+  nursery:            # your camera's name
+    audio:
+      enabled: true
+      listen:
+        - crying      # babies crying, sobbing, and whimpering
+        - speech
+```
+
+Frigate needs the camera's audio stream for this; see [Frigate's audio detection](https://docs.frigate.video/configuration/audio_detectors). BRAM tells you once each time Frigate reports crying, at once and even in quiet hours, and your model does not look first: there is nothing to see in a sound. If Frigate does not hear it, BRAM is never told. Test it once with a recording of a baby crying near the camera.
 
 **One switch in Home Assistant.** Camera messages are off until you turn them on: **Settings > Devices & services > BRAM > Configure > What BRAM watches > Cameras > What to tell me > Camera messages**. What a camera is for only narrows that switch (rule A10). Home Assistant writes each change from BRAM's page to its log, and shows what each camera is set to under **See one camera**.
 

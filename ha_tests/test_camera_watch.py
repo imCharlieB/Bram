@@ -382,3 +382,32 @@ async def test_a_newer_event_on_a_busy_camera_never_loses_one_waiting_for_the_mo
     await hass.async_block_till_done()
     assert env.texts() == ["Someone at porch, and it's night."]
     assert env.decided[-1] == ("porch", "e1", True, "Someone at porch, and it's night.")
+
+
+async def test_a_back_yard_a_pool_and_a_babys_crying(env):
+    """Purposes from BRAM's page: a stranger in the back yard at once, even in quiet hours, and
+    family only at night; anyone at the pool; crying, heard not seen, never waits for a look."""
+    # Camera messages on in Home Assistant: every kind; each camera's purpose narrows it.
+    await env.start(camera_away=True, camera_night=True, camera_door=True,
+                    quiet_from="00:00:00", quiet_to="23:59:00")
+    env.watch.from_page({
+        "yard": {"doors": [], "zones": [], "rules": ["camera_away", "camera_door",
+                                                     "camera_night", "camera_private"]},
+        "pool": {"doors": [], "zones": [], "rules": ["camera_anyone"]},
+        "nursery": {"doors": [], "zones": [], "rules": ["camera_away", "camera_private",
+                                                        "camera_crying"]}}, [])
+    env.watch.judged = {"yard", "pool", "nursery"}
+    await env.see("yard", {**event(1, who="Alex"), "description": "Alex mows."})
+    assert env.calls == []  # family by day
+    await env.see("yard", {**event(2), "description": "A man by the fence."})
+    env.now += datetime.timedelta(minutes=3)  # not the same moment as the yard
+    await env.see("pool", {**event(3, who="Alex", at=env.now), "description": "Alex swims."})
+    env.now += datetime.timedelta(minutes=3)
+    await env.see("nursery", event(4, "crying", at=env.now))  # no picture to wait for
+    assert env.texts() == [
+        "A person Frigate does not know at yard, where no one should be. A man by the fence.",
+        "Alex at pool. Alex swims.", "Crying at nursery."]
+    env.night = True
+    env.now += datetime.timedelta(hours=1)
+    await env.see("yard", {**event(5, who="Alex", at=env.now), "description": "Alex."})
+    assert env.texts()[-1] == "Alex at yard, and it's night. Alex."

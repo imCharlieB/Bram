@@ -31,7 +31,8 @@ _LOGGER = logging.getLogger(__name__)
 CHANNEL = "cameras"
 # The kinds of camera message, each turned on only in Home Assistant.
 CAMERA_RULES = ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package",
-                "camera_car")
+                "camera_car", "camera_anyone", "camera_private", "camera_crying")
+NEWER_RULES = ("camera_anyone", "camera_private", "camera_crying")  # Home Assistant 0.94 on
 DOOR = re.compile(r"(lock|binary_sensor|cover)\.[a-z0-9_]{1,200}")
 EVERY = 10  # seconds between looks at Frigate's events
 CONFIG_EVERY = 600  # cameras added in Frigate show up within ten minutes
@@ -53,6 +54,14 @@ PURPOSES: dict[str, tuple[str, ...]] = {
     "drive": ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_car"),
     "yard": ("camera_away", "camera_door", "camera_night", "camera_stranger"),
     "inside": ("camera_away",),
+    # A back yard: no one should be there. A stranger at once, any time; family only while
+    # everyone is away or at night.
+    "private": ("camera_away", "camera_door", "camera_night", "camera_private"),
+    # A baby's room: a stranger at once, and crying, which Frigate must listen for.
+    "baby": ("camera_away", "camera_private", "camera_crying"),
+    "garage": ("camera_away", "camera_door", "camera_night"),
+    "pool": ("camera_anyone",),
+    "gate": ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package"),
     "off": (),
 }
 INSIDE = re.compile(r"\b(?:bed ?room|bedroom|living|kitchen|nursery|office|hall|inside|indoor|"
@@ -130,6 +139,14 @@ def place(camera: str) -> str:
 def suggest(camera: str) -> str:
     """What a camera is most likely for, from its name, until the owner chooses."""
     name = place(camera)
+    if re.search(r"\b(?:baby|nursery|crib|infant)\b", name):
+        return "baby"
+    if re.search(r"\bpool\b", name):
+        return "pool"
+    if re.search(r"\b(?:back ?yard|backyard)\b", name):
+        return "private"
+    if re.search(r"\bgate\b", name):
+        return "gate"
     if re.search(r"\b(?:door|doorbell|bell|porch|entry|front)\b", name):
         return "door"
     if INSIDE.search(name):
@@ -142,6 +159,11 @@ def suggest(camera: str) -> str:
 def purpose_of(rules: list[str]) -> str:
     """Which purpose a list of messages is, or custom for one set up before purposes."""
     return next((p for p, r in PURPOSES.items() if set(r) == set(rules)), "custom")
+
+
+def for_older(rules: list[str]) -> list[str]:
+    """A Home Assistant before 0.94 does not know the newer kinds: without them."""
+    return [r for r in rules if r not in NEWER_RULES]
 
 
 def describe(event: dict[str, Any]) -> str:

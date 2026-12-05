@@ -26,10 +26,16 @@ from .teller import EACH_TIME, Teller
 
 _LOGGER = logging.getLogger(__name__)
 RULES = ("camera_away", "camera_door", "camera_night", "camera_stranger", "camera_package",
-         "camera_car")
+         "camera_car", "camera_anyone", "camera_private", "camera_crying")
+# Newer kinds are on with Camera messages for those who turned it on before they came: the
+# purpose chosen for each camera on BRAM's page still decides which it sends.
+LATER = {"camera_anyone": "camera_away", "camera_private": "camera_away",
+         "camera_crying": "camera_away"}
 SAID = {"camera_away": "a person while everyone is away", "camera_door": "a person at an open "
         "or unlocked door", "camera_night": "a person at night", "camera_stranger": "a person "
-        "Frigate does not know", "camera_package": "a package", "camera_car": "a car"}
+        "Frigate does not know", "camera_package": "a package", "camera_car": "a car",
+        "camera_anyone": "anyone, any time", "camera_private": "a person Frigate does not "
+        "know, any time, at once", "camera_crying": "crying"}
 
 
 def describe_setup(setup: dict) -> str:
@@ -42,7 +48,9 @@ def describe_setup(setup: dict) -> str:
         "doors: " + (", ".join(setup.get("doors") or []) or "none")])
 # A person while everyone is away, at an open or unlocked door, or at night; or what the
 # model says looks like a break-in (alarm).
-URGENT = ("camera_away", "camera_door", "camera_night", "camera_alarm")
+URGENT = ("camera_away", "camera_door", "camera_night", "camera_alarm", "camera_anyone",
+          "camera_private", "camera_crying")
+SOUNDS = ("crying",)  # heard, not seen: nothing for the model to look at
 OPEN = {"on": "open", "open": "open", "opening": "opening", "unlocked": "unlocked",
         "unlocking": "unlocking"}
 DEFAULT_REPEAT = 30  # minutes before the same thing on the same camera is news again
@@ -97,7 +105,7 @@ class CameraWatch:
         self._hass, self._away, self._night, self._note = hass, away, night, note
         self._teller = teller or Teller(hass, entry)
         options = entry.options
-        self._on = {r for r in RULES if options.get(r)}
+        self._on = {r for r in RULES if options.get(r, options.get(LATER.get(r, r)))}
         # For each camera: the doors it looks at, the Frigate zones that count, and its rules.
         self._setup: dict[str, dict] = dict(options.get("camera_setup", {}))
         # Set on BRAM's page, once the server sends it. It can only narrow what is turned on
@@ -187,7 +195,8 @@ class CameraWatch:
         """Which rule this event meets, and what to say. The most urgent first."""
         setup = self.setup(event["camera"])
         rules = setup.get("rules")
-        on = self._on & set(RULES if rules is None else rules)
+        # A camera with no purpose chosen sends the kinds every camera had before purposes.
+        on = self._on & set(RULES[:6] if rules is None else rules)
         zones = set(setup.get("zones") or [])
         if zones and not zones & set(event["zones"]):
             return None  # not in a zone that counts, such as the sidewalk
@@ -200,12 +209,19 @@ class CameraWatch:
                 return "camera_door", f"{someone} at {camera}, and {door}."
             if "camera_night" in on and self._night():
                 return "camera_night", f"{someone} at {camera}, and it's night."
+            if "camera_anyone" in on:
+                return "camera_anyone", f"{someone} at {camera}."
+            if "camera_private" in on and not who:
+                return "camera_private", (f"A person Frigate does not know at {camera}, where "
+                                          "no one should be.")
             if "camera_stranger" in on and not who:
                 return "camera_stranger", f"A person Frigate does not know at {camera}."
         if label == "package" and "camera_package" in on:
             return "camera_package", f"A package at {camera}."
         if label == "car" and "camera_car" in on:
             return "camera_car", f"A car at {camera}."
+        if label in SOUNDS and "camera_crying" in on:
+            return "camera_crying", f"Crying at {camera}."
         return None
 
     async def weigh(self, camera: str, event: dict) -> None:
@@ -238,7 +254,8 @@ class CameraWatch:
                 self._decided(camera, event["id"], False, "A car driving past")
                 return  # gone already: it drove past
         rule, text = found
-        if camera in self.judged and not event.get("description"):
+        label = event["label"]
+        if camera in self.judged and not event.get("description") and label not in SOUNDS:
             # Wait for the model's look, but not for long; urgent ones for less (C6).
             wait = LOOK_WAIT if rule in URGENT else JUDGE_WAIT
             self._pending[event["id"]] = event

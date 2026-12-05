@@ -406,7 +406,7 @@ class BramOptionsFlow(OptionsFlowWithReload):
                 **{k: v for kind in OPEN_TYPES for k, v in switch(kind, True).items()},
                 **switch("open_night"), **switch("open_climate")}), {"collapsed": False}),
             vol.Required("away"): section(vol.Schema({
-                **switch("away"), **switch("motion_away"), **switch("cooking_on")}),
+                **switch("away"), **switch("motion_away"), **switch("cooking_on", True)}),
                 {"collapsed": False}),
             vol.Required("learned"): section(vol.Schema({
                 **switch("unusual")}), {"collapsed": False}),

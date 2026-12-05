@@ -364,7 +364,8 @@ async def test_recommended_setup(hass, server):
         "offline": False, "share_history": True, "summary": True})
     await reconnected(hass, entry)
     assert entry.options["entities"] == [LOCK] and entry.options["digest"] == "08:00:00"
-    assert entry.runtime_data.rules._on == {"night", "left_open"}
+    # A stove is watched once shared, unless turned off.
+    assert entry.runtime_data.rules._on == {"night", "left_open", "cooking_on"}
     # Again, changing only what is asked, and keeping what was set elsewhere.
     hass.config_entries.async_update_entry(entry, options={
         **entry.options, "night_from": "23:30:00", "away": True})
@@ -468,7 +469,8 @@ async def test_watch_page(hass, server):
     flat = {k: v for part in watch.values() for k, v in part.items()}
     assert flat.items() <= entry.options.items() and entry.options["entities"] == []
     assert "locks" not in entry.options and entry.options["open_windows"] is True
-    assert entry.runtime_data.rules._on == {"night", "left_open"}
+    # A stove is watched once shared, unless turned off.
+    assert entry.runtime_data.rules._on == {"night", "left_open", "cooking_on"}
     await hass.services.async_call(
         "button", "press", {"entity_id": "button.bram_allow_stopped_messages"}, blocking=True)
     await hass.config_entries.async_unload(entry.entry_id)
