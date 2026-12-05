@@ -25,7 +25,8 @@ from .outbox import Outbox
 from .printer_watch import PrinterWatch
 from .problem_watch import ProblemWatch
 from .security_watch import SecurityWatch
-from .shared import disabled, missing
+from .shared import disabled, missing, shared
+from .stove_watch import StoveWatch
 from .suggestions import Suggestions
 from .teller import Teller
 from .thoughts import Thoughts
@@ -69,6 +70,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     incidents = Incidents(feed.note)
     feed.rules = HouseRules(hass, entry, feed.note, feed.teller, feed.send_watching, incidents)
     entry.async_on_unload(await feed.rules.start())
+    # The oven preheated, told once each time; for any stove shared.
+    entry.async_on_unload(StoveWatch(hass, entry, lambda: shared(hass, entry.options),
+                                     feed.note).start())
     # A tap on Approve for the oven: checked again there, and only once (A4, A16).
     entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action",
                                                 feed.oven.answered))

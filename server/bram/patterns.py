@@ -170,6 +170,8 @@ def run_state(state: str, name: str, kind: str) -> str:
         return "unknown"
     if kind == "cooking" and NOT_COOKING.search(name):
         return "stop"
+    if kind == "cooking" and said == "active":  # an oven on says active, such as a Samsung's
+        return f"run:{said}"
     if STOPPED.search(said):
         return "stop"
     if RUNS.search(said) or said == "on" and (kind in ("appliance", "cooking")

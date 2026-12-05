@@ -1343,7 +1343,7 @@ const NOT_COOKING = /smart control|child lock|lamp|light|door|pan detected|hot s
 function cookingNow(devices) {
   const parts = devices.filter((d) => d.kind === "cooking");
   const on = parts.filter((d) => /^(sensor|binary_sensor)\./.test(d.id) && !NOT_COOKING.test(d.name)
-    && /\b(on|running|run|cooking|baking|broiling|preheat\w*|heating|roasting|grilling|warming)\b/i.test(d.says || "")
+    && /\b(on|active|running|run|cooking|baking|broiling|preheat\w*|heating|roasting|grilling|warming)\b/i.test(d.says || "")
     && !/\b(not running|off|idle|ready|finished|done|paused|stopped|standby|complete\w*|end)\b/i.test(d.says || ""));
   // Named for people: "Burner 3", "Cooktop", "Oven", not the whole device name each time.
   const words = parts.length ? parts.map((d) => d.name.split(" ")) : [];

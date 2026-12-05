@@ -13,7 +13,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 NAMED = re.compile(r"(?:^|[^a-z])(?:range|stove|oven|ovens|cooktop|hob|cooker)(?:[^a-z]|$)", re.I)
-RUNS = re.compile(r"\b(?:on|running|run|cooking|baking|broiling|preheat\w*|heating|roasting|"
+RUNS = re.compile(r"\b(?:on|active|running|run|cooking|baking|broiling|preheat\w*|heating|roasting|"
                   r"grilling|warming|keep warm)\b")
 STOPPED = re.compile(r"\b(?:not running|off|idle|ready|finished|done|paused|stopped|standby|"
                      r"complete\w*|end)\b")

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.97.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- **The oven preheated.** Your phone is told once each time the oven comes up to temperature: "Samsung Range is preheated to 350°F."
+- Fixed: an oven that says **active** while on, as a Samsung range does, now counts as on, for the stove left on, the Kitchen on Home, and how long it usually runs. Before, only its burners counted.
 ## 0.96.0
 
 Update the BRAM Server (pull the new image), then press Ctrl+F5. Home Assistant needs no update.

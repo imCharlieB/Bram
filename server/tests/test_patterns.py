@@ -141,3 +141,5 @@ def test_a_cooking_appliance_runs_only_by_its_state():
     assert run_state("on", "Samsung Range Lamp", "cooking") == "stop"
     assert run_state("on", "Samsung Range Smart Control", "cooking") == "stop"
     assert run_state("on", "Samsung Range Burner 1 hot surface", "cooking") == "stop"
+    assert run_state("active", "Samsung Range Machine state", "cooking") == "run:active"
+    assert run_state("active", "Alarm panel", "other") == "stop"  # only an oven's active
