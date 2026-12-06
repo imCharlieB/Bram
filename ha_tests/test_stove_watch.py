@@ -31,7 +31,9 @@ async def stove(hass):
     calls = async_mock_service(hass, "notify", "mobile_app_phone")
     entry = MockConfigEntry(domain="bram", options={"phones": ["mobile_app_phone"],
                                                     "entities": ["sensor.range_machine_state"]})
-    stop = StoveWatch(hass, entry, lambda: ["sensor.range_machine_state"]).start()
+    notes = []
+    stop = StoveWatch(hass, entry, lambda: ["sensor.range_machine_state"],
+                      lambda *a: notes.append(a)).start()
 
     async def say(object_id, value, **attrs):
         domain, label = PARTS[object_id]
@@ -39,13 +41,13 @@ async def stove(hass):
                               {"friendly_name": f"Kitchen Range {label}", **attrs})
         await hass.async_block_till_done()
 
-    yield say, calls
+    yield say, calls, notes
     stop()
     cooking.ENTITIES.clear()
 
 
 async def test_the_oven_preheated_is_told_once(stove):
-    say, calls = stove
+    say, calls, notes = stove
     await say("range_burner_3_state", "running")  # a burner is not the oven
     await say("range_temperature", "350", unit_of_measurement="°F")
     assert calls == []
@@ -62,6 +64,8 @@ async def test_the_oven_preheated_is_told_once(stove):
     assert len(calls) == 1  # once each time it cooks
     await say("range_machine_state", "idle")
     await say("range_cavity_state", "ready")
+    # Over once the oven is off: nothing reads "preheated" as still going.
+    assert notes[-1][1:3] == ("closed", "The oven is off")
     await say("range_temperature", "unknown")
     # The next time, with no temperature to read: preheating to cooking is enough.
     await say("range_machine_state", "active")

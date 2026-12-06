@@ -273,7 +273,7 @@ With history off, **Climate** has **Turn on history**, which goes to the History
 Off until you turn it on: **Settings > Model > Let BRAM think on its own**. Then BRAM's model looks over your home every 15 minutes, and about 2 minutes after a door, lock, or person changes, never more often than every 5 minutes. It sees what chat sees: your shared devices, who is home, rooms, what is unusual for the hour, heating or cooling working harder, findings confirmed in the last 6 hours, and what it thought and told before. A device's live state always wins over an older finding.
 
 - **What it thinks** shows on Home under **I noticed**, marked **(a guess)** when it inferred it rather than saw it. The front of the brain glows while it thinks. Ask in chat: "What are you thinking?"
-- **What it thinks is worth telling you** goes to your phone as **BRAM thinks**: an ordinary message, sent at once or not at all. Quiet hours hold it back, at most one an hour and 6 a day go out, the same thing is not told twice in 12 hours, and [learned quieting](watching.md#learned-by-itself) tells you less about what keeps coming to nothing.
+- **What it thinks is worth telling you** goes to your phone as **BRAM thinks**: an ordinary message, sent at once or not at all. Only something wrong, risky, or that you must act on counts; normal life, such as cooking or lights on, never does. Before anything is sent, BRAM reads the house again and your model checks the message is still true and worth interrupting you for; if not, or if it cannot check, nothing is sent and the thought shows on Home marked why. The stove and the cameras have their own checks, so thinking never messages about them. Quiet hours hold it back, at most one an hour and 6 a day go out, the same thing is not told twice in 12 hours, and [learned quieting](watching.md#learned-by-itself) tells you less about what keeps coming to nothing.
 - **It never acts.** It cannot turn, lock, or open anything, and safety alerts never depend on it. Its words are only a message.
 - **The model you chose does the thinking.** With your own model, nothing leaves your network. With a cloud model, a summary of your home goes to that service every time it thinks.
 - Needs Home Assistant's BRAM and the server both on 0.79.0 or later for the phone messages.
@@ -288,7 +288,7 @@ Off until you turn it on: **Settings > Model > Let BRAM ask me questions**. BRAM
 | About a device that has not reported for 3 days or more | Still using it, or not any more | Not any more: BRAM leaves it out of chat from then on |
 | Which room a device is in, when Home Assistant has none for it | The room, such as "the den" | BRAM uses that room in chat, so "anything on in the den?" finds it. Home Assistant is not changed |
 
-When it has questions, Home shows how many above the chat, with three ways to answer:
+When it has questions, Home shows how many: under the brain in the Command look, or above the chat in the Classic one, with three ways to answer:
 
 - **Answer here**: the first question appears in the chat. Answer it like any message.
 - **Ask out loud**: BRAM says each question, then listens for about 8 seconds by itself. Tap the microphone when you are done. Needs hearing and speaking set up under **Settings > Voice**.

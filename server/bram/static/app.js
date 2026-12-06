@@ -1275,6 +1275,7 @@ async function startQuestions(via) {
   $("questions-bar").hidden = true;
   if (via === "telegram") return say("chat-message", reply.text, "good");
   bubble("assistant", reply.text);
+  deck.say(reply.text);  // the brain screen shows it too
   questionsVoice = via === "voice" && reply.asking;
   if (questionsVoice) speakThenListen(reply.text);
   else $("chat-text").focus();
@@ -1475,9 +1476,11 @@ function setLook(look) {
   if (command) {
     $("slot-chat").append($("chat-form"), $("aloud-box"));
     $("slot-message").append($("chat-message"));
+    $("thought").append($("questions-bar"));  // BRAM's questions, under the brain
     $("slot-start").append($("start"));
   } else {
     $("chat-log").after($("chat-form"), $("aloud-box"), $("chat-message"));
+    $("chat-log").before($("questions-bar"));
     $("hero").after($("alerts-panel"), $("chat"), $("start"));
   }
   for (const chip of document.querySelectorAll("#looks button")) chip.classList.toggle("on", chip.dataset.look === (command ? "command" : "classic"));

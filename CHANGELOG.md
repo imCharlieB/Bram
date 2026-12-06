@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.99.2
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.
+
+- **BRAM's thinking checks before it sends.** It reads the house again, and your model must agree the message is still true and worth interrupting you for; otherwise nothing is sent. Normal life, such as cooking, is never news, and thinking no longer messages about the stove, which has its own checks. Before, it sent things like "the stove was preheated earlier, check it is off" long after the oven was off.
+- The oven's "preheated" is over once the oven turns off, so nothing reads it as still going.
+- **BRAM's questions show under the brain** in the Command look. Before, they only showed in the Classic look's chat, so they were never seen.
 ## 0.99.1
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.

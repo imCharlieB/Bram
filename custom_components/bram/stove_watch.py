@@ -62,7 +62,9 @@ class StoveWatch:
                       and OVEN.search(s.name.removeprefix(name))
                       and cooking.running(p, s.name, s.state) for p in parts)
         if not oven_on:
-            self._told.discard(device_id)  # off: the next time is news again
+            if device_id in self._told:  # off: over, and the next time is news again
+                self._told.discard(device_id)
+                self._note(f"stove:{device_id}", "closed", "The oven is off", "rules", "low")
             return
         if device_id in self._told:
             return

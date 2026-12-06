@@ -32,6 +32,8 @@ BRAM is the brain of the house: it monitors and protects it. Its job: **notice**
 |---|---|---|
 | Pairing, live state, rooms, people, media, pictures | ✅ | [Devices](settings.md#devices) |
 | Recommended setup and suggestions | ✅ | [Configuration](settings.md#configuration) |
+| Setup guide on BRAM's page: one question at a time, room by room, set in BRAM and Home Assistant | ✅ 0.99 | [The setup guide](guide.md#1-the-setup-guide) |
+| Setup by talking: say "help me set up" and BRAM asks the same questions with you in the conversation, out loud too, and sets it all when you say yes in the Home Assistant app or enter your password on its page. No link, no Approve message | ⬜ | |
 | Leak, smoke, CO, gas, and heat alerts that repeat until acknowledged | ✅ | [Watching](watching.md#how-bram-watches-your-home) |
 | Lock and door rules, silent sensors | ✅ | [Watching](watching.md#how-bram-watches-your-home) |
 | Home Assistant security check, every 10 minutes or when asked | ✅ | [Security check](watching.md#security-check) |

@@ -3,7 +3,16 @@ import json
 import pytest
 
 from bram.models.base import ModelError, Reply
-from bram.thinking import AFTER_CHANGE, EVERY, MIN_GAP, SCHEMA, TELL_GAP, Thinker, read
+from bram.thinking import (
+    AFTER_CHANGE,
+    CHECK_SCHEMA,
+    EVERY,
+    MIN_GAP,
+    SCHEMA,
+    TELL_GAP,
+    Thinker,
+    read,
+)
 
 
 class Settings:
@@ -18,8 +27,16 @@ class Settings:
 class Model:
     def __init__(self, answers):
         self.answers, self.seen, self.schemas = list(answers), [], []
+        self.checks = []  # answers to the check before sending; true and worth it unless said
 
     async def chat(self, messages, tools=None, schema=None):
+        if schema is CHECK_SCHEMA:
+            self.checked = messages[-1].content
+            answer = self.checks.pop(0) if self.checks else {"true": True, "worth": True,
+                                                             "why": "ok"}
+            if isinstance(answer, Exception):
+                raise answer
+            return Reply(json.dumps(answer))
         self.seen.append(messages)
         self.schemas.append(schema)
         answer = self.answers.pop(0)
@@ -145,6 +162,10 @@ async def test_camera_sightings_are_left_to_the_cameras():
         "The garage camera is offline, and a silver car is parked in the driveway.",
         "The kitchen humidity is still high at 70.7%. Also, a cat is currently on the bed in the "
         "Master Bedroom.",
+        # The stove has its own checks: left on, preheated, running far longer than usual.
+        "The kitchen stove is currently cooking on one burner.",
+        "The Samsung stove was reported preheated to 345°F earlier; please ensure it is turned off "
+        "if not in use.",
     ]
     env = Env([answer(("x", "saw"), tell=text, about="front door") for text in sent_before]
               + [answer(("y", "saw"), tell="The garage door has been open since 9 PM.",
@@ -163,3 +184,28 @@ def test_reading_the_answer():
     assert read('{"thoughts": [{"text": "a\\u0007b", "kind": "odd"}], "tell": "", '
                 '"about": "x"}') == ([{"text": "a b", "kind": "guess"}], "", "")
     assert read("[]") == ([], "", "")
+
+
+async def test_it_checks_again_before_it_sends():
+    """The house read again: not true now, not worth it, or not checkable, and nothing is sent."""
+    said = "The stove was preheated earlier; please check it is off."
+    env = Env([answer(("x", "saw"), tell=said, about="stove check")] * 4)
+    from bram.thinking import SIGHTING
+    assert SIGHTING.search(said)  # the stove's own checks tell about the stove
+    other = "The garage door has been open since 9 PM."
+    env = Env([answer(("x", "saw"), tell=other, about="garage door")] * 4)
+    env.model.checks = [{"true": False, "worth": True, "why": "it is closed now"},
+                        {"true": True, "worth": False, "why": "normal"},
+                        ModelError("down")]
+    for _ in range(3):
+        await env.thinker.think("h")
+        env.now += TELL_GAP
+    assert env.sent == []
+    held = [t["text"] for t in env.thinker.recent("h", 10) if t["text"].startswith("Not sent")]
+    assert held[:3] == [f"Not sent, it could not be checked: {other}",
+                        f"Not sent, it is not worth interrupting you for: {other}",
+                        f"Not sent, it is not true now: {other}"]
+    assert "Garage door: open since 9 PM" in env.model.checked  # checked against the house now
+    await env.thinker.think("h")
+    assert [s[1] for s in env.sent] == [other]  # true and worth it: sent
+
