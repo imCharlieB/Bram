@@ -158,6 +158,9 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 #hud-climate polyline { fill: none; stroke-width: 1.8; }
 #hud-climate .inside { stroke: var(--hud); filter: drop-shadow(0 0 3px var(--hud)); }
 #hud-climate .outside { stroke: var(--hud-warn); stroke-dasharray: 4 3; }
+#hud-climate .said { stroke: #8cffa0; stroke-dasharray: 1 3; }
+#hud-climate .place0 { stroke: #b88cff; }
+#hud-climate .place1 { stroke: #ff7ad9; }
 #hud-climate .row { font-size: .76rem; }
 
 #house { height: 150px; display: grid; place-items: center; overflow: hidden; perspective: 600px; }

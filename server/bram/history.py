@@ -422,7 +422,8 @@ class History:
         return [found[k] for k in sorted(found, key=lambda k: (-k[0].toordinal(), k[1]))]
 
     def series(self, house_id: str, hours: int = 24) -> list[dict]:
-        """Each hour: outside, and the average of the temperature sensors inside."""
+        """Each hour: outside, the average of the temperature sensors inside, what the weather
+        says when the yard's own sensors give outside, and each outbuilding, such as the shed."""
         start = (int(self._clock() // HOUR) - hours + 1) * HOUR
         rows = self._db.execute(
             "SELECT r.at / 3600 * 3600 AS hour, d.entity_id, d.name, d.area, d.kind, "
@@ -431,7 +432,8 @@ class History:
             "AND d.metric = '' AND (d.kind = 'temperature' OR d.entity_id LIKE 'weather.%') "
             "GROUP BY hour, d.id", (house_id, start)).fetchall()
         found: dict[int, dict] = {start + i * HOUR: {"at": start + i * HOUR, "outside": None,
-                                                     "inside": [], "yard": [], "weather": None}
+                                                     "inside": [], "yard": [], "weather": None,
+                                                     "places": {}}
                                   for i in range(hours)}
         for row in rows:
             if (slot := found.get(row["hour"])) is None:
@@ -440,8 +442,9 @@ class History:
                 slot["weather"] = round(row["value"], 1)
             elif outdoors(row["name"], row["area"]):
                 slot["yard"].append(row["value"])  # outside, not part of the inside average
-            elif outbuilding(row["name"], row["area"]):
-                continue  # a shed or a garage is not the house: shown on its own
+            elif place := outbuilding(row["name"], row["area"]):
+                # a shed or a garage is not the house: shown on its own
+                slot["places"].setdefault(place[:20], []).append(row["value"])
             else:
                 slot["inside"].append(row["value"])
         for s in found.values():
@@ -449,7 +452,9 @@ class History:
             s["outside"] = (round(sum(s["yard"]) / len(s["yard"]), 1) if s["yard"]
                             else s["weather"])
         return [{"at": s["at"], "outside": s["outside"],
-                 "inside": round(sum(s["inside"]) / len(s["inside"]), 1) if s["inside"] else None}
+                 "weather": s["weather"] if s["yard"] else None,
+                 "inside": round(sum(s["inside"]) / len(s["inside"]), 1) if s["inside"] else None,
+                 "places": {name: round(sum(v) / len(v), 1) for name, v in s["places"].items()}}
                 for s in found.values()]
 
     def compare(self, house_id: str, days: int = 7) -> list[dict]:

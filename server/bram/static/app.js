@@ -1824,16 +1824,20 @@ function showNoticed(brain) {
 
 function showClimate(brain) {
   const inside = brain.series.map((s) => s.inside), outside = brain.series.map((s) => s.outside);
-  const known = [...inside, ...outside].filter((v) => v !== null);
+  // What the weather says, only when the yard's own sensors give out: its own ring and line.
+  const said = brain.series.map((s) => s.weather ?? null);
+  const places = (brain.places || []).slice(0, 2), hues = ["violet", "pink"];
+  const placeLines = places.map((p) => brain.series.map((s) => s.places?.[p.name] ?? null));
+  const known = [...inside, ...outside, ...said, ...placeLines.flat()].filter((v) => v !== null && v !== undefined);
   $("climate-pane").hidden = brain.history && !known.length && !brain.climate.length;
   $("climate-start").hidden = brain.history;
   if ($("climate-pane").hidden) return;
   const last = (list) => [...list].reverse().find((v) => v !== null && v !== undefined);
-  const out = last(outside), inn = last(inside);
+  const out = last(outside), inn = last(inside), weather = last(said);
   // One dial: out on the outside ring, the house, then an outbuilding such as the shed. The
   // house in the middle, the others beside it in their rings' colors.
-  const places = (brain.places || []).slice(0, 2), hues = ["violet", "pink"];
-  deck.weather(out ?? null, [[out ?? null, "warn"], [inn ?? null, "sky"], ...places.map((p, i) => [p.value, hues[i]])]);
+  deck.weather(out ?? null, [[out ?? null, "warn"], ...(weather === undefined ? [] : [[weather, "green"]]),
+    [inn ?? null, "sky"], ...places.map((p, i) => [p.value, hues[i]])]);
   $("temp-in").textContent = inn === undefined ? "--" : `${Math.round(inn)}°`;
   const side = [[out, "Out", "var(--hud-warn)"], ...places.map((p, i) => [p.value, p.name, ["#b88cff", "#ff7ad9"][i]])]
     .filter(([v]) => v !== undefined && v !== null).map(([v, name, hue]) => {
@@ -1848,7 +1852,8 @@ function showClimate(brain) {
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("preserveAspectRatio", "none");
   const low = Math.min(...known) - 1, high = Math.max(...known) + 1;
-  for (const [values, kind] of [[outside, "outside"], [inside, "inside"]]) {
+  for (const [values, kind] of [[outside, "outside"], [said, "said"], [inside, "inside"],
+    ...placeLines.map((values, i) => [values, `place${i}`])]) {
     const points = values.map((v, i) => v === null ? null : `${(i / Math.max(1, values.length - 1)) * 300},${46 - ((v - low) / (high - low || 1)) * 42 - 2}`).filter(Boolean);
     if (points.length < 2) continue;
     const path = document.createElementNS(NS, "polyline");

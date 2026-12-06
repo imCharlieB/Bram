@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.100.1
+
+Update the BRAM Server (pull the new image).
+
+- **A ring for the weather.** With your own yard sensors and a weather entity both shared, the climate dial has a green ring for what the weather says, beside your yard's. It is never averaged in. The graph beside the dial now has a line for each ring in its color: outside, the weather, inside, and the shed.
+
 ## 0.100.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

@@ -109,7 +109,7 @@ const deck = (() => {
   function colors() {
     const style = getComputedStyle(document.body);
     const read = (name) => style.getPropertyValue(name).trim();
-    color = { main: read("--hud") || "#2fe6ff", dim: read("--hud-dim"), warn: read("--hud-warn"), bad: read("--hud-bad"), text: read("--hud-text"), sky: "#7ad7ff", violet: "#b88cff", pink: "#ff7ad9" };
+    color = { main: read("--hud") || "#2fe6ff", dim: read("--hud-dim"), warn: read("--hud-warn"), bad: read("--hud-bad"), text: read("--hud-text"), sky: "#7ad7ff", violet: "#b88cff", pink: "#ff7ad9", green: "#8cffa0" };
     const hues = [color.main, color.main, color.sky, color.violet, color.pink, "#ffffff"];
     threads = Array.from({ length: 150 }, () => ({ a: Math.random() * TAU, len: .55 + Math.random() * .9, bend: (Math.random() - .5) * 1.4, ph: Math.random() * 6, sp: .2 + Math.random() * .6, color: hues[Math.floor(Math.random() * hues.length)], width: .4 + Math.random() * 1.3 }));
   }

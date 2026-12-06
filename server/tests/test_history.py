@@ -247,7 +247,9 @@ def test_yard_sensors_are_outside_not_inside(env):
     assert row["inside"] == 70 and row["outside"] == 42  # the yard's own
     env.say("weather.home", "other", "sunny", values={"now": 50.0, "unit": "F"})
     env.minutes(130)
-    assert env.h.series("h1", 1)[0]["outside"] == 42  # the yard's own sensors beat the weather
+    last = env.h.series("h1", 1)[0]
+    assert last["outside"] == 42  # the yard's own sensors beat the weather
+    assert last["weather"] == 50  # what the weather says: its own line, never averaged in
 
 
 def test_a_reading_far_from_its_usual_hour_is_unusual(env):
@@ -355,3 +357,4 @@ def test_a_shed_is_not_the_house(env):
         env.minutes(20)
     last = [s for s in env.h.series("h1") if s["inside"] is not None][-1]
     assert last["inside"] == 72.0 and last["outside"] is None
+    assert last["places"] == {"Shed": 95.0}  # its own line on the graph
