@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.101.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- **Reminders.** Say "remind me in an hour to take the turkey out" or "remind me at 9 PM to lock up" in chat. BRAM reads the time itself, says it back, and your phones get it then, even in quiet hours. A restart or an update does not lose them. List and cancel them in chat or under **Messages > Reminders**.
+- **Watches in your own words.** Say "tell me if the garage is open after 10 PM" or "tell me if the shed goes over 90". Your model reads it once, BRAM says the watch back in its own words, and saves it when you say yes. From then on code checks it every 30 seconds and tells you once each time it happens. Listed, and removed, under **Messages > Reminders**.
+- The Monitors page now says what it does: told after about 5 minutes of no answer.
+
 ## 0.100.3
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

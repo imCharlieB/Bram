@@ -12,6 +12,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from .audit import Audit
@@ -53,6 +54,10 @@ from .questions import ASK_ME, Questions
 from .settings import Settings
 from .trends import harder_text
 from .usage import usage_text
+from .watches import ASK as WATCH_ASK
+from .watches import LIST as WATCH_LIST
+from .watches import PAST as WATCH_PAST
+from .watches import describe
 from .world import READINGS, SAFETY, Answer, Event, World
 
 # "Help me set up", "what's left to set up", "run setup": answered by code, never the model.
@@ -113,7 +118,9 @@ RULES = """You are BRAM, a household butler, talking privately with your owner. 
 four sentences unless asked for more.
 
 You can only talk. You cannot control devices, approve or unlock anything, change settings, set \
-reminders, or search the internet. You remember only what the report lists as asked to be \
+reminders or watches yourself, or search the internet. BRAM's own code sets a reminder when the \
+owner says "remind me in an hour to ...", and a watch when they say "tell me if ...". \
+You remember only what the report lists as asked to be \
 remembered; people say "remember that" and BRAM keeps it, not you. You see a camera's picture \
 only when one is attached to the question; then describe only what that picture shows, and \
 say it is what the picture shows. What the cameras detected lately, such as a person or a car, \
@@ -210,6 +217,8 @@ class Chat:
         self._settings, self._pairing, self._audit = settings, pairing, audit
         self._worlds, self._monitors, self._open, self._clock = worlds, monitors, opener, clock
         self._offered: dict[str, tuple[float, str]] = {}  # what BRAM offered to start
+        self.reminders: Any = None  # the owner's reminders, set by the page
+        self.watches: Any = None  # the owner's watches in their own words
         self._look_up = look_up
         self._conversations: dict[str, Conversation] = {}
         self._lock = asyncio.Lock()
@@ -313,6 +322,53 @@ class Chat:
         said = answer(result, light["name"], action, level)
         return Reply(said, [said] if (result or {}).get("result") == "done" else [])
 
+    async def _watching(self, text: str, house: str | None, person: str) -> Reply | None:
+        """A watch in the owner's words. Their model reads it once; BRAM says it back in its
+        own words, and saves it only on a yes. None: not about watches."""
+        watches = self.watches
+        if watches is None:
+            return None
+        if WATCH_LIST.match(text):
+            items = watches.all(house)
+            if not items:
+                return Reply("You have no watches. Say something like \"tell me if the garage "
+                             "is open after 10 PM\".", [])
+            return Reply("Your watches: " + "; ".join(describe(w) for w in items) + ".", [])
+        pending = watches.pending.pop(person, None)
+        if pending is not None and YES.match(text) and self._clock() - pending[0] < 600:
+            try:
+                saved = watches.add(pending[1], pending[3], pending[2])
+            except ValueError as err:
+                return Reply(f"{err}.", [])
+            self._audit.record(pending[1], "chat", "watch saved", describe(saved)[:200], "ok",
+                               approver=person)
+            return Reply(f"Saved. I'll tell you: {describe(saved)}. It's listed under Messages "
+                         "on BRAM's page, where you can remove it.", [])
+        asked = WATCH_ASK.match(text)
+        if asked is None or WATCH_PAST.search(asked.group(1)) or house is None:
+            return None
+        world = self._worlds().get(house)
+        if world is None or not world.live:
+            return Reply("I can't see your home right now, so I can't set that up. Try again "
+                         "once it's connected.", [])
+        saved = self._settings.all()
+        if not saved["model"]:
+            return Reply("Choose a model in Settings first: it reads what you want watched.", [])
+        if self._lock.locked():
+            raise Busy
+        async with self._lock:
+            model = await self._open(saved["model_url"], saved["model"], saved["context"],
+                                     max_output=200)
+            try:
+                watch = await watches.understand(asked.group(1), world, model)
+            finally:
+                await model.close()
+        if watch is None:
+            return None  # not something BRAM can watch: answered as any question
+        watches.pending[person] = (self._clock(), house, watch, text)
+        return Reply(f"Here's the watch: {describe(watch)}. I'll tell you once each time it "
+                     "happens. Say yes to save it.", [])
+
     async def _oven(self, text: str, house: str | None, person: str) -> Reply | None:
         """Start or stop the oven. Starting only asks the owner's phone; a tap there is the
         approval, never a word here (A6, A16). Yes means only what BRAM just offered."""
@@ -413,6 +469,13 @@ class Chat:
             return handled
         if SETUP.search(text):
             return Reply(self.setup_status(), [])
+        homes = [h for h, _ in self._pairing.houses() if house in (None, h)]
+        if self.reminders is not None and (said := self.reminders.answer(
+                text, homes[0] if homes else None, person)) is not None:
+            return Reply(said, [])
+        if (handled := await self._watching(text, homes[0] if homes else None,
+                                            person)) is not None:
+            return handled
         if (handled := await self._control(text, house, person)) is not None:
             return handled
         remembering = self.remembers(person)

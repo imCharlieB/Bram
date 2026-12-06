@@ -788,3 +788,46 @@ async def test_help_me_set_up_is_answered_by_code(env):
     env.settings.update({"page_url": "https://bram.example.org/"})
     reply = await env.chat.ask("k", "what's left to set up?")
     assert reply.text.endswith("Open it here: https://bram.example.org/#setup")
+
+
+async def test_a_watch_in_your_words_is_said_back_and_saved_only_on_yes(env):
+    """The model reads the words once; BRAM says the watch in its own words; a yes saves it."""
+    import json
+
+    from bram.watches import Watches
+    env.set("Garage door", "opening", "off")
+    env.chat.watches = Watches(env.settings, lambda: env.worlds, None, clock=lambda: env.now)
+    env.check = ""
+    env.answer = json.dumps({"watch": True, "device": "x.Garage door", "state": "open",
+                             "above": None, "below": None, "minutes": 0,
+                             "from": "22:00", "until": "06:00"})
+    said = await env.chat.ask("k", "tell me if the garage is open after 10")
+    assert said.text == ("Here's the watch: Garage door is open, between 10:00 PM and 6:00 AM. "
+                         "I'll tell you once each time it happens. Say yes to save it.")
+    assert env.chat.watches.all() == []
+    said = await env.chat.ask("k", "yes")
+    assert said.text.startswith("Saved. I'll tell you: Garage door is open")
+    assert len(env.chat.watches.all()) == 1
+    said = await env.chat.ask("k", "what are my watches")
+    assert said.text == "Your watches: Garage door is open, between 10:00 PM and 6:00 AM."
+
+
+async def test_a_question_about_the_past_is_no_watch(env):
+    from bram.watches import Watches
+    env.chat.watches = Watches(env.settings, lambda: env.worlds, None, clock=lambda: env.now)
+    env.check = ""
+    env.answer = "It last opened at 9 PM."
+    said = await env.chat.ask("k", "tell me when the garage door was last opened")
+    assert said.text == "It last opened at 9 PM." and env.chat.watches.pending == {}
+
+
+async def test_reminders_are_answered_by_code(env):
+    from bram.reminders import Reminders
+
+    async def send(*a):
+        return True
+    env.chat.reminders = Reminders(env.settings, send, clock=lambda: 1_000_000.0)
+    said = await env.chat.ask("k", "remind me in 20 minutes to check the oven")
+    assert said.text.startswith("OK. At ")
+    assert said.text.endswith("I'll remind you: check the oven.")
+    assert env.seen == []  # the model never saw it

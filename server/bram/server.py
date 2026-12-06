@@ -55,6 +55,7 @@ WORDS = ("unit", "action", "mode", "preset", "fan")
 MAX_PAGES = 60
 PRINTERS = web.AppKey("printers", dict)
 WATCHING = web.AppKey("watching", dict)
+ASKED_FROM = (0, 101)  # Home Assistant sends reminders and watches from this version
 THINKER = web.AppKey("thinker", Thinker)
 # Changes worth a thought soon. Not motion or readings, which change all the time.
 THINK_ABOUT = ("person", "opening", "lock", "valve", "asleep", "leak", "smoke", "co", "gas",
@@ -671,6 +672,33 @@ async def _start(app: web.Application) -> None:
         app[TASKS].append(asyncio.create_task(_think(app)))
     if app.get(CONFIG) is not None:
         app[TASKS].append(asyncio.create_task(_remind(app)))
+        app[TASKS].append(asyncio.create_task(_asked(app)))
+
+
+async def _asked(app: web.Application) -> None:
+    """The owner's reminders and watches, checked every half minute. Never stops the server."""
+    while True:
+        await asyncio.sleep(30)
+        for part in (app[CONFIG].reminders, app[CONFIG].watches):
+            try:
+                await part.tick()
+            except Exception as err:  # noqa: BLE001 - one bad one must not stop the rest
+                print(f"Reminders or watches skipped: {type(err).__name__}", file=sys.stderr)
+
+
+async def _tell_asked(app: web.Application, kind: str, house_id: str, key: str,
+                      text: str) -> bool:
+    """A reminder or a watch the owner set: Home Assistant sends it as an ordinary message."""
+    ws, house = app[SOCKETS].get(house_id), app[HOUSES].get(house_id)
+    if ws is None or house is None or _older(house[0].version, ASKED_FROM):
+        return False
+    try:
+        await ws.send_json({"type": "asked", "kind": kind, "id": key, "text": text[:300]})
+    except ConnectionError:
+        return False
+    app[AUDIT].record(house_id, "reminders" if kind == "reminder" else "watches", "asked to tell",
+                      text[:200], "sent to Home Assistant")
+    return True
 
 
 async def _remind(app: web.Application) -> None:
@@ -825,6 +853,8 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
             settings, lambda house: _facts(app, house),
             lambda *a: _tell_thought(app, *a), lambda: list(app[SOCKETS]))
         page.chat.thoughts = app[THINKER].recent
+        page.reminders.send = lambda *a: _tell_asked(app, "reminder", *a)
+        page.watches.send = lambda *a: _tell_asked(app, "watch", *a)
         app.add_routes(page.routes())
     app.on_shutdown.append(_shutdown)
     return app

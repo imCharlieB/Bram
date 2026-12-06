@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const PAGES = ["overview", "messages", "settings", "findings", "history", "log", "profile"];
 // Places inside a page.
-const PLACES = { homes: "settings", model: "settings", personality: "settings", voice: "settings", cameras: "settings", router: "settings", memory: "settings", monitors: "messages" };
+const PLACES = { homes: "settings", model: "settings", personality: "settings", voice: "settings", cameras: "settings", router: "settings", memory: "settings", monitors: "messages", reminders: "messages" };
 const STORY = {
   connected: "Home Assistant connected", disconnected: "Home Assistant disconnected", paired: "A home was paired",
   unpaired: "A home was removed", "signed in": "You signed in", "login refused": "Someone entered a wrong login",
@@ -252,6 +252,37 @@ async function loadProfile() {
   for (const id of ["nav-user", "profile-user"]) $(id).textContent = user;
   for (const id of ["avatar", "avatar-big"]) $(id).textContent = ([...user][0] || "?").toUpperCase();
   $("sessions").textContent = sessions === 1 ? "this device only" : `${sessions} devices`;
+}
+
+// The owner's reminders and watches, set in chat; cancelled or removed here.
+async function loadAsked() {
+  const { reminders, watches } = await api("asked");
+  const when = (at) => new Date(at * 1000).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  const list = (items, empty, make) => items.length ? items.map(make) : [element("li", empty, "note")];
+  $("reminder-list").replaceChildren(...list(reminders, "None waiting. Say \"remind me in an hour to...\" in chat.", (item) => {
+    const line = element("li"), cancel = element("button", "Cancel", "quiet small");
+    cancel.addEventListener("click", () => busy(cancel, "asked-message", async () => {
+      await api("reminder-cancel", { id: item.id });
+      await loadAsked();
+      return "Cancelled";
+    }));
+    const left = element("span", item.text);
+    left.append(element("span", when(item.at), "note sub"));
+    line.append(left, cancel);
+    return line;
+  }));
+  $("watch-list").replaceChildren(...list(watches, "None yet. Say \"tell me if the garage is open after 10 PM\" in chat.", (item) => {
+    const line = element("li"), remove = element("button", "Remove", "quiet small");
+    remove.addEventListener("click", () => busy(remove, "asked-message", async () => {
+      await api("watch-remove", { id: item.id });
+      await loadAsked();
+      return "Removed";
+    }));
+    const left = element("span", item.rule);
+    left.append(element("span", `You said: "${item.words}"${item.told ? ` · last told ${when(item.told)}` : ""}`, "note sub"));
+    line.append(left, remove);
+    return line;
+  }));
 }
 
 async function loadMonitors() {
@@ -2272,7 +2303,7 @@ async function showFinding(key) {
 const LOADERS = {
   overview: () => Promise.all([loadChat(), loadVoice(), loadHome(), loadQuestions()]),
   settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud()]),
-  messages: () => Promise.all([loadMonitors(), loadMessages()]),
+  messages: () => Promise.all([loadMonitors(), loadMessages(), loadAsked()]),
   findings: async () => say("findings-message", await loadFindings()), history: loadHistory,
   log: async () => say("log-message", await loadLog()), profile: loadProfile,
 };
@@ -2284,7 +2315,7 @@ const MESSAGES = {
 // A page with several sections shows one at a time, with tabs across the top.
 const TABS = {
   settings: [["homes", "Homes"], ["model", "Model"], ["personality", "Personality"], ["voice", "Voice"], ["memory", "Memory"], ["cameras", "Cameras"], ["router", "Router"]],
-  messages: [["messages", "Messages"], ["monitors", "Monitors"]],
+  messages: [["messages", "Messages"], ["reminders", "Reminders"], ["monitors", "Monitors"]],
 };
 
 function showTabs(page, wanted) {

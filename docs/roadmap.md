@@ -230,7 +230,7 @@ Optional, for the installation and per person.
 | See, correct, and delete memories | ✅ 0.50 |
 | Memory per person: each person turns it off for themselves | ✅ 0.53 |
 | Corrections noticed in conversation, offered to remember | ✅ 0.53 |
-| Promised follow-ups that survive a restart | ⬜ |
+| Reminders you ask for in chat, kept across restarts | ✅ 0.101, [Reminders and watches](chat.md#reminders-and-watches) |
 | Search by word, then by meaning with an embedding model | ⬜ |
 | Long chats shortened instead of forgotten | ⬜ |
 | House notes: manuals, warranty dates, paint colors, the furnace filter size, and other facts about the home, added on BRAM's page or in chat. BRAM searches them before answering and says which note each answer came from; reminders before a warranty ends | ⬜ |
@@ -287,7 +287,7 @@ Blueprints keep these in Home Assistant, where you can see and change them:
 | Questions from BRAM, answered on Home, out loud, or in Telegram, in your own words: noisy messages, devices gone quiet, devices with no room | ✅ 0.87, [Questions from BRAM](guide.md#questions-from-bram) |
 | More questions: what a new network device is, whether a camera event matters, learned habits, and suggestions asked instead of listed | ⬜ |
 | Describe an automation; BRAM drafts it, checks every device exists, shows it, and installs it only after approval | ⬜ |
-| Watches in your words: "tell me if the garage is open after 10" or "tell me when Mom is near Walmart". The model turns it into a rule once, you approve it, then code runs it with no model | ⬜ |
+| Watches in your words: "tell me if the garage is open after 10" or "tell me when Mom is near Walmart". The model turns it into a rule once, you approve it, then code runs it with no model | ✅ 0.101, [Reminders and watches](chat.md#reminders-and-watches) |
 | Each suggestion checked against your history first: "this would have fired 12 times in 4 weeks, once wrongly" | ⬜ |
 | Switch a suggested rule off, back on, or repair it | ⬜ |
 

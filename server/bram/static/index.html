@@ -386,9 +386,23 @@
       </div>
     </section>
 
+    <section id="at-reminders" data-page="messages" hidden>
+      <h1>Reminders and watches</h1>
+      <p class="note">Set them by talking to BRAM. "Remind me in an hour to take the turkey out", or "remind me at 9 PM to lock up". "Tell me if the garage is open after 10 PM", or "tell me if the shed goes over 90": BRAM says the watch back in its own words and saves it when you say yes. They only ever send a message to your phones; nothing is controlled.</p>
+      <div class="card">
+        <h2>Reminders</h2>
+        <ul id="reminder-list"></ul>
+      </div>
+      <div class="card">
+        <h2>Watches</h2>
+        <ul id="watch-list"></ul>
+        <p class="message" id="asked-message" role="status"></p>
+      </div>
+    </section>
+
     <section id="at-monitors" data-page="messages" hidden>
       <h1>Monitors</h1>
-      <p class="note">Things outside Home Assistant, on your own network. Checked every minute; you are told after three failures in a row.</p>
+      <p class="note">Things outside Home Assistant, on your own network. Checked every minute; you are told after about 5 minutes of no answer.</p>
       <div class="card">
         <ul id="monitor-list"></ul>
         <p class="message" id="monitors-message" role="status"></p>

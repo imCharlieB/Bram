@@ -11,6 +11,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
 from . import blueprints, cooking, review
+from .asked import Asked
 from .camera_watch import CameraWatch
 from .checks import Checks
 from .const import CONF_ENTITIES, DOMAIN
@@ -87,6 +88,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                                  feed.teller, feed.send_printer_look)
     entry.async_on_unload(await feed.printers.start())
     feed.thoughts = Thoughts(hass, entry, feed.note, feed.teller)
+    feed.asked = Asked(hass, entry, feed.note)
     feed.learner = Learner(hass, entry, feed)
     feed.checks = Checks(hass, entry, feed.note)
     await feed.checks.start()

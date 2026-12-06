@@ -141,6 +141,7 @@ class Feed:
         self.camera_watch: Any = None
         self.checks: Any = None
         self.thoughts: Any = None
+        self.asked: Any = None  # the owner's reminders and watches, sent to the phones
         self._queue: asyncio.Queue[dict] | None = None
         self._queries: set[asyncio.Task] = set()
         self._asked: dict[str, asyncio.Future[str]] = {}
@@ -439,6 +440,17 @@ class Feed:
             if len(found) == len(data["items"]):
                 self.rules.unusual = found
                 return
+        if (isinstance(data, dict) and data.keys() == {"type", "kind", "id", "text"}
+                and data["type"] == "asked" and self.asked is not None
+                and data["kind"] in ("reminder", "watch") and isinstance(data["id"], str)
+                and isinstance(data["text"], str) and 0 < len(data["text"]) <= 300
+                and 0 < len(data["id"]) <= 40 and data["id"].isalnum()):
+            # A reminder or a watch the owner set: only ever a message (A1, C1).
+            task = self._hass.async_create_task(
+                self.asked.tell(data["kind"], data["id"], data["text"]))
+            self._queries.add(task)
+            task.add_done_callback(self._queries.discard)
+            return
         if (isinstance(data, dict) and data.keys() == {"type", "id", "text", "about"}
                 and data["type"] == "thought" and self.thoughts is not None
                 and isinstance(data["text"], str) and isinstance(data["about"], str)

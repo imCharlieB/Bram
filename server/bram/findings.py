@@ -14,7 +14,8 @@ from pathlib import Path
 from .history import number
 
 SOURCES = ("safety", "silent", "rules", "security", "monitors", "connection", "message",
-           "learning", "problems", "printers", "cameras", "incident", "thinking")
+           "learning", "problems", "printers", "cameras", "incident", "thinking",
+           "reminders", "watches")
 SEVERITIES = ("high", "medium", "low")
 WHATS = ("open", "closed", "sent", "not sent", "acked", "stopped", "snoozed", "held")
 DECIDED = ("sent", "not sent", "acked", "stopped", "snoozed", "held")

@@ -56,6 +56,25 @@ Your model reads only a short summary of the home with each question, plus every
 | "How long did the AC run each day?" "Is the bedroom thermostat reading right?" | **Keep history** on, on BRAM's History page |
 | "Delete hall motion readings older than 90 days" | **Keep history** on. You confirm the list on the page |
 | "Help me set up" "What's left to set up?" | Nothing: it says what is done and what is left, and where to open the setup guide. Chat itself never changes a setting |
+| "Remind me in an hour to take the turkey out" "Tell me if the garage is open after 10 PM" | Nothing. See [Reminders and watches](#reminders-and-watches) |
+
+### Reminders and watches
+
+Say them in chat, on BRAM's page or in Telegram. They only ever send a message to the phones chosen in Home Assistant; nothing is controlled.
+
+**Reminders.** "Remind me in an hour to take the turkey out", "remind me at 9:30 PM to lock up", "remind me tomorrow at 7 AM to call the vet", "remind me in 20 minutes to check the oven". BRAM's own code reads the time, never the model, and says it back: "OK. At 8:40 PM I'll remind you: take the turkey out." Without a time it asks for one instead of guessing. "At 6" said in the evening means 6 AM tomorrow, and the reply says so.
+
+- At that time your phones get **BRAM reminder** with your words, even in quiet hours, since you asked for it.
+- Reminders are kept on the server, so a restart or an update does not lose them. If Home Assistant is away at that time, it is sent when it is back, up to a day late.
+- "What are my reminders?" lists them. "Cancel the turkey reminder" or "cancel all my reminders" cancels them, as does **Cancel** under **Messages > Reminders**.
+
+**Watches.** "Tell me if the garage is open after 10 PM", "let me know if the shed goes over 90 for half an hour", "tell me when Alex is home". Your model reads your words once and picks the device, using the devices BRAM can see. BRAM then says the watch back in its own words, from the rule itself: "Here's the watch: Garage door is open, between 10:00 PM and 6:00 AM. I'll tell you once each time it happens. Say yes to save it." Nothing is saved until you say yes.
+
+- From then on, code alone checks it every 30 seconds against the live home; the model is not asked again. Unknown or unavailable is never true.
+- You get **BRAM watch** once each time it starts happening, after how long you said, within the hours you said, even in quiet hours. It is told again only after it stopped, not within 10 minutes, and at most 10 times a day.
+- A watch can be about something open, closed, locked, unlocked, on, or off; a number above or below a limit, such as a temperature; or a person home, away, or in a named place.
+- A question, such as "tell me when the garage was last opened", is answered as a question, not made into a watch.
+- "What are my watches?" lists them. **Remove** under **Messages > Reminders** removes one. At most 30.
 
 ### Memory
 

@@ -39,6 +39,7 @@ from .pairing import CODE_LIFETIME, Pairing
 from .patterns import unusual_text
 from .personality import CUSTOM_LIMIT, MODES, messages
 from .questions import Questions
+from .reminders import Reminders
 from .router import Router, RouterError
 from .settings import Settings, login_matches, owner_name
 from .speech import (
@@ -54,6 +55,8 @@ from .speech import (
 )
 from .thinking import Thinker
 from .trends import harder_text
+from .watches import Watches
+from .watches import describe as watch_words
 from .world import World
 
 STATIC = Path(__file__).parent / "static"
@@ -207,6 +210,14 @@ class ConfigPage:
                          memory=self.memory, cameras_seen=self.cameras.seen)
         self.chat.questions = self.questions
         self.chat.owner = self._owner
+
+        async def not_yet(*args: object) -> bool:
+            return False  # until the server can reach the homes
+
+        # What the owner asked for in chat: reminders, and watches in their own words.
+        self.reminders = Reminders(settings, not_yet)
+        self.watches = Watches(settings, self._worlds, not_yet)
+        self.chat.reminders, self.chat.watches = self.reminders, self.watches
         self.thinker: Thinker | None = None  # set by the server, which can reach the homes
         self.telegram = Telegram(settings, self._answer, talk=self._telegram_talk,
                                  hear=self.speech.hear)
@@ -291,6 +302,9 @@ class ConfigPage:
             web.post("/api/camera-allow", self._private(self._camera_allow)),
             web.get("/api/camera-picture", self._private(self._camera_picture)),
             web.get("/api/monitors", self._private(self._list_monitors)),
+            web.get("/api/asked", self._private(self._list_asked)),
+            web.post("/api/reminder-cancel", self._private(self._cancel_reminder)),
+            web.post("/api/watch-remove", self._private(self._remove_watch)),
             web.post("/api/monitors", self._private(self._add_monitor)),
             web.post("/api/monitor-remove", self._private(self._remove_monitor)),
             web.get("/api/messages", self._private(self._messages)),
@@ -1785,6 +1799,32 @@ class ConfigPage:
         return web.Response(body=data, content_type="image/jpeg", headers={
             **HEADERS, "Cache-Control": "private, no-store",
             "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+    async def _list_asked(self, request: web.Request) -> web.Response:
+        """The owner's reminders waiting and their watches, for the Messages page."""
+        names = dict(self._pairing.houses())
+        return _json({
+            "reminders": [{"id": r["id"], "text": r["text"], "at": r["at"],
+                           "home": names.get(r["house"], "")} for r in self.reminders.waiting()],
+            "watches": [{"id": w["id"], "words": w["words"], "rule": watch_words(w),
+                         "home": names.get(w["house"], ""),
+                         "told": max(w.get("told") or [0]) or None} for w in self.watches.all()]})
+
+    async def _cancel_reminder(self, request: web.Request) -> web.Response:
+        gone = self.reminders.cancel((await _body(request)).get("id"))
+        if gone is None:
+            return _json({"error": "That reminder is not waiting"}, 400)
+        self._audit.record("server", "config page", "reminder cancelled", gone["text"][:200],
+                           "ok", approver="owner")
+        return _json({"ok": True})
+
+    async def _remove_watch(self, request: web.Request) -> web.Response:
+        gone = self.watches.remove((await _body(request)).get("id"))
+        if gone is None:
+            return _json({"error": "That watch is gone already"}, 400)
+        self._audit.record("server", "config page", "watch removed", watch_words(gone)[:200],
+                           "ok", approver="owner")
+        return _json({"ok": True})
 
     async def _list_monitors(self, request: web.Request) -> web.Response:
         if self.monitors is None:
