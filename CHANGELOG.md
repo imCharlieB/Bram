@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.100.2
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- **A leak that dries out stops reminding.** Any safety alert ends when its sensor reports clear again: one last message, such as "MasterAC Leak is dry. No more reminders.", and no more reminders or escalation. Offline is still not clear, so those keep reminding.
+- **Acknowledge on BRAM's page.** Each safety alert has **Acknowledge** under **Findings**, the same as the phone's, so you don't have to find your phone to stop it.
+
 ## 0.100.1
 
 Update the BRAM Server (pull the new image).

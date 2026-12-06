@@ -44,7 +44,7 @@ The server sends back what it believes, for the device page, and answers to Assi
 | Reach | HA app | Telegram, ntfy |
 | Need a model | No | No |
 
-Wording is fixed. Safety alerts repeat until acknowledged, up to a limit, and ignore quiet hours, limits, and stopped messages. Open alerts survive restarts. A failing channel does not hold up another. Details: [Alerts and messages](watching.md#alerts-and-messages).
+Wording is fixed. Safety alerts repeat until acknowledged or the sensor reports clear, up to a limit, and ignore quiet hours, limits, and stopped messages. Open alerts survive restarts. A failing channel does not hold up another. Details: [Alerts and messages](watching.md#alerts-and-messages).
 
 ### Chat
 

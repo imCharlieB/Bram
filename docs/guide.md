@@ -124,7 +124,7 @@ Some messages have buttons. To see them, expand the message: drag it down on And
 
 | Button | Does |
 |---|---|
-| **Acknowledge** | Stops a safety alert repeating, for everyone. Only on the phone |
+| **Acknowledge** | Stops a safety alert repeating, for everyone. On the phone, or under **Findings** on BRAM's page |
 | **Stop these** | No more of this message from this device. Undo with **Allow stopped messages** on BRAM's device page |
 | **Less often** | At most once a day. Offered from the third time in a week |
 

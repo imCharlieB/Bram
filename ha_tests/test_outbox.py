@@ -130,12 +130,13 @@ STOP = {"action": "BRAM_QUIET_night:lock.a", "title": "Stop these"}
 LESS = {"action": "BRAM_LESS_0123456789abcdef", "title": "Less often"}
 
 
-async def test_offered_buttons_go_to_the_page_but_never_acknowledge(env):
+async def test_offered_buttons_go_to_the_page_but_never_a_command(env):
     env.box.note("rules:k", "open", *NOTE)
-    env.box.offer("rules:k", [STOP, LESS, {"action": "BRAM_ACK_x", "title": "Acknowledge"},
-                              {"action": "BRAM_QUIET_y", "title": "Unlock"}], "rules")
-    assert env.sent[-1]["what"] == "buttons" and env.sent[-1]["buttons"] == [STOP, LESS]
-    env.box.offer("silent:a", [{"action": "BRAM_ACK_a", "title": "Acknowledge"}], "silent")
+    ack = {"action": "BRAM_ACK_x", "title": "Acknowledge"}
+    env.box.offer("rules:k", [STOP, LESS, ack, {"action": "BRAM_QUIET_y", "title": "Unlock"}],
+                  "rules")
+    assert env.sent[-1]["what"] == "buttons" and env.sent[-1]["buttons"] == [STOP, LESS, ack]
+    env.box.offer("silent:a", [{"action": "BRAM_LOCK_a", "title": "Lock"}], "silent")
     assert env.sent[-1]["key"] == "rules:k"  # nothing pressable, so nothing sent
 
 

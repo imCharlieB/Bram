@@ -24,8 +24,8 @@ RESEND = 60
 # By now every watcher has looked again, so what nobody sees is over.
 SETTLED = 2 * 3600
 # What BRAM's page may press for you: Stop these and Less often. Never Acknowledge (C3, C4).
-PRESSABLE = re.compile(r"BRAM_(QUIET|PRINTER|PROBLEM|MUTE|LESS|CAMERA)_[\w:.\-]{1,200}")
-TITLES = ("Stop these", "Less often")
+PRESSABLE = re.compile(r"BRAM_(QUIET|PRINTER|PROBLEM|MUTE|LESS|CAMERA|ACK)_[\w:.\-]{1,200}")
+TITLES = ("Stop these", "Less often", "Acknowledge")
 MAX_OFFERED = 200
 
 
@@ -64,6 +64,8 @@ class Outbox:
             self._offered.pop(key, None)
             if self._open.pop(key, None) is None:
                 return
+        elif what == "acked" and self._offered.pop(key, None) is not None:
+            self._buttons(key, source)  # acknowledged on a phone: no button left on the page
         self._queue({"key": key[:255], "what": what, "text": text[:1000], "source": source,
                      "severity": severity})
 

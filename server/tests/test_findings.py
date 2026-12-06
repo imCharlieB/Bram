@@ -182,12 +182,12 @@ def test_buttons_offered_by_home_assistant(env):
 
 
 @pytest.mark.parametrize("buttons", [
-    [{"action": "BRAM_ACK_a", "title": "Acknowledge"}],
+    [{"action": "BRAM_ACK_a", "title": "Unlock"}],
     [{"action": "BRAM_QUIET_a", "title": "Unlock"}],
     [{"action": "unlock", "title": "Stop these"}],
     [{"action": "BRAM_QUIET_a", "title": "Stop these", "x": 1}],
     [STOP] * 4, "x"])
-def test_only_stop_and_less_buttons_are_kept(env, buttons):
+def test_only_stop_less_and_acknowledge_buttons_are_kept(env, buttons):
     env.note("open")
     with pytest.raises(ValueError):
         env.note("buttons", buttons=buttons)

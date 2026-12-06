@@ -46,14 +46,14 @@ A device changes, or a timer runs
 
 | | Safety | Everything else |
 |---|---|---|
-| Repeats | Up to 11 times, until acknowledged | Once each time it happens |
+| Repeats | Up to 11 times, until acknowledged or it clears | Once each time it happens |
 | Quiet hours | Ignored | Respected, except unlocked at night, open at night, open or unlocked while away, motion while away, the stove left on, and near freezing |
-| Can be stopped | No, only acknowledged | Yes, with **Stop these** |
+| Can be stopped | No, only acknowledged: on the phone, or under **Findings** on BRAM's page | Yes, with **Stop these** |
 | Daily limit | None | 10 for notices, 20 for lock and door rules |
 | If sending fails | Tried again every minute | Tried again |
 | Also shown inside Home Assistant | Yes | No |
 
-A leak that dries out keeps reminding until someone acknowledges it. A lock that is locked again simply ends.
+A leak that dries out ends the alert: one last message says it is dry, with no more reminders, and anyone it was passed on to is told it is over. A sensor that goes offline is not dry, so the reminders go on. A lock that is locked again simply ends.
 
 ### Stoves and ovens
 
@@ -104,7 +104,7 @@ Quick setup turns on unlocked at night, left open, and offline. Choose **Back** 
 
 | Event | Sent by | Where |
 |---|---|---|
-| Leak, smoke, gas, carbon monoxide, heat, safety, or tamper: at once, then up to 11 reminders until acknowledged, even in quiet hours | Home Assistant | HA app, and inside Home Assistant |
+| Leak, smoke, gas, carbon monoxide, heat, safety, or tamper: at once, then up to 11 reminders until acknowledged or it clears, even in quiet hours | Home Assistant | HA app, and inside Home Assistant |
 | Safety sensor silent for 5 minutes | Home Assistant | HA app |
 | Lock and door watching, if turned on | Home Assistant | HA app |
 | BRAM Server lost for 3 minutes | Home Assistant | HA app |
@@ -124,7 +124,7 @@ Home Assistant and each of Telegram and ntfy send at most 10 routine messages a 
 
 Every BRAM message is sent to be delivered at once, so an Android phone does not hold it while the phone is idle. Only safety alerts are also loud and break through Do Not Disturb.
 
-Safety alerts have **Acknowledge**. Lock, door, and silent-sensor messages have **Stop these**, and a message you get often also has **Less often**. Camera messages have **It matters**, **Doesn't matter**, and **Stop these**. To see the buttons, expand the message: drag it down on Android, or press and hold it on iPhone.
+Safety alerts have **Acknowledge**, on the phone and under **Findings** on BRAM's page, where being signed in is enough: it stops the reminders and controls nothing. Lock, door, and silent-sensor messages have **Stop these**, and a message you get often also has **Less often**. Camera messages have **It matters**, **Doesn't matter**, and **Stop these**. To see the buttons, expand the message: drag it down on Android, or press and hold it on iPhone.
 
 Tap a message to open it on BRAM's page, under Findings, with its story and buttons. The phone opens the address you entered when adding BRAM to Home Assistant, so it must be able to reach the server there. The first time, the phone's browser may warn about BRAM's own certificate. A grouped message, the daily summary, and the security check open Findings.
 

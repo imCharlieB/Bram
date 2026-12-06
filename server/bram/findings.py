@@ -22,8 +22,8 @@ PAGE = 50
 OLDEST = 30 * 86400
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 # Buttons Home Assistant offered on a phone, which the page may show. Never Acknowledge.
-PRESSABLE = re.compile(r"BRAM_(QUIET|PRINTER|PROBLEM|MUTE|LESS|CAMERA)_[\w:.\-]{1,200}")
-TITLES = ("Stop these", "Less often")
+PRESSABLE = re.compile(r"BRAM_(QUIET|PRINTER|PROBLEM|MUTE|LESS|CAMERA|ACK)_[\w:.\-]{1,200}")
+TITLES = ("Stop these", "Less often", "Acknowledge")
 # Suggestions from what the owner does: only routine messages, never safety (C3).
 HABIT_SOURCES = ("rules", "printers", "problems", "cameras")
 HABIT_DAYS = 14

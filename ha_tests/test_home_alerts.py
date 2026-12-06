@@ -139,15 +139,39 @@ async def test_acknowledge_stops_and_a_new_leak_starts_again(env):
     assert len(env.calls) == 3
 
 
-async def test_drying_out_does_not_stop_an_unacknowledged_alert(env):
-    await env.start()
+@pytest.mark.rule("C4")
+async def test_drying_out_ends_the_alert_with_one_message(env):
+    """Dry again: told once, and no more reminders or escalation (the owner's decision)."""
+    await env.start(escalate=True)
     await env.set("on")
     await env.set("off")
-    await env.wait(150)
-    assert "since cleared" in env.texts()[1]
-    await env.press(action(env.calls[1]))
+    assert env.texts()[1] == "Laundry leak is dry. No more reminders."
+    assert len(env.safety()) == 1
     await env.wait(86400, 600)
     assert len(env.calls) == 2
+    assert not any(m.get("type") == "escalate" for m in env.to_server)
+
+
+async def test_unavailable_does_not_end_the_alert(env):
+    await env.start()
+    await env.set("on")
+    await env.set("unavailable")
+    await env.wait(150)
+    assert len(env.safety()) == 2  # still reminding: unavailable is never dry (B2)
+
+
+async def test_acknowledge_on_the_page_stops_it(env):
+    """The page's Acknowledge is the phone's, pressed through Home Assistant."""
+    pages = []
+    await env.start()
+    env.feed.offer = lambda key, actions, source, text="": pages.append((key, actions))
+    env.feed.alerts = env.alerts
+    await env.set("on")
+    (key, actions), = pages
+    assert key == f"safety:{LEAK}" and actions[0]["title"] == "Acknowledge"
+    env.feed.act(actions[0]["action"])
+    await env.wait(86400, 600)
+    assert len(env.safety()) == 1
 
 
 async def test_sensor_that_loses_its_type_still_alerts(env):

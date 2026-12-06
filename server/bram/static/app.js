@@ -1705,7 +1705,7 @@ function needActs(need) {
 }
 
 // The same Stop these and Less often the phone was given. Home Assistant checks each press.
-const PRESS_TIP = { "Stop these": "No more messages like this. Undo in Home Assistant with the BRAM button Allow stopped messages.", "Less often": "At most once a day from now on." };
+const PRESS_TIP = { "Acknowledge": "Stops the reminders for this alert, as on your phone.", "Stop these": "No more messages like this. Undo in Home Assistant with the BRAM button Allow stopped messages.", "Less often": "At most once a day from now on." };
 function pressButtons(item, reload) {
   return (item.buttons || []).map((offered) => {
     const button = element("button", offered.title, "quiet small");

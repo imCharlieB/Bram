@@ -158,13 +158,19 @@ class HomeAlerts:
             self._heard(entity_id, name)
             self._raise(entity_id, f"{TEXT[kind]}: {name}")
         elif value == "off":
-            self._heard(entity_id, f"{name} {CLEAR.get(kind, 'is clear')}")
-            self._feed.note(f"safety:{entity_id}", "closed",
-                            f"{name} {CLEAR.get(kind, 'is clear')}", "safety", "high")
+            clear = f"{name} {CLEAR.get(kind, 'is clear')}"
+            self._heard(entity_id, clear)
+            self._feed.note(f"safety:{entity_id}", "closed", clear, "safety", "high")
             if entity_id in self._alerts:
-                self._alerts[entity_id]["cleared"] = True
-                if self._alerts[entity_id]["acked"]:
-                    self._finish(entity_id)
+                # Clear again ends it (C4, the owner's decision): no more reminders. Told once,
+                # unless it was already acknowledged.
+                alert = self._alerts[entity_id]
+                self._finish(entity_id)
+                if not alert["acked"] and alert["sends"]:
+                    self._hass.async_create_task(notify(
+                        self._hass, self._safety_phones, "BRAM", f"{clear}. No more reminders.",
+                        f"bram_{alert['id']}_clear", safety=False, actions=[],
+                        finding=f"safety:{entity_id}"), "bram alert clear")
                 self._save()
         else:  # unknown is never clear (B2)
             self._silent.setdefault(entity_id, self._now() + SILENT_AFTER)
@@ -212,8 +218,7 @@ class HomeAlerts:
         for entity_id, alert in list(self._alerts.items()):
             if action == ACK + alert["id"]:
                 alert["acked"], alert["next"] = True, None
-                self._feed.note(f"safety:{entity_id}", "acked", "Acknowledged on a phone",
-                                "safety", "high")
+                self._feed.note(f"safety:{entity_id}", "acked", "Acknowledged", "safety", "high")
                 dismiss(self._hass, f"bram_{alert['id']}")
                 self._deescalate(entity_id, alert)
                 if alert["cleared"]:
@@ -276,6 +281,11 @@ class HomeAlerts:
             if sent or alert["sends"] == 0:
                 self._feed.note(f"safety:{entity_id}", "sent" if sent else "not sent",
                                 f"Phone: {text}", "safety", "high")
+            if sent and alert["sends"] == 0:
+                # The same Acknowledge on BRAM's page, so the phone is not needed to stop it.
+                self._feed.offer(f"safety:{entity_id}",
+                                 [{"action": ACK + alert["id"], "title": "Acknowledge"}],
+                                 "safety", text)
             if alert["acked"] or self._alerts.get(entity_id) is not alert:
                 dismiss(self._hass, f"bram_{alert['id']}")
                 continue  # answered or replaced while it was being sent

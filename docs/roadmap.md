@@ -35,7 +35,7 @@ BRAM is the brain of the house: it monitors and protects it. Its job: **notice**
 | Setup guide on BRAM's page: one question at a time, room by room, set in BRAM and Home Assistant | ✅ 0.99 | [The setup guide](guide.md#1-the-setup-guide) |
 | One-tap fixes: a Fix it button on problem messages, such as reload an integration, turn an automation back on, or clear a solved repair; it checks it worked | ⬜ On hold |
 | Setup by talking: say "help me set up" and BRAM asks the same questions with you in the conversation, out loud too, and sets it all when you say yes in the Home Assistant app or enter your password on its page. No link, no Approve message | ⬜ | |
-| Leak, smoke, CO, gas, and heat alerts that repeat until acknowledged | ✅ | [Watching](watching.md#how-bram-watches-your-home) |
+| Leak, smoke, CO, gas, and heat alerts that repeat until acknowledged or they clear | ✅ | [Watching](watching.md#how-bram-watches-your-home) |
 | Lock and door rules, silent sensors | ✅ | [Watching](watching.md#how-bram-watches-your-home) |
 | Home Assistant security check, every 10 minutes or when asked | ✅ | [Security check](watching.md#security-check) |
 | HA phone app, Telegram, ntfy | ✅ | [Messages](watching.md#alerts-and-messages) |
@@ -183,7 +183,7 @@ Read from the printer's own integration. One printer is one device with a sectio
 | Severity for every finding; quiet hours by severity | ✅ 0.64, [People and times](guide.md#4-people-and-times) |
 | Exclude a device from one rule | 🟡 Stop these only |
 | From Home and Findings: **Less often** and **Stop these**, the same buttons the phone was given, checked by Home Assistant | ✅ 0.33.0 |
-| From Home: **Acknowledge** a safety alert, with the second factor (rule C4) | ⬜ |
+| From Findings: **Acknowledge** a safety alert. Signed in is enough: it stops reminders and controls nothing | ✅ 0.100.2 |
 | Longer gaps for what you mark as a false alarm; never for safety | ⬜ |
 | Daily summary built from the findings list | 🟡 current states only |
 | Optional model triage: may lower the priority of routine findings, never hide safety | ⬜ |
