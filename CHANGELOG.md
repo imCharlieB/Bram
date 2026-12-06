@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.101.1
+
+Update the BRAM Server (pull the new image).
+
+- **BRAM's questions, redone.** The amber box under the brain is gone. In its place: an amber arc with a tick for each question and the count in a turning ring, with **Questions incoming** decoding in under it. Tap it and the ways to answer, **Type**, **Out loud**, and **Telegram**, come out of the ring as glowing nodes along lines of light. The Classic look keeps its buttons above the chat.
+
 ## 0.101.0
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

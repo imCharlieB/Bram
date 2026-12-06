@@ -1293,9 +1293,110 @@ async function loadQuestions() {
   const show = view.on && view.count > 0 && !view.asking;
   $("questions-bar").hidden = !show;
   $("questions-count").textContent = `BRAM has ${view.count} question${view.count === 1 ? "" : "s"} for you`;
+  if (show) questionArc(view.count);
   $("ask-telegram").hidden = !view.telegram;
   $("ask-voice").hidden = $("talk").hidden || $("aloud-box").hidden;  // needs hearing and speaking
 }
+
+// On the brain screen: an arc under the brain, a tick for each question waiting, and the count
+// in a reticle. Tapped, holographic nodes fly out of the reticle, one for each way to answer.
+let arcCount = null;
+function questionArc(count) {
+  if (count === arcCount && $("questions-arc").firstChild) return;
+  arcCount = count;
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  const node = (name, attrs, text) => {
+    const n = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  svg.setAttribute("viewBox", "0 0 420 84");
+  svg.setAttribute("aria-hidden", "true");
+  const at = (t, y0, dip) => {  // a point on the curve, and the way out from it
+    const x = 20 + t * 380, y = y0 + 4 * dip * t * (1 - t), slope = 4 * dip * (1 - 2 * t) / 380;
+    const len = Math.hypot(1, slope);
+    return [x, y, -slope / len, 1 / len];
+  };
+  const curve = (y0, dip) => `M 20 ${y0} Q 210 ${y0 + 2 * dip} 400 ${y0}`;
+  const defs = node("defs", {});
+  defs.append(node("path", { id: "q-path", d: curve(48, 24) }));
+  svg.append(defs, node("path", { d: curve(8, 24), class: "q-rail" }), node("path", { d: curve(8, 24), class: "q-pulse" }));
+  const shown = Math.min(count, 24), left = Math.ceil(shown / 2);
+  for (let i = 0; i < shown; i += 1) {
+    const side = i < left, k = side ? i : i - left, n = side ? left : shown - left;
+    const t = side ? .1 + (n === 1 ? .15 : k * .3 / (n - 1)) : .6 + (n === 1 ? .15 : k * .3 / (n - 1));
+    const [x, y, nx, ny] = at(t, 8, 24);
+    const tick = node("line", { x1: x, y1: y, x2: x + nx * 9, y2: y + ny * 9, class: "q-tick" });
+    tick.style.animationDelay = `${(i * .13).toFixed(2)}s`;
+    svg.append(tick);
+  }
+  const reticle = node("g", { transform: "translate(210 32)" });
+  reticle.append(node("circle", { r: 23, class: "q-ring2" }), node("circle", { r: 18, class: "q-ring1" }),
+    node("circle", { r: 13, class: "q-core" }), node("text", { class: "q-count" }, String(count)));
+  const label = node("text", { class: "q-label" });
+  const words = `QUESTION${count === 1 ? "" : "S"} INCOMING`, path = node("textPath", { href: "#q-path", startOffset: "50%", "text-anchor": "middle" }, words);
+  label.append(path);
+  svg.append(reticle, label);
+  $("questions-arc").replaceChildren(svg);
+  $("questions-arc").setAttribute("aria-label", `BRAM has ${count} question${count === 1 ? "" : "s"} for you`);
+  // The words come in scrambled, then settle, like a signal being decoded.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const noise = "#%&@$*+=<>/\\01", started = performance.now();
+  const step = (now) => {
+    const done = Math.min(1, (now - started) / 900);
+    path.textContent = [...words].map((c, i) => c === " " || i < done * words.length ? c : noise[Math.floor(Math.random() * noise.length)]).join("");
+    if (done < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// Each way to answer, as a node: an icon and a short name. The full words stay for the classic look.
+const ASK_NODES = {
+  "ask-here": ["Type", '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>'],
+  "ask-voice": ["Out loud", '<path d="M4 12h.01M8 8v8M12 5v14M16 9v6M20 12h.01"/>'],
+  "ask-telegram": ["Telegram", '<path d="M21 4 3 11l6 2.5L11.5 20l3.5-4.5L19.5 19z"/><path d="m9 13.5 12-9.5"/>'],
+};
+for (const [id, [short, icon]] of Object.entries(ASK_NODES)) {
+  const button = $(id), full = button.textContent;
+  const ico = element("span", undefined, "q-ico");
+  ico.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+  button.replaceChildren(ico, element("span", full, "q-full"), element("span", short, "q-name q-short"));
+  button.setAttribute("aria-label", full);
+}
+
+// Lines of light from the reticle to each node, drawn where the nodes are.
+function questionTraces() {
+  const card = $("questions-bar").querySelector(".q-card");
+  const NS = "http://www.w3.org/2000/svg";
+  let svg = card.querySelector(".q-traces");
+  if (!svg) {
+    svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "q-traces");
+    svg.setAttribute("aria-hidden", "true");
+    card.prepend(svg);
+  }
+  const from = card.clientWidth / 2;
+  svg.replaceChildren(...[...card.querySelectorAll("button")].filter((b) => !b.hidden).flatMap((button, i) => {
+    // Where it sits, not where it is flying from: offsets ignore its transform.
+    const x = button.offsetLeft + button.offsetWidth / 2, y = button.offsetTop - 4;
+    button.style.setProperty("--from-x", `${from - x}px`);
+    const d = `M ${from} 12 C ${from} ${y * .7}, ${x} ${y * .4}, ${x} ${y}`;
+    return ["q-trace", "q-trace spark"].map((kind) => {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      path.setAttribute("class", kind);
+      path.style.animationDelay = `${i * .25}s`;
+      return path;
+    });
+  }));
+}
+
+$("questions-arc").addEventListener("click", () => {
+  const open = $("questions-bar").classList.toggle("open");
+  if (open) questionTraces();
+  $("questions-arc").setAttribute("aria-expanded", String(open));
+});
 
 async function startQuestions(via) {
   if (via === "voice") {
@@ -1304,6 +1405,7 @@ async function startQuestions(via) {
   }
   const reply = await api("questions-start", { via });
   $("questions-bar").hidden = true;
+  $("questions-bar").classList.remove("open");
   if (via === "telegram") return say("chat-message", reply.text, "good");
   bubble("assistant", reply.text);
   deck.say(reply.text);  // the brain screen shows it too

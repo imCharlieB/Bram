@@ -288,11 +288,11 @@ Off until you turn it on: **Settings > Model > Let BRAM ask me questions**. BRAM
 | About a device that has not reported for 3 days or more | Still using it, or not any more | Not any more: BRAM leaves it out of chat from then on |
 | Which room a device is in, when Home Assistant has none for it | The room, such as "the den" | BRAM uses that room in chat, so "anything on in the den?" finds it. Home Assistant is not changed |
 
-When it has questions, Home shows how many: under the brain in the Command look, or above the chat in the Classic one, with three ways to answer:
+When it has questions, Home shows how many. In the Command look it is an amber arc under the brain, a tick for each question and the count in a ring in the middle, with **Questions incoming** under it. Tap it, and a node for each way to answer comes out of the ring: **Type**, **Out loud**, and **Telegram**. In the Classic look it is a line above the chat with the same three as buttons, **Answer here**, **Ask out loud**, and **Ask me in Telegram**:
 
-- **Answer here**: the first question appears in the chat. Answer it like any message.
-- **Ask out loud**: BRAM says each question, then listens for about 8 seconds by itself. Tap the microphone when you are done. Needs hearing and speaking set up under **Settings > Voice**.
-- **Ask me in Telegram**: the questions go to your linked Telegram, and you answer there.
+- **Type** (**Answer here**): the first question appears in the chat. Answer it like any message.
+- **Out loud** (**Ask out loud**): BRAM says each question, then listens for about 8 seconds by itself. Tap the microphone when you are done. Shown only with hearing and speaking set up under **Settings > Voice**.
+- **Telegram** (**Ask me in Telegram**): the questions go to your linked Telegram, and you answer there. Shown only with Telegram linked.
 - Or just say **ask me** (or "any questions?") in chat, Assist, or Telegram.
 
 With Telegram linked, **Remind me in Telegram when questions are waiting** under the same setting sends one short message, at most once a day and never in Telegram's quiet hours, saying how many are waiting. Reply **ask me** to start. The bar on Home shows only while a question is waiting. A device is asked about only after 3 days without reporting, counted across Home Assistant restarts.

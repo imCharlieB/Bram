@@ -287,6 +287,8 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
   #hud-days, .side::before { display: none; }
   #hud-title { position: static; order: 0; transform: none; justify-content: center; flex-wrap: wrap; gap: 8px; letter-spacing: .3em; white-space: normal; }
   #thought, #states, #dock { position: static; order: 2; width: auto; min-width: 0; transform: none; }
+  #thought #questions-bar .q-card { position: relative; top: auto; left: auto; display: none; translate: none; max-width: 100%; justify-content: center; margin-top: -10px; }
+  #thought #questions-bar.open .q-card { display: flex; }
   #states { order: 3; justify-content: center; flex-wrap: wrap; }
   #dock { order: 4; flex-wrap: wrap; }
   #hud #chat-text { width: min(380px, 60vw); }
@@ -436,10 +438,55 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 #findings li.explain p { margin: 2px 0; }
 #findings li.explain ol { margin: 2px 0 4px; padding-left: 20px; }
 /* BRAM's questions, under the brain */
-#thought #questions-bar { display: grid; justify-items: center; gap: 6px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--hud-warn); background: rgb(0 6 14 / .85); }
+/* BRAM's questions: an arc under the brain, a tick for each, the count in a reticle. Tapped,
+   holographic nodes fly out of the reticle along lines of light, one for each way to answer. */
+#thought #questions-bar { position: relative; display: grid; justify-items: center; margin-top: 2px; padding: 0; border: 0; background: none; text-shadow: none; }
 #thought #questions-bar[hidden] { display: none; }
-#thought #questions-bar b { color: var(--hud-warn); font: 600 .8rem var(--mono); letter-spacing: .08em; }
-#thought #questions-bar button { margin: 0; padding: 6px 12px; font-size: .75rem; }
+#thought #questions-bar > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#thought .q-arc { display: block; width: min(420px, 100%); margin: 0; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; }
+#thought .q-arc svg { display: block; width: 100%; height: auto; overflow: visible; }
+#thought .q-rail { fill: none; stroke: var(--hud-warn); stroke-width: 1; opacity: .35; }
+#thought .q-pulse { fill: none; stroke: var(--hud-warn); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 26 600; filter: drop-shadow(0 0 4px var(--hud-warn)); animation: q-run 3.2s linear infinite; }
+#thought .q-tick { stroke: var(--hud-warn); stroke-width: 2.2; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--hud-warn)); animation: q-flicker 2.6s ease-in-out infinite; }
+#thought .q-label { fill: var(--hud-warn); font: 600 9px var(--mono); letter-spacing: .38em; }
+#thought .q-core { fill: rgb(0 6 14 / .85); stroke: var(--hud-warn); stroke-width: 1.2; filter: drop-shadow(0 0 6px var(--hud-warn)); }
+#thought .q-ring1, #thought .q-ring2 { fill: none; stroke: var(--hud-warn); transform-box: fill-box; transform-origin: center; }
+#thought .q-ring1 { stroke-width: 1.5; stroke-dasharray: 6 4; animation: turn 7s linear infinite; }
+#thought .q-ring2 { stroke-width: 1; stroke-dasharray: 22 10 3 10; opacity: .7; animation: turn 11s linear infinite reverse; }
+#thought .q-count { fill: var(--hud-warn); font: 700 15px var(--mono); text-anchor: middle; dominant-baseline: central; filter: drop-shadow(0 0 5px var(--hud-warn)); }
+#thought .q-arc:hover .q-ring1, #thought .q-arc:focus-visible .q-ring1 { animation-duration: 2s; }
+#thought .q-arc:focus-visible { outline: 1px dashed var(--hud-warn); outline-offset: 2px; }
+#thought #questions-bar.open .q-ring1 { animation-duration: 1.4s; }
+#thought .q-card { position: absolute; top: 100%; left: 50%; z-index: 5; display: flex; flex-wrap: nowrap; gap: 40px; width: max-content; margin: -18px 0 0; padding: 18px 6px 0; translate: -50% 0; border: 0; background: none; box-shadow: none; pointer-events: none; }
+#thought #questions-bar.open .q-card { pointer-events: auto; }
+#thought .q-traces { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#thought .q-trace { fill: none; stroke: var(--hud-warn); stroke-width: 1.2; stroke-dasharray: 3 5; opacity: 0; filter: drop-shadow(0 0 3px var(--hud-warn)); transition: opacity .3s; }
+#thought .q-trace.spark { stroke-width: 2.2; stroke-dasharray: 8 200; stroke-dashoffset: 208; }
+#thought #questions-bar.open .q-trace { opacity: .8; }
+#thought #questions-bar.open .q-trace.spark { opacity: 1; animation: q-spark 1.6s linear infinite; }
+#thought .q-card button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 0 15px; padding: 0; border: 1px solid var(--hud-warn); border-radius: 50%; color: var(--hud-warn);
+  background: radial-gradient(circle, color-mix(in srgb, var(--hud-warn) 30%, transparent), color-mix(in srgb, var(--hud-warn) 6%, rgb(0 6 14 / .9)) 70%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--hud-warn) 45%, transparent), inset 0 0 12px color-mix(in srgb, var(--hud-warn) 40%, transparent);
+  opacity: 0; transform: translate(var(--from-x, 0), -46px) scale(.2); transition: transform .45s cubic-bezier(.2, .9, .3, 1.3), opacity .25s; }
+#thought .q-card button::before, #thought .q-card button::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+#thought .q-card button::before { inset: -5px; border: 1px dashed color-mix(in srgb, var(--hud-warn) 70%, transparent); animation: turn 6s linear infinite; }
+#thought .q-card button::after { inset: -9px; border: 1px solid transparent; border-top-color: var(--hud-warn); border-bottom-color: var(--hud-warn); opacity: .55; animation: turn 9s linear infinite reverse; }
+#thought #questions-bar.open .q-card button { opacity: 1; transform: none; }
+#thought #questions-bar.open .q-card button:nth-of-type(2) { transition-delay: .07s; }
+#thought #questions-bar.open .q-card button:nth-of-type(3) { transition-delay: .14s; }
+#thought .q-card button[hidden] { display: none; }
+#thought .q-card button:hover, #thought .q-card button:focus-visible { box-shadow: 0 0 26px var(--hud-warn), inset 0 0 18px color-mix(in srgb, var(--hud-warn) 60%, transparent); outline: none; }
+#thought .q-card button:hover::before, #thought .q-card button:focus-visible::before { animation-duration: 1.5s; }
+#thought .q-ico { display: grid; }
+#thought .q-ico svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px var(--hud-warn)); }
+#thought .q-name { position: absolute; top: calc(100% + 11px); left: 50%; translate: -50% 0; font: 600 .52rem var(--mono); letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
+.q-short { display: none; }
+#thought .q-card .q-full { display: none; }
+#thought .q-card .q-short { display: inline; }
+@keyframes q-run { from { stroke-dashoffset: 626; } to { stroke-dashoffset: 0; } }
+@keyframes q-flicker { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes q-spark { from { stroke-dashoffset: 208; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { #thought .q-pulse, #thought .q-tick, #thought .q-ring1, #thought .q-ring2, #thought .q-trace.spark, #thought .q-card button::before, #thought .q-card button::after { animation: none; } }
 /* the setup guide */
 #guide { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; }
 #guide .guide-top { display: flex; justify-content: space-between; align-items: center; font: .7rem var(--mono); letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
