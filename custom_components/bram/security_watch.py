@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_PHONES, CONF_SECURITY_WATCH, DOMAIN
 from .home_alerts import Quiet, waits
@@ -16,6 +17,8 @@ from .notifier import notify
 from .security import check
 
 EVERY = datetime.timedelta(minutes=10)  # a new device while everyone is away is not an hour old
+DAY = 86400
+OFFLINE = "offline:"
 
 
 class SecurityWatch:
@@ -37,10 +40,14 @@ class SecurityWatch:
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.security")
         self._known: dict[str, list[str]] | None = None
         self._told: set[str] = set()
+        # When each device was last told as offline. One that sleeps and wakes, such as a car,
+        # is told once a day at most.
+        self._offline_at: dict[str, float] = {}
 
     async def start(self) -> Callable[[], None]:
         saved = await self._store.async_load() or {}
         self._known, self._told = saved.get("known"), set(saved.get("told", []))
+        self._offline_at = saved.get("offline_at", {})
         if not self._on:
             return lambda: None
         return async_track_time_interval(self._hass, self._tick, EVERY)
@@ -70,6 +77,11 @@ class SecurityWatch:
         if not first:
             held |= {f["key"] for f in new if waits(self._quiet, f["level"], self._important)}
         new = [f for f in new if f["key"] not in held]
+        now = dt_util.utcnow().timestamp()
+        self._offline_at = {n: at for n, at in self._offline_at.items() if now - at < DAY}
+        # Offline again, but each was told within a day: back and gone again is not news.
+        new = [f for f in new if not f["key"].startswith(OFFLINE)
+               or not set(f["key"][len(OFFLINE):].split(",")) <= self._offline_at.keys()]
         # What was there at the start is listed when asked, not announced.
         if new and not first:
             if not self._phones:
@@ -81,6 +93,9 @@ class SecurityWatch:
             for item in new:
                 self._note(f"security:{item['key']}", "sent", f"Phone: {item['text']}",
                            "security", item["level"])
+                if item["key"].startswith(OFFLINE):
+                    self._offline_at.update(
+                        dict.fromkeys(item["key"][len(OFFLINE):].split(","), now))
         if "Accounts and tokens" in result["not_checked"] and first:
             return  # learning from an empty list would call every account new
         self._told = current - held
@@ -88,4 +103,5 @@ class SecurityWatch:
         self._known = {kind: sorted(set(ids) | set((self._known or {}).get(kind, [])))
                        for kind, ids in result["ids"].items()
                        if ids or kind in (self._known or {})}
-        await self._store.async_save({"known": self._known, "told": sorted(self._told)})
+        await self._store.async_save({"known": self._known, "told": sorted(self._told),
+                                      "offline_at": self._offline_at})

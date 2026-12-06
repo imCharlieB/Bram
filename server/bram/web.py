@@ -34,7 +34,7 @@ from .memory import Memory
 from .models.base import Image, Message, ModelError
 from .models.cloud import PROVIDERS
 from .models.cloud import provider as cloud_provider
-from .monitors import Monitors
+from .monitors import Monitors, _where
 from .pairing import CODE_LIFETIME, Pairing
 from .patterns import unusual_text
 from .personality import CUSTOM_LIMIT, MODES, messages
@@ -63,6 +63,7 @@ MAX_FAILURES, MAX_FAILURES_ALL, LOCKOUT = 5, 20, 900
 # The first visitor may create the login, but only this long after the server starts.
 SETUP_WINDOW = 900
 MAX_PICTURES = 60
+CAMERAS_DOWN_AFTER = 300  # Frigate down this long before camera messages are said stopped
 # Invented, so a sample never contains anything about the house.
 SAMPLE = "The garage door has been open for 40 minutes."
 
@@ -192,6 +193,7 @@ class ConfigPage:
         self._mood_changed = mood_changed
         self._alerts = alerts
         self.monitors = Monitors(settings, alerts) if alerts is not None else None
+        self._cameras_wait: asyncio.Future | None = None
         self.ntfy = Ntfy(settings, self._answer)
         self.speech = Speech(settings)
         self._worlds = worlds or dict
@@ -1407,16 +1409,33 @@ class ConfigPage:
             "Content-Security-Policy": "default-src 'none'; sandbox"})
 
     def _cameras_down(self, reason: str) -> None:
-        """Frigate stopped answering, or came back: camera messages stop with it."""
+        """Frigate stopped answering, or came back: camera messages stop with it. Told only
+        once it has been down a while, and not when a monitor of the same machine says it."""
         if self._alerts is None:
             return
+        if self._cameras_wait is not None:
+            self._cameras_wait.cancel()
+            self._cameras_wait = None
         if reason:
-            self._alerts.raise_alert("server", "cameras", f"Camera messages are stopped: "
-                                     f"{reason}. Check the Frigate address under Settings, "
-                                     "Cameras on BRAM's page.", safety=False)
+            self._cameras_wait = asyncio.ensure_future(self._cameras_still_down())
         else:
             self._alerts.clear("server", "cameras", "BRAM can see Frigate again. Camera "
                                "messages are back.", safety=False)
+
+    async def _cameras_still_down(self) -> None:
+        await asyncio.sleep(CAMERAS_DOWN_AFTER)
+        reason = self.cameras.reason
+        if not reason or self._alerts is None:
+            return
+        host = _where(self.cameras.saved().get("url", ""))[0]
+        monitors = self.monitors
+        if host and monitors is not None and any(
+                _where(m["url"])[0] == host and monitors.status.get(m["id"]) is False
+                for m in monitors.all()):
+            return  # the monitor of that machine already told it
+        self._alerts.raise_alert("server", "cameras", f"Camera messages are stopped: "
+                                 f"{reason}. Check the Frigate address under Settings, "
+                                 "Cameras on BRAM's page.", safety=False)
 
     async def _connect_cameras(self, body: dict) -> web.Response:
         try:

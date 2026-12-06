@@ -205,7 +205,7 @@ On BRAM's page, **Settings > Cameras**:
 
 BRAM checks Frigate every 10 seconds. A camera you add in Frigate shows up within 10 minutes. Each watched camera shows its latest event in **Looking at** on Home, and under Settings with Frigate's snapshot, or its thumbnail when snapshots are off in Frigate, or else the camera's latest frame. If Frigate stops getting a picture from a camera, it says so, and never treats it as nothing there. Turning a camera off drops its events and picture from BRAM. **Disconnect** forgets the address, login, and choices.
 
-If BRAM stops reaching Frigate, such as after Frigate's address or certificate changes, camera messages stop with it, and you are told once: "Camera messages are stopped", with the reason and where to fix it. You are told again when Frigate is back.
+If BRAM stops reaching Frigate, such as after Frigate's address or certificate changes, camera messages stop with it. Once it has been down 5 minutes, you are told once: "Camera messages are stopped", with the reason and where to fix it. You are told again when Frigate is back. If you have a [monitor](watching.md#monitors-1) for the same machine and it already told you, this message is not sent too.
 
 Only an address on your own network is accepted. If you type the address without `http://` or `https://`, BRAM tries both.
 

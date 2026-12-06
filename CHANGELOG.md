@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.100.3
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+Fewer messages, from a look at one day's 75:
+
+- **Too hot, too cold, humid, and offline: once a day.** A humidity reading around your limit all afternoon, or a lock that drops off and comes back, is one message a day, not one each time. A restart of Home Assistant no longer tells you again.
+- **Something offline in the security check: once a day per device.** A car that sleeps and wakes is told once, not every time it drops off.
+- **Problems with Home Assistant: the small ones together.** What is broken still comes at once. Repeating log errors, suggested repairs, low batteries, and offline devices come together in one message a day at most, and are not told again as fixed.
+- **Not answering: after 5 minutes.** A monitor is told after about 5 minutes down, not 3, and one that keeps coming and going must stay down half an hour before it is told again. Frigate down is told once, after 5 minutes, not twice when a monitor of the same machine already said it.
+- **Thinking remembers across updates.** What it told you today is not told again after the server restarts.
+
 ## 0.100.2
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).

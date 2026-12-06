@@ -53,6 +53,11 @@ COOKING_WAIT = 60  # a burner turned off as they walk out the door is not news
 CHECK_FOR = 45  # minutes after its hour that a nightly check still tells
 LEFT_ON_FOR = 600  # seconds on while everyone is away before it is told
 COMFORT_WAIT = 1800  # a room must stay too hot or too cold this long
+# Readings that drift around a limit, and devices that drop off and come back: told once a
+# day at most. A door left open or a lock at night is news each time.
+ONCE_A_DAY = ("too_hot", "too_cold", "humid", "offline")
+# After a start, states are still coming in: what was told is not forgotten yet.
+STARTING = 300
 FREEZE_WAIT = 900
 RUNNING = ("heating", "cooling")
 UNITS = {"°F": UnitOfTemperature.FAHRENHEIT, "°C": UnitOfTemperature.CELSIUS,
@@ -143,6 +148,10 @@ class HouseRules:
         self._kinds: dict[str, str] = {}
         self._since: dict[str, float] = {}
         self._told: set[str] = set()
+        # When each was last told. Something routine is told once a day at most, however often
+        # it comes and goes, such as a humidity reading around its limit.
+        self._told_at: dict[str, float] = {}
+        self._started = 0.0
         self._muted: list[str] = []
         self._sent: list[float] = []
         self._lock = asyncio.Lock()
@@ -153,6 +162,8 @@ class HouseRules:
         self._kinds = saved.get("kinds", {})
         self._muted = saved.get("muted", [])
         self._told = set(saved.get("told", []))
+        self._told_at = saved.get("told_at", {})
+        self._started = dt_util.utcnow().timestamp()
         stops = [
             async_track_state_change_event(self._hass, [*self._entities, *self._asleep],
                                            self._changed),
@@ -381,7 +392,7 @@ class HouseRules:
             facts = {f"{rule}:{entity}": (rule, wait, text)
                      for rule, entity, wait, text in self._facts() if rule in self._on}
             self._since = {k: self._since.get(k, now) for k in facts}
-            if not self._told <= facts.keys():
+            if not self._told <= facts.keys() and now - self._started >= STARTING:
                 self._told &= facts.keys()  # over, so the next time is news again
                 self._save()
             for key in self._noted - facts.keys():
@@ -399,6 +410,9 @@ class HouseRules:
             for key, (rule, wait, text) in facts.items():
                 if (key in self._told or key in self._muted or now - self._since[key] < wait
                         or (quiet and rule not in URGENT) or not self._phones):
+                    continue
+                if rule in ONCE_A_DAY and now - self._told_at.get(key, 0) < DAY:
+                    self._told.add(key)  # told today already: back again is not news
                     continue
                 if rule not in URGENT and not self._teller.allow(
                         f"rule:{key}", text, EACH_TIME, finding=f"rules:{key}", source="rules"):
@@ -436,6 +450,7 @@ class HouseRules:
                     if joined is not None:
                         self._incidents.sent(joined)
                     self._told.update(k for _, k, _ in batch)
+                    self._told_at.update({k: now for _, k, _ in batch})
                     if actions:
                         self._teller.offer(f"rules:{key}", actions, "rules",
                                            self._together(batch))
@@ -505,5 +520,8 @@ class HouseRules:
 
     @callback
     def _save(self) -> None:
+        now = dt_util.utcnow().timestamp()
+        self._told_at = {k: at for k, at in self._told_at.items() if now - at < DAY}
         self._store.async_delay_save(lambda: {
-            "kinds": self._kinds, "muted": self._muted, "told": sorted(self._told)}, 1)
+            "kinds": self._kinds, "muted": self._muted, "told": sorted(self._told),
+            "told_at": self._told_at}, 1)

@@ -260,6 +260,24 @@ async def test_told_once_then_fixed(watch):
     assert len(watch.texts()) == 2
 
 
+async def test_routine_ones_come_together_once_a_day(watch):
+    """Log errors, repairs, batteries: one message a day with all of them, never Fixed."""
+    watch.freezer.tick(STARTING)
+    await watch.run("error:x")
+    await watch.run("error:x", "repair:y", "battery:z")
+    await watch.run("error:x", "repair:y", "battery:z", "a")
+    assert watch.texts() == [
+        "Home Assistant has 1 thing to look at when you have a minute:\nerror:x is wrong",
+        "a is wrong"]  # what is broken still comes at once
+    for _ in range(3):
+        await watch.run("a")
+    assert len(watch.texts()) == 2  # error:x gone: not told as fixed
+    watch.freezer.tick(datetime.timedelta(days=1))
+    await watch.run("repair:y", "battery:z", "a")
+    assert watch.texts()[2] == ("Home Assistant has 2 things to look at when you have a "
+                                "minute:\nrepair:y is wrong\nbattery:z is wrong")
+
+
 async def test_nothing_is_called_fixed_just_after_a_start(watch):
     watch.watch._told = {"a": ["a is wrong", 0.0, None]}
     for _ in range(6):

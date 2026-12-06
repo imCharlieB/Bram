@@ -82,6 +82,33 @@ async def test_watch_tells_once_about_something_new(hass):
     stop()
 
 
+async def test_a_device_that_sleeps_and_wakes_is_told_once_a_day(hass, freezer):
+    """A car that drops off and comes back all day: one Offline message, not one each time."""
+    calls = async_mock_service(hass, "notify", "mobile_app_phone")
+    entry = MockConfigEntry(domain="bram", options={
+        "security_watch": True, "phones": ["mobile_app_phone"],
+        "quiet_from": "00:00:00", "quiet_to": "00:00:00"})  # never quiet
+    registry = er.async_get(hass)
+    camera = registry.async_get_or_create("camera", "generic", "1", suggested_object_id="car")
+    hass.states.async_set(camera.entity_id, "idle", {"friendly_name": "Car"})
+    watch = SecurityWatch(hass, entry)
+    (await watch.start())()
+    await watch.run()
+    for _ in range(4):
+        hass.states.async_set(camera.entity_id, "unavailable", {"friendly_name": "Car"})
+        freezer.tick(datetime.timedelta(minutes=31))
+        await watch.run()
+        hass.states.async_set(camera.entity_id, "idle", {"friendly_name": "Car"})
+        freezer.tick(datetime.timedelta(minutes=30))
+        await watch.run()
+    assert [c.data["message"] for c in calls] == ["Offline: Car"]
+    freezer.tick(datetime.timedelta(days=1))
+    hass.states.async_set(camera.entity_id, "unavailable", {"friendly_name": "Car"})
+    freezer.tick(datetime.timedelta(minutes=31))
+    await watch.run()
+    assert len(calls) == 2  # a new day: news again
+
+
 async def test_a_failed_first_look_learns_nothing(hass):
     calls = async_mock_service(hass, "notify", "mobile_app_phone")
     entry = MockConfigEntry(domain="bram", options={

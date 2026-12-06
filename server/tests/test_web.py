@@ -834,3 +834,31 @@ async def test_the_model_looks_at_a_print(page, monkeypatch):
     assert seen == {"clear": True, "failing": True, "words": "Spaghetti above the part."}
     (messages, schema), = asked
     assert schema is webmodule.PRINT_SEEN and "42% done" in messages[1].content
+
+
+async def test_frigate_down_is_told_once_after_a_while_and_not_twice(page, monkeypatch):
+    """A blip says nothing; down a while, one message; a monitor of the same machine that
+    already said it means the camera message is not sent too."""
+    import asyncio
+
+    from bram import web as web_module
+    config = page.app[CONFIG]
+    monkeypatch.setattr(web_module, "CAMERAS_DOWN_AFTER", 0.05)
+    monkeypatch.setattr(config.cameras, "saved", lambda: {"url": "http://10.0.0.9:5000"})
+    raised = []
+    monkeypatch.setattr(config._alerts, "raise_alert", lambda *a, **k: raised.append(a[2]))
+    config.cameras.reason = "could not be reached"
+    config._cameras_down("could not be reached")
+    config.cameras.reason = ""
+    config._cameras_down("")  # back at once: a blip
+    await asyncio.sleep(0.1)
+    assert raised == []
+    config.cameras.reason = "could not be reached"
+    config._cameras_down("could not be reached")
+    await asyncio.sleep(0.1)
+    assert len(raised) == 1 and raised[0].startswith("Camera messages are stopped")
+    monkeypatch.setattr(config.monitors, "all", lambda: [{"id": "m", "url": "http://10.0.0.9"}])
+    config.monitors.status["m"] = False
+    config._cameras_down("could not be reached")
+    await asyncio.sleep(0.1)
+    assert len(raised) == 1  # the Frigate monitor already told it

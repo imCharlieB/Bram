@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
+import time
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -17,7 +18,10 @@ from .settings import Settings
 _LOGGER = logging.getLogger(__name__)
 HOUSE = "server"  # monitors belong to the server, not to a house
 EVERY = 60
-FAILURES = 3
+FAILURES = 5  # about 5 minutes down before it is told: a restart is not news
+# Back within the last hour and down again: it comes and goes, so it must stay down this many
+# looks, about half an hour, before it is told again.
+FLAPPING, FLAPPING_FAILURES = 3600, 30
 LIMIT = 20
 KINDS = {"ollama": 11434, "frigate": 5000, "device": 80}
 
@@ -84,9 +88,10 @@ async def _reach(host: str, port: int) -> str:
 
 class Monitors:
     def __init__(self, settings: Settings, alerts: Alerts,
-                 check: Callable = diagnose) -> None:
-        self._settings, self._alerts, self._check = settings, alerts, check
+                 check: Callable = diagnose, clock: Callable[[], float] = time.time) -> None:
+        self._settings, self._alerts, self._check, self._clock = settings, alerts, check, clock
         self._failures: dict[str, int] = {}
+        self._back_at: dict[str, float] = {}  # when each last came back after being told down
         self.status: dict[str, bool] = {}
         self.reasons: dict[str, str] = {}
 
@@ -148,11 +153,14 @@ class Monitors:
         self.reasons[monitor_id] = reason
         if not reason:
             self._failures[monitor_id] = 0
+            if self.status.get(monitor_id) is False:
+                self._back_at[monitor_id] = self._clock()
             self.status[monitor_id] = True
             self._alerts.clear(HOUSE, key, f"{monitor['name']} is back.", safety=False)
             return
         self._failures[monitor_id] = self._failures.get(monitor_id, 0) + 1
-        if self._failures[monitor_id] >= FAILURES:
+        flapping = self._clock() - self._back_at.get(monitor_id, -FLAPPING) < FLAPPING
+        if self._failures[monitor_id] >= (FLAPPING_FAILURES if flapping else FAILURES):
             self.status[monitor_id] = False
             self._alerts.raise_alert(HOUSE, key, f"{monitor['name']} is not answering.",
                                      safety=False)

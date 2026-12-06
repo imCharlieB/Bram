@@ -128,11 +128,25 @@ class Thinker:
         self._settings, self._facts, self._tell, self._houses = settings, facts, tell, houses
         self._clock, self._open = clock, opener
         self.thoughts: dict[str, deque[dict]] = {}
-        self.told: dict[str, list[tuple[float, str]]] = {}
+        # What was told, kept across restarts: an update must not make BRAM say it again.
+        self.told: dict[str, list[tuple[float, str]]] = self._remembered()
         self._due: dict[str, float] = {}
         self._last: dict[str, float] = {}
         self.busy = False
         self.down = False  # the model did not answer last time
+
+    def _remembered(self) -> dict[str, list[tuple[float, str]]]:
+        channel = getattr(self._settings, "channel", None)
+        saved = channel("thinking").get("told", {}) if channel is not None else {}
+        now = self._clock()
+        return {house: [(float(at), str(text)) for at, text in items if now - float(at) < 86400]
+                for house, items in saved.items() if isinstance(items, list)}
+
+    def _remember(self) -> None:
+        update = getattr(self._settings, "update_channel", None)
+        if update is not None:
+            update("thinking", {"told": {house: [[at, text] for at, text in items]
+                                         for house, items in self.told.items()}})
 
     @property
     def on(self) -> bool:
@@ -205,6 +219,8 @@ class Thinker:
         if tell and await self._tell(house_id, tell, about or "thought"):
             told.append((now, tell))
             kept.append({"text": f"I told you: {tell}", "kind": "saw", "at": now})
+            self.told[house_id] = told
+            self._remember()
         self.told[house_id] = told
         return thoughts
 

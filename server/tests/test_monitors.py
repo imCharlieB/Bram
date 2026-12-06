@@ -64,6 +64,22 @@ async def test_tells_after_repeated_failures_and_when_back(env):
     assert env.box.sent[-1].text == "My Ollama is back." and len(env.box.sent) == 2
 
 
+async def test_down_again_soon_after_coming_back_waits_longer(env):
+    """It comes and goes: told once, then only if it stays down about half an hour."""
+    from bram.monitors import FLAPPING_FAILURES
+    await env.monitors.add("ollama", "My Ollama", "http://127.0.0.1")
+    env.up = False
+    await env.run(FAILURES)
+    env.up = True
+    await env.run(1)
+    assert [m.text for m in env.box.sent] == ["My Ollama is not answering.", "My Ollama is back."]
+    env.up = False
+    await env.run(FLAPPING_FAILURES - 1)
+    assert len(env.box.sent) == 2
+    await env.run(1)
+    assert env.box.sent[-1].text == "My Ollama is not answering."
+
+
 async def test_checked_as_soon_as_it_is_added(env):
     await env.monitors.add("device", "Router", "127.0.0.1:80")
     assert env.monitors.status == {env.monitors.all()[0]["id"]: True}

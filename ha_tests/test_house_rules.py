@@ -336,6 +336,38 @@ async def test_humid(env):
     assert env.texts() == ["Bathroom is 82% humid, above your 70% limit."]
 
 
+async def test_humid_coming_and_going_is_told_once_a_day(env):
+    """A reading around its limit all day: one message, not one each time it crosses."""
+    await more(env, humid=True)
+    attrs = {"device_class": "humidity", "unit_of_measurement": "%", "friendly_name": "Bathroom"}
+    for _ in range(4):
+        env.hass.states.async_set(HUMID, "74", attrs)
+        await env.wait(31)
+        env.hass.states.async_set(HUMID, "69", attrs)
+        await env.wait(60)
+    assert len(env.calls) == 1
+    env.now += datetime.timedelta(days=1)
+    env.hass.states.async_set(HUMID, "74", attrs)
+    await env.wait(31)
+    assert len(env.calls) == 2  # a new day: news again
+
+
+async def test_a_restart_with_sensors_not_back_yet_does_not_repeat(env):
+    await more(env, humid=True)
+    attrs = {"device_class": "humidity", "unit_of_measurement": "%", "friendly_name": "Bathroom"}
+    env.hass.states.async_set(HUMID, "82", attrs)
+    await env.wait(31)
+    await env.rules._store.async_save({"kinds": env.rules._kinds, "muted": [],
+                                       "told": sorted(env.rules._told)})
+    env.stop()
+    env.hass.states.async_set(HUMID, "unavailable", attrs)
+    await env.start(env.entry)
+    await env.wait(2)
+    env.hass.states.async_set(HUMID, "82", attrs)
+    await env.wait(40)
+    assert len(env.calls) == 1
+
+
 async def test_asleep_helper_makes_it_night(env):
     await env.start(night=True, asleep=["input_boolean.asleep"])
     env.hass.states.async_set("input_boolean.asleep", "on")

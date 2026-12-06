@@ -209,3 +209,18 @@ async def test_it_checks_again_before_it_sends():
     await env.thinker.think("h")
     assert [s[1] for s in env.sent] == [other]  # true and worth it: sent
 
+
+def test_what_was_told_survives_a_restart(tmp_path):
+    """An update restarts the server: what thinking told today is not told again."""
+    from bram.settings import Settings as Saved
+    from bram.thinking import Thinker
+    saved = Saved(tmp_path / "s.db")
+    saved.update({"think": True, "model": "m"})
+    first = Thinker(saved, lambda house: [], lambda *a: None, lambda: [], clock=lambda: 1000.0)
+    first.told["h1"] = [(990.0, "The printer needs lubrication.")]
+    first._remember()
+    again = Thinker(saved, lambda house: [], lambda *a: None, lambda: [], clock=lambda: 2000.0)
+    assert again.told == {"h1": [(990.0, "The printer needs lubrication.")]}
+    later = Thinker(saved, lambda house: [], lambda *a: None, lambda: [],
+                    clock=lambda: 990.0 + 86400)
+    assert later.told == {"h1": []}  # a day on: forgotten

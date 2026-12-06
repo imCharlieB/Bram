@@ -27,6 +27,16 @@ SETTLE = DAY  # something that comes and goes is told once a day at most
 MUTE = "BRAM_PROBLEM_"
 # After a start, every check needs time before its silence means anything (B2).
 STARTING = 2 * 3600
+# Worth knowing, not worth an interruption each: a repeating log error, a repair Home
+# Assistant suggests, a low battery, an update, an offline device. These come together, in one
+# message a day at most, and are not told again as fixed. What is broken is told at once.
+ROUTINE = ("error:", "repair:", "battery:", "device:", "stuck:", "missing:", "update:",
+           "backup", "database")
+ROUTINE_SHOWN = 5
+
+
+def routine(key: str) -> bool:
+    return key.startswith(ROUTINE)
 
 
 def mark(key: str) -> str:
@@ -49,12 +59,14 @@ class ProblemWatch:
         self._muted: list[str] = []
         self._open: dict[str, Problem] = {}
         self._sent: list[float] = []
+        self._routine_at = 0.0  # when the routine ones were last told, together
         self._lock = asyncio.Lock()
         self._started = dt_util.utcnow().timestamp()
 
     async def start(self) -> Callable[[], None]:
         saved = await self._store.async_load() or {}
         self._told, self._muted = saved.get("told", {}), saved.get("muted", [])
+        self._routine_at = saved.get("routine_at", 0.0)
         if not self._on:
             return lambda: None
         stops = [async_track_time_interval(self._hass, self._tick, EVERY),
@@ -120,9 +132,21 @@ class ProblemWatch:
                    f"problem:{p.key}", p.text, finding=f"problems:{p.key}", source="problems",
                    asks_again=True)]
         new.sort(key=lambda p: p.level != "medium")
-        # Fixed is told only for what was told, and only once it has stayed fixed a while.
+        # The routine ones wait, then go together in one message a day at most.
+        later = [p for p in new if routine(p.key)]
+        new = [p for p in new if not routine(p.key)]
+        if later and now - self._routine_at >= DAY:
+            rest = len(later) - ROUTINE_SHOWN
+            text = (f"Home Assistant has {len(later)} thing{'s' * (len(later) != 1)} to look at "
+                    "when you have a minute:\n" + "\n".join(p.text for p in later[:ROUTINE_SHOWN])
+                    + (f"\nAnd {rest} more under Findings on BRAM's page." if rest > 0 else ""))
+            if await self._send(now, text, "bram_problems_today", None):
+                self._routine_at = now
+                for problem in later:
+                    self._mark(problem, now)
+        # Fixed is told only for what was told at once, and once it has stayed fixed a while.
         fixed = [] if quiet else [k for k, t in self._told.items()
-                 if t[2] is not None and len(t) == 3 and not k.startswith("stuck:")
+                 if t[2] is not None and len(t) == 3 and not routine(k)
                  and now - t[2] >= EVERY.total_seconds()]
         if len(new) > MANY:
             text = (f"I found {len(new)} problems with Home Assistant. First: "
@@ -169,4 +193,5 @@ class ProblemWatch:
     @callback
     def _save(self) -> None:
         self._store.async_delay_save(
-            lambda: {"told": self._told, "muted": self._muted}, 1)
+            lambda: {"told": self._told, "muted": self._muted,
+                     "routine_at": self._routine_at}, 1)

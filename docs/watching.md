@@ -185,7 +185,7 @@ What happens within a few minutes while everyone is away or at night is told as 
 
 See [How often BRAM tells you](watching.md#how-often-bram-tells-you): urgent, each time, once until fixed, and reminders, with **Less often** when you want it.
 
-You are told once each time, at most 20 times a day. **Stop these** stops one message for one device; undo it with **Allow stopped messages** on the device page.
+You are told once each time, at most 20 times a day. Too hot, too cold, humid, and offline are told once a day at most for each device, however often they come and go, such as a humidity reading around your limit all afternoon. A restart of Home Assistant does not tell you again what you were already told. **Stop these** stops one message for one device; undo it with **Allow stopped messages** on the device page.
 
 **Away** counts only people BRAM can see. Add everyone who lives there, or it may call the house empty when it is not. If anyone's location is unknown, BRAM does not call the house empty.
 
@@ -339,7 +339,11 @@ BRAM checks Home Assistant itself every 10 minutes, without being asked. Turn it
 
 ### Messages
 
-Each problem is told once, and again when it is fixed. Two or more at once are one message, and more than eight become a count, with the rest under [Findings](guide.md#findings). At most eight messages a day. Quiet hours hold them. **Stop these** stops one; undo it with **Allow stopped messages**. A problem that comes and goes is told once a day at most.
+What is broken is told at once: an integration that failed, everything from one integration offline, a broken automation, a device counting errors, a full disk. It is told again when it is fixed. Two or more at once are one message, and more than eight become a count, with the rest under [Findings](guide.md#findings).
+
+The rest are worth knowing but not an interruption each: a log error that keeps repeating, a repair Home Assistant suggests, a low battery, a device offline, a stuck sensor, an old backup. They come together in one message a day at most, such as "Home Assistant has 3 things to look at when you have a minute", with up to five listed and the rest under Findings. They are not told again as fixed.
+
+At most eight messages a day. Quiet hours hold them. **Stop these** stops one; undo it with **Allow stopped messages**. A problem that comes and goes is told once a day at most.
 
 ### Left out
 
@@ -414,7 +418,7 @@ Monitors watch things outside Home Assistant, on your own network, and message y
 | Computer or device | `HOST:PORT` | It accepts or refuses a connection | No answer |
 
 - Checked when added, then every minute.
-- You are told after three failures in a row, and again when it is back.
+- You are told after five failures in a row, about 5 minutes, and again when it is back. One that comes back and goes again within the hour must stay down about half an hour before you are told again.
 - The list shows the type and why it is not answering.
 - Messages obey that channel's quiet hours and limit of 10 a day, and have **OK**, **Snooze 4 hours**, and **Stop these**.
 - Only addresses on your own network are accepted. Nothing about your home is sent.
