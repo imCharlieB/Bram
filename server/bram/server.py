@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import base64
 import json
 import os
 import secrets
@@ -255,6 +256,15 @@ async def _feed(request: web.Request) -> web.WebSocketResponse:
                                                  data.get("matters"))
                         except FrigateError:
                             pass  # the event is gone
+                elif kind == "printer_look" and ready:
+                    # A print's picture, from Home Assistant: the owner's model looks (E2: the
+                    # owner turned it on there). The picture is not kept.
+                    config = request.app.get(CONFIG)
+                    if config is not None and len(request.app[ASKED]) < 50:
+                        task = asyncio.create_task(_look_at_print(request.app, ws, data))
+                        request.app[TASKS].append(task)
+                        task.add_done_callback(lambda t, a=request.app: a[TASKS].remove(t)
+                                               if t in a[TASKS] else None)
                 elif kind == "camera_decided" and ready:
                     # What Home Assistant did with a camera event, and why, for BRAM's page.
                     config = request.app.get(CONFIG)
@@ -508,6 +518,27 @@ async def settings_house(app: web.Application, house_id: str, wanted: dict) -> d
     finally:
         app[ASKED].pop(rid, None)
     return result if isinstance(result, dict) else None
+
+
+async def _look_at_print(app: web.Application, ws: web.WebSocketResponse, data: dict) -> None:
+    """The owner's model looks at a print's picture and says if it failed. Only a sure answer
+    from a clear picture can tell the owner; Home Assistant decides."""
+    key, image = data.get("id"), data.get("image")
+    if not isinstance(key, str) or len(key) > 80 or not isinstance(image, str):
+        return
+    try:
+        picture = base64.b64decode(image, validate=True)
+    except ValueError:
+        return
+    progress = data.get("progress")
+    seen = await app[CONFIG].look_at_print(picture, str(data.get("printer", ""))[:40],
+                                           progress if isinstance(progress, int | float) else None)
+    if seen is None:
+        return
+    try:
+        await ws.send_json({"type": "printer_seen", "id": key, **seen})
+    except ConnectionError:
+        pass
 
 
 async def answer_house(app: web.Application, house_id: str, key: str,

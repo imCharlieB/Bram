@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.100.0
+
+Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- **Your model checks the print.** A printer with its own camera, such as a Bambu printer, can have your model look at the print every 5 minutes while it runs. You are told, with the picture, only when it is sure from a clear picture that the print failed: spaghetti, a part knocked loose, a blob on the nozzle. **It's fine** if it was wrong. Turn it on for each printer under **What BRAM watches > 3D printers**.
+- **Outside is your yard.** The climate dial's outside temperature now comes from your own temperature sensors in the yard or on the porch, averaged, and from the weather entity only when there are none.
+
 ## 0.99.2
 
 Update both: Home Assistant's BRAM in HACS (then restart Home Assistant), and the BRAM Server (pull the new image), then press Ctrl+F5.

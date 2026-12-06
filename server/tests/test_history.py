@@ -244,10 +244,10 @@ def test_yard_sensors_are_outside_not_inside(env):
             values={"now": 44.0, "unit": "F"})
     env.minutes(130)
     row = env.h.series("h1", 3)[0]
-    assert row["inside"] == 70 and row["outside"] == 42  # no weather entity: the yard's own
+    assert row["inside"] == 70 and row["outside"] == 42  # the yard's own
     env.say("weather.home", "other", "sunny", values={"now": 50.0, "unit": "F"})
     env.minutes(130)
-    assert env.h.series("h1", 1)[0]["outside"] == 50  # a weather entity comes first
+    assert env.h.series("h1", 1)[0]["outside"] == 42  # the yard's own sensors beat the weather
 
 
 def test_a_reading_far_from_its_usual_hour_is_unusual(env):

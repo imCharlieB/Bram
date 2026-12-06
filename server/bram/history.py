@@ -259,17 +259,20 @@ class History:
 
     @staticmethod
     def _outside(world: World) -> float | None:
-        yard = []
+        """The home's own outdoor sensors first: they read the yard itself. The weather
+        entity only when there are none."""
+        yard, weather = [], None
         for event in world.all():
             if not world.live or event.state.lower() in UNUSABLE:
                 continue
             if event.entity_id.startswith("weather."):
-                return number(event.detail.get("values", {}).get("now"))
-            if event.kind == "temperature" and outdoors(event.name or "",
-                                                        event.detail.get("area", "")):
+                if weather is None:
+                    weather = number(event.detail.get("values", {}).get("now"))
+            elif event.kind == "temperature" and outdoors(event.name or "",
+                                                          event.detail.get("area", "")):
                 found = number(event.detail.get("values", {}).get("now"))
                 yard += [found] if found is not None else []
-        return round(sum(yard) / len(yard), 1) if yard else None
+        return round(sum(yard) / len(yard), 1) if yard else weather
 
     def sample(self, worlds: Iterable[World]) -> None:
         """Once a minute: every live reading, so quiet sensors count as much as busy ones."""
@@ -428,13 +431,13 @@ class History:
             "AND d.metric = '' AND (d.kind = 'temperature' OR d.entity_id LIKE 'weather.%') "
             "GROUP BY hour, d.id", (house_id, start)).fetchall()
         found: dict[int, dict] = {start + i * HOUR: {"at": start + i * HOUR, "outside": None,
-                                                     "inside": [], "yard": []}
+                                                     "inside": [], "yard": [], "weather": None}
                                   for i in range(hours)}
         for row in rows:
             if (slot := found.get(row["hour"])) is None:
                 continue
             if row["entity_id"].startswith("weather."):
-                slot["outside"] = round(row["value"], 1)
+                slot["weather"] = round(row["value"], 1)
             elif outdoors(row["name"], row["area"]):
                 slot["yard"].append(row["value"])  # outside, not part of the inside average
             elif outbuilding(row["name"], row["area"]):
@@ -442,8 +445,9 @@ class History:
             else:
                 slot["inside"].append(row["value"])
         for s in found.values():
-            if s["outside"] is None and s["yard"]:  # no weather entity: the home's own sensors
-                s["outside"] = round(sum(s["yard"]) / len(s["yard"]), 1)
+            # The home's own outdoor sensors first; the weather entity only when there are none.
+            s["outside"] = (round(sum(s["yard"]) / len(s["yard"]), 1) if s["yard"]
+                            else s["weather"])
         return [{"at": s["at"], "outside": s["outside"],
                  "inside": round(sum(s["inside"]) / len(s["inside"]), 1) if s["inside"] else None}
                 for s in found.values()]

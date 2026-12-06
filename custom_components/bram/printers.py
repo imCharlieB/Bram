@@ -73,6 +73,13 @@ def _role(unique_id: str, platform: str) -> str | None:
     return best[1] if best else None
 
 
+def camera_of(hass: HomeAssistant, printer: Printer) -> str | None:
+    """The camera on the printer's own device, such as a Bambu printer's, if it has one."""
+    found = [e.entity_id for e in er.async_entries_for_device(er.async_get(hass), printer.id)
+             if e.domain == "camera" and not e.disabled_by]
+    return sorted(found)[0] if found else None
+
+
 def find(hass: HomeAssistant) -> list[Printer]:
     entities, devices, areas = er.async_get(hass), dr.async_get(hass), ar.async_get(hass)
     found: dict[str, dict[str, list[str]]] = {}

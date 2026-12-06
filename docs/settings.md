@@ -54,6 +54,7 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Leave out these devices: every temperature and humidity reading of each | None |
 | What BRAM watches > 3D printers | Watch 3D printers | Off; on in Quick setup if any are found |
 | | One switch for each printer | Off: only printers you switch on are watched or shown |
+| | For a printer with a camera: your model checks the print | Off |
 | Privacy | History of shared devices | Off; on in Quick setup |
 | | Home Assistant problems | Off |
 | | Security check | Off |
@@ -276,7 +277,7 @@ The **What BRAM can see** menu ends with **Back**, which returns to BRAM's main 
 | Switches and fans | `switch`, `fan` | on, off |
 | Media players and speakers | `media_player` | on, off or idle |
 | Voice assistants | `assist_satellite` | in use, idle |
-| Thermostats, temperature, humidity, and weather | `climate`, temperature and humidity sensors, and `weather` | The mode and readings. A shared weather entity, such as `weather.home`, gives the outside temperature on Home and in History |
+| Thermostats, temperature, humidity, and weather | `climate`, temperature and humidity sensors, and `weather` | The mode and readings. Temperature sensors in your yard or on your porch give the outside temperature on Home and in History; without them, a shared weather entity, such as `weather.home`, does |
 | Water heaters, valves, and appliances | `water_heater`, `valve`, `vacuum`, `lawn_mower`, `humidifier` | Its state; a valve is open or closed, and a water heater shows its mode and setting |
 | Anything else | Other sensors, alarm panels, sirens, updates, helpers, and more; choose one by one | Its state as Home Assistant shows it; no alerts |
 

@@ -84,7 +84,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                                  feed.teller)
     entry.async_on_unload(await feed.problems.start())
     feed.printers = PrinterWatch(hass, entry, feed.send_printers, feed.note,
-                                 feed.teller)
+                                 feed.teller, feed.send_printer_look)
     entry.async_on_unload(await feed.printers.start())
     feed.thoughts = Thoughts(hass, entry, feed.note, feed.teller)
     feed.learner = Learner(hass, entry, feed)

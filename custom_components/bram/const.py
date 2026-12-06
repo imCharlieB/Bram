@@ -20,6 +20,7 @@ CONF_WEEKEND_TO = "weekend_night_to"
 CONF_SECURITY = "share_security"
 CONF_PRINTERS = "printers"
 CONF_PRINTERS_CHOSEN = "printers_chosen"
+CONF_PRINTERS_LOOK = "printers_look"  # printers whose camera the owner's model checks (E2)
 CONF_PROBLEM_WATCH = "problem_watch"
 CONF_SECURITY_WATCH = "security_watch"
 # What "yes" and "no" mean for each kind BRAM understands.

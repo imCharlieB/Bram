@@ -30,7 +30,7 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 | **Locks, doors, and windows** | Unlocked at night, open while away, left open, open at night, open while heating or cooling, offline, the stove or oven left on when you leave or go to sleep. What happens within minutes while away or at night, such as a door and then a person at it, is one story on your phone, marked as a possible incident |
 | **Motion and comfort** | Motion while everyone is away. Too hot, too cold, near freezing, and humid, with your own limits |
 | **Problems with Home Assistant** | Failed integrations, repeating errors, low batteries, offline devices, stuck sensors, broken automations, old backups |
-| **3D printers** | Found by itself: progress, time left, temperatures. Told when a print finishes, fails, or pauses, or a heater is left on |
+| **3D printers** | Found by itself: progress, time left, temperatures. Told when a print finishes, fails, or pauses, or a heater is left on. With the printer's camera, your model spots a failed print, such as spaghetti, and tells you with the picture |
 | **Security check** | New devices on every network and VLAN, with your OPNsense router connected, new paired Zigbee and Z-Wave devices, weak Z-Wave locks, router updates, app ports, new admins and tokens, failed sign-ins, locks exposed to voice assistants, public webhooks, offline cameras, and more |
 | **Findings** | One list of everything it found, with the story of each |
 | **History and trends** | Temperatures, and every heating and cooling run with its settings. Compares each thermostat with the room's own sensor. Energy and water used by each meter, today and this week against last. Heating or cooling that works harder than it used to for the same weather |
@@ -86,7 +86,7 @@ The first time you sign in to BRAM's page, its **setup guide** opens: it asks on
 
 **[Using BRAM day to day](https://github.com/imCharlieB/Bram/blob/main/docs/guide.md#using-bram-day-to-day)** covers the same by hand, in order:
 
-- Choose devices in **Configure > What BRAM can see > Add devices**. Share a weather entity for the outside temperature.
+- Choose devices in **Configure > What BRAM can see > Add devices**. Share a temperature sensor outside, or a weather entity, for the outside temperature.
 - Turn on watches in **Configure > What BRAM watches**: Home Assistant and security, locks, doors, and windows, temperature and humidity, and 3D printers. Printers start switched off.
 - Use the buttons on phone messages, and see what BRAM is doing on its Home page.
 - Press **Start keeping history** on BRAM's History page, so it has trends and something to learn from.

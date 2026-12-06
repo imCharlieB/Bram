@@ -5,6 +5,7 @@ Not a fire alarm: heat warnings come from the printer's own sensors.
 from __future__ import annotations
 
 import asyncio
+import base64
 import datetime
 import json
 from collections.abc import Callable
@@ -20,11 +21,12 @@ from .const import (
     CONF_PHONES,
     CONF_PRINTERS,
     CONF_PRINTERS_CHOSEN,
+    CONF_PRINTERS_LOOK,
     DOMAIN,
 )
-from .home_alerts import Quiet, waits
+from .home_alerts import Quiet, waits, within
 from .notifier import notify
-from .printers import Printer, find, read
+from .printers import Printer, camera_of, find, read
 from .teller import EACH_TIME, UNTIL_FIXED, Teller
 
 EVERY = datetime.timedelta(seconds=30)
@@ -35,6 +37,9 @@ HOT = {"°C": {"nozzle": 60, "nozzle2": 60, "bed": 45}, "°F": {"nozzle": 140, "
 COLD = {"°C": 25, "°F": 45}
 DAILY, DAY = 30, 86400
 MUTE = "BRAM_PRINTER_"
+FINE = "BRAM_PRINT_FINE_"  # It's fine: the model was wrong about this print
+LOOK_EVERY = 300  # seconds between pictures of a print for the owner's model
+MAX_PICTURE = 1_500_000
 KINDS = {"finished": "low", "failed": "medium", "stopped": "low", "paused": "medium",
          "lost": "medium", "hot": "medium", "cold": "medium", "problem": "medium"}
 
@@ -49,8 +54,14 @@ class PrinterWatch:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry,
                  send: Callable[[list[dict]], bool] = lambda items: True,
                  note: Callable[..., None] = lambda *a: None,
-                 teller: Teller | None = None) -> None:
-        self._hass, self._send, self._note = hass, send, note
+                 teller: Teller | None = None,
+                 look: Callable[[dict], bool] = lambda request: False) -> None:
+        self._hass, self._send, self._note, self._look_send = hass, send, note, look
+        # Printers whose camera the owner's model checks while they print (E2): off until on.
+        self._look: list[str] = entry.options.get(CONF_PRINTERS_LOOK, [])
+        self._looked: dict[str, float] = {}  # printer: when its picture last went to the model
+        self._fine: set[str] = set()  # prints the owner said are fine
+        self._said_failed: set[str] = set()  # prints already told as failed
         self._teller = teller or Teller(hass, entry)
         self._on: bool = entry.options.get(CONF_PRINTERS, False)
         self._phones: list[str] = entry.options.get(CONF_PHONES, [])
@@ -91,6 +102,13 @@ class PrinterWatch:
     @callback
     def answered(self, event: Event) -> None:
         action = event.data.get("action")
+        if isinstance(action, str) and action.startswith(FINE):
+            # It's fine: not looked at again for this print, and over.
+            key = action.removeprefix(FINE)[:80]
+            self._fine.add(key)
+            self._note(f"printers:looks:{key.rpartition(':')[0]}", "closed", "You said it's fine",
+                       "printers", "low")
+            return
         if isinstance(action, str) and action.startswith(MUTE):
             key = action[len(MUTE):]
             if key.partition(":")[0] in KINDS and len(key) < 100 and key not in self._muted:
@@ -114,6 +132,10 @@ class PrinterWatch:
                 self._job(printer, says, now)
                 self._conditions(printer, says, now)
                 items.append(says)
+                if (says["state"] == "printing" and printer.id in self._look
+                        and now - self._looked.get(printer.id, 0) >= LOOK_EVERY):
+                    self._looked[printer.id] = now
+                    self._hass.async_create_task(self._look_at(printer, says), "bram print look")
             # Sent when something changed, and now and then for a server that restarted.
             if (items != self._last or now - self._last_sent >= 60) and self._send(items):
                 self._last, self._last_sent = items, now
@@ -153,6 +175,57 @@ class PrinterWatch:
             "progress": job.get("progress"), "weight": job.get("weight")}), "printers", "low")
         self._queue(result, printer, text)
         self._save()
+
+    # --- the print, seen through the printer's own camera by the owner's model ---
+
+    def _job_key(self, printer_id: str) -> str:
+        job = self._jobs.get(printer_id) or {}
+        return f"{printer_id}:{round(job.get('start', 0))}"
+
+    async def _look_at(self, printer: Printer, says: dict[str, Any]) -> None:
+        """The printer camera's picture, to the owner's model, which says if the print failed."""
+        camera = camera_of(self._hass, printer)
+        key = self._job_key(printer.id)
+        if camera is None or key in self._fine or key in self._said_failed:
+            return
+        from homeassistant.components.camera import async_get_image
+        try:
+            image = await async_get_image(self._hass, camera, timeout=10)
+        except Exception:  # noqa: BLE001 - no picture now: looked at again next time
+            return
+        if not image.content or len(image.content) > MAX_PICTURE:
+            return
+        self._look_send({"type": "printer_look", "id": key[:80], "printer": printer.name,
+                         "progress": says.get("progress"),
+                         "image": base64.b64encode(image.content).decode()})
+
+    @callback
+    def seen(self, data: dict) -> None:
+        """What the model saw. Told only when it is sure, from a clear picture, that it failed."""
+        key, words = data.get("id"), data.get("words")
+        if (not isinstance(key, str) or data.get("clear") is not True
+                or data.get("failing") is not True or not isinstance(words, str)):
+            return
+        printer_id = key.rpartition(":")[0]
+        printer = next((p for p in find(self._hass) if p.id == printer_id), None)
+        if (printer is None or key != self._job_key(printer_id) or key in self._fine
+                or key in self._said_failed or not self._phones):
+            return
+        self._said_failed.add(key)
+        job = self._jobs.get(printer_id) or {}
+        done = f" {job['progress']}% done." if isinstance(job.get("progress"), int | float) else ""
+        text = f"{printer.name}: the print looks like it failed. {words[:200]}{done}"
+        self._note(f"printers:looks:{printer_id}", "open", text, "printers", "medium")
+        if within(self._quiet, dt_util.now().time()) and not self._important:
+            self._note(f"printers:looks:{printer_id}", "held", f"Quiet hours: {text}",
+                       "printers", "low")
+            return
+        camera = camera_of(self._hass, printer)
+        self._hass.async_create_task(notify(
+            self._hass, self._phones, "BRAM printer", text, f"bram_print_look_{printer_id}",
+            safety=False, actions=[{"action": FINE + key, "title": "It's fine"}],
+            image=f"/api/camera_proxy/{camera}" if camera else None), "bram print look")
+        self._note(f"printers:looks:{printer_id}", "sent", f"Phone: {text}", "printers", "low")
 
     # --- things that are wrong ---
 

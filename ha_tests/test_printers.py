@@ -341,3 +341,61 @@ async def test_a_tap_opens_that_message_on_brams_page(hass, freezer):
     assert data["url"] == data["clickAction"]
     assert data["url"].startswith("https://bram.local:8765/#finding=printers%3Afinished%3A")
     stop()
+
+
+@pytest.mark.rule("E2")
+async def test_the_print_is_checked_through_its_own_camera(hass, freezer):
+    """Only for a printer the owner chose; told only when the model is sure, from a clear
+    picture, that the print failed; It's fine stops it for that print."""
+    import sys
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from homeassistant.core import Event
+
+    from custom_components.bram.printer_watch import FINE
+    from custom_components.bram.printers import camera_of
+    env = Env(hass, freezer, "bambu_lab")
+    (printer,) = find(hass)
+    camera = er.async_get(hass).async_get_or_create(
+        "camera", "bambu_lab", "SN_camera", device_id=printer.id,
+        config_entry=env.entry).entity_id
+    assert camera_of(hass, printer) == camera
+    looked = []
+    env.watch._look_send = lambda request: looked.append(request) or True
+    picture = SimpleNamespace(content=b"\xff\xd8 the print")
+
+    async def get_image(hass, entity_id, **_):
+        assert entity_id == camera
+        return picture
+    # Home Assistant's own camera part, as a real install has it.
+    fake = SimpleNamespace(async_get_image=get_image)
+    with patch.dict(sys.modules, {"homeassistant.components.camera": fake}):
+        await env.run(status="running", progress=40, file="boat.gcode")
+        await hass.async_block_till_done()
+        assert looked == []  # not chosen for the model: never sent (E2)
+        env.watch._look = [printer.id]
+        await env.run(seconds=300, progress=42)
+        await hass.async_block_till_done()
+    (request,) = looked
+    assert request["type"] == "printer_look" and request["printer"] == "Big One"
+    key = request["id"]
+    env.watch.seen({"type": "printer_seen", "id": key, "clear": False, "failing": True,
+                    "words": "Too dark to see."})
+    env.watch.seen({"type": "printer_seen", "id": key, "clear": True, "failing": False,
+                    "words": "A boat, printing fine."})
+    await hass.async_block_till_done()
+    assert env.calls == []  # unclear, or not failed: nothing
+    env.watch.seen({"type": "printer_seen", "id": key, "clear": True, "failing": True,
+                    "words": "A tangle of filament above the part."})
+    await hass.async_block_till_done()
+    (call,) = env.calls
+    assert call.data["message"] == ("Big One: the print looks like it failed. A tangle of "
+                                    "filament above the part. 42% done.")
+    assert call.data["data"]["image"] == f"/api/camera_proxy/{camera}"
+    assert call.data["data"]["actions"] == [{"action": FINE + key, "title": "It's fine"}]
+    env.watch.answered(Event("mobile_app_notification_action", {"action": FINE + key}))
+    with patch.dict(sys.modules, {"homeassistant.components.camera": fake}):
+        await env.run(seconds=300, progress=50)
+        await hass.async_block_till_done()
+    assert len(looked) == 1  # fine: not looked at again for this print

@@ -33,6 +33,7 @@ BRAM is the brain of the house: it monitors and protects it. Its job: **notice**
 | Pairing, live state, rooms, people, media, pictures | ✅ | [Devices](settings.md#devices) |
 | Recommended setup and suggestions | ✅ | [Configuration](settings.md#configuration) |
 | Setup guide on BRAM's page: one question at a time, room by room, set in BRAM and Home Assistant | ✅ 0.99 | [The setup guide](guide.md#1-the-setup-guide) |
+| One-tap fixes: a Fix it button on problem messages, such as reload an integration, turn an automation back on, or clear a solved repair; it checks it worked | ⬜ On hold |
 | Setup by talking: say "help me set up" and BRAM asks the same questions with you in the conversation, out loud too, and sets it all when you say yes in the Home Assistant app or enter your password on its page. No link, no Approve message | ⬜ | |
 | Leak, smoke, CO, gas, and heat alerts that repeat until acknowledged | ✅ | [Watching](watching.md#how-bram-watches-your-home) |
 | Lock and door rules, silent sensors | ✅ | [Watching](watching.md#how-bram-watches-your-home) |
@@ -171,7 +172,7 @@ Read from the printer's own integration. One printer is one device with a sectio
 | Smoke or heat sensor in the printer's room named in the alert | ⬜ |
 | Each print remembered: file, length, result, filament | ✅ |
 | Power used by a print | ⬜ |
-| Picture of the print, then the vision model looking for failed prints (phase 6) | ⬜ |
+| Picture of the print, then the vision model looking for failed prints (phase 6) | ✅ 0.100, [Your model checks the print](watching.md#your-model-checks-the-print) |
 | Pause a print with one tap; never start one or heat anything (phase 4) | ⬜ |
 | Make a model for you to print from a description or a photo; you check it and start the print yourself (much later) | ⬜ |
 

@@ -1864,7 +1864,7 @@ function showClimate(brain) {
   });
   $("hud-climate").replaceChildren(...(known.length > 1 ? [svg] : []), ...rows);
   const total = brain.climate.reduce((sum, day) => sum + Object.values(day.seconds).reduce((x, y) => x + y, 0), 0);
-  $("climate-why").textContent = known.length ? `Last 24 hours: inside solid, outside dashed.${total ? ` Ran ${lasted(total)} in all today.` : ""}${out === undefined ? " For outside, share a weather entity under What BRAM can see in Home Assistant." : ""}` : brain.history ? "Nothing recorded in the last 24 hours yet." : "History is off, so BRAM cannot show the day.";
+  $("climate-why").textContent = known.length ? `Last 24 hours: inside solid, outside dashed.${total ? ` Ran ${lasted(total)} in all today.` : ""}${out === undefined ? " For outside, share a temperature sensor in your yard, or a weather entity, under What BRAM can see in Home Assistant." : ""}` : brain.history ? "Nothing recorded in the last 24 hours yet." : "History is off, so BRAM cannot show the day.";
 }
 
 // The system screen and the systems around the brain, from what is real.

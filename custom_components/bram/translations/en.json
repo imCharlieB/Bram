@@ -289,7 +289,7 @@
           "printers": "Watch 3D printers"
         },
         "data_description": {
-          "printers": "On: progress on Home, and you are told when a print finishes, fails, or pauses, or a heater is left on. Only the printers you switch on below are watched or shown."
+          "printers": "On: progress on Home, and you are told when a print finishes, fails, or pauses, or a heater is left on. Only the printers you switch on below are watched or shown. A printer with its own camera can also have your model check its prints every 5 minutes: its picture goes to your own model, and you are told when it is sure, from a clear picture, that the print failed."
         }
       },
       "devices": {

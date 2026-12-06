@@ -34,6 +34,7 @@ from .const import (
     CONF_PHONES,
     CONF_PRINTERS,
     CONF_PRINTERS_CHOSEN,
+    CONF_PRINTERS_LOOK,
     CONF_PROBLEM_WATCH,
     CONF_PROBLEMS,
     CONF_QUIET_FROM,
@@ -335,21 +336,32 @@ class BramOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         """A switch for each printer, so none is watched without the owner wanting it."""
         options = dict(self.config_entry.options)
-        found = {p.name: p.id for p in printers.find(self.hass)}
+        every = printers.find(self.hass)
+        found = {p.name: p.id for p in every}
         if not found:
             return self.async_abort(reason="no_printers")
+        # A printer with its own camera can have the owner's model check its prints (E2).
+        seeing = {f"{p.name}: your model checks the print": p.id for p in every
+                  if printers.camera_of(self.hass, p)}
         chosen = options.get(CONF_PRINTERS_CHOSEN, [])
+        looking = options.get(CONF_PRINTERS_LOOK, [])
         if user_input is not None:
             # A printer missing right now keeps its choice.
             kept = [p for p in chosen if p not in found.values()]
+            kept_look = [p for p in looking if p not in seeing.values()]
             options.pop("printers_off", None)
+            on = user_input.pop(CONF_PRINTERS)
             return self.async_create_entry(data={
-                **options, CONF_PRINTERS: user_input.pop(CONF_PRINTERS),
-                CONF_PRINTERS_CHOSEN: kept + [found[n] for n, on in user_input.items() if on]})
+                **options, CONF_PRINTERS: on,
+                CONF_PRINTERS_CHOSEN: kept + [found[n] for n in found if user_input.get(n)],
+                CONF_PRINTERS_LOOK: kept_look + [seeing[n] for n in seeing
+                                                 if user_input.get(n)]})
         return self.async_show_form(step_id="printers", data_schema=vol.Schema({
             vol.Required(CONF_PRINTERS, default=options.get(CONF_PRINTERS, False)): bool,
             **{vol.Required(name, default=device in chosen): bool
-               for name, device in found.items()}}))
+               for name, device in found.items()},
+            **{vol.Required(name, default=device in looking): bool
+               for name, device in seeing.items()}}))
 
     async def async_step_learn(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         options = dict(self.config_entry.options)

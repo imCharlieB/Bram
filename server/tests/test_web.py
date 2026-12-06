@@ -803,3 +803,34 @@ async def test_the_setup_guide(page):
     bad = {"server": {"think": "yes"}, "confirm": PASSWORD}
     assert (await page.post("guide", bad)).status == 400
 
+
+
+async def test_the_model_looks_at_a_print(page, monkeypatch):
+    """Clear, failing, and what it sees; nothing without a model, or for what is not a photo."""
+    import json as jsonlib
+
+    from bram import web as webmodule
+    from bram.models.base import Reply
+    config, asked = page.app[CONFIG], []
+
+    class Model:
+        async def chat(self, messages, schema=None, **kw):
+            asked.append((messages, schema))
+            return Reply(jsonlib.dumps({"words": "Spaghetti above the part.", "clear": True,
+                                        "failing": True}))
+
+        async def close(self):
+            pass
+
+    async def brain(*args, **kw):
+        return Model()
+
+    monkeypatch.setattr(webmodule, "open_brain", brain)
+    photo = b"\xff\xd8 a print"
+    assert await config.look_at_print(photo, "H2D", 42) is None  # no model chosen yet
+    page.settings.update({"model_url": "http://127.0.0.1:11434", "model": "m"})
+    assert await config.look_at_print(b"not a photo", "H2D", 42) is None
+    seen = await config.look_at_print(photo, "H2D", 42.4)
+    assert seen == {"clear": True, "failing": True, "words": "Spaghetti above the part."}
+    (messages, schema), = asked
+    assert schema is webmodule.PRINT_SEEN and "42% done" in messages[1].content

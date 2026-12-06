@@ -386,9 +386,20 @@ With **Keep history** on, each print is kept: printer, file, result, length, and
 
 "How is the print going?" "How long is left?" "What did I print this week?"
 
+### Your model checks the print
+
+A printer with its own camera in Home Assistant, such as a Bambu printer's, can have your model watch its prints. Turn it on for each printer under **What BRAM watches > 3D printers**: **Big One: your model checks the print**. It is off until you do, since the printer's pictures go to your model (rule E2).
+
+- While a print runs, every 5 minutes the camera's picture goes to your own model, which says what it sees and whether the print has failed: tangled filament like spaghetti, the part knocked loose, a big blob on the nozzle, or an empty bed though the print is well along.
+- You are told only when it is sure, from a clear picture, with the camera's picture: "H2D: the print looks like it failed. A tangle of filament above the part. 42% done." A dark or unclear picture, or an unsure model, tells you nothing.
+- **It's fine** on the message: it was wrong, and that print is not looked at again.
+- It never pauses or stops a print; it only tells you. Quiet hours hold it, unless you let important things through.
+- The picture is not kept. A cloud model sees it only with **Cloud model may see pictures** on.
+- A Bambu X1 or H2D gives Home Assistant its camera only with **LAN Only Liveview** on, in the printer's own network settings; then reload the Bambu integration. No camera on the printer's device in Home Assistant, no switch here.
+
 ### Not yet
 
-Pictures, spotting failed prints by camera, power used, and pausing with a tap are in the [plan](roadmap.md#3d-printers).
+Power used and pausing with a tap are in the [plan](roadmap.md#3d-printers).
 
 ## Monitors
 

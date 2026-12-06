@@ -216,6 +216,14 @@ class Feed:
         return self.send({"type": "printers", "items": items[:20]})
 
     @callback
+    def send_printer_look(self, request: dict) -> bool:
+        """A print's picture for the owner's model (servers from 0.100). Not kept here."""
+        if not self.connected or self.server_version is None or _key(
+                self.server_version) < (0, 100):
+            return False
+        return self.send(request)
+
+    @callback
     def send_watching(self, items: list[dict]) -> bool:
         """What is counting down. Display only."""
         if not self.connected or self.server_version is None or _key(
@@ -337,6 +345,11 @@ class Feed:
             task = self._hass.async_create_task(self._query(data), "bram query")
             self._queries.add(task)
             task.add_done_callback(self._queries.discard)
+            return
+        if (isinstance(data, dict) and data.get("type") == "printer_seen"
+                and self.printers is not None):
+            # What the owner's model saw in a print's picture: data, checked there.
+            self.printers.seen(data)
             return
         if (isinstance(data, dict) and data.keys() == {"type", "url"} and data["type"] == "page"):
             set_address(self._hass, data["url"])  # where a tap on a message opens BRAM's page

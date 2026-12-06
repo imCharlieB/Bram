@@ -57,7 +57,7 @@ BRAM sees only what you share with it. **Configure > What BRAM can see** has fiv
 
 Share everyone who lives in the home. BRAM decides the house is empty only when every person it can see is away, so a missing person makes "away" wrong.
 
-To get the outside temperature on Home and in History, share a weather entity, such as `weather.home`. It is under **Thermostats, temperature, humidity, and weather**.
+To get the outside temperature on Home and in History, share a temperature sensor in your yard or on your porch, or a weather entity, such as `weather.home`. It is under **Thermostats, temperature, humidity, and weather**.
 
 See [Devices](settings.md#devices) for what each group covers.
 
@@ -259,7 +259,7 @@ Screens down both sides each have a tab. Point at one, or tab into it, and it li
 | **3D printers** | Only while a print is running or paused: progress, time left, file, and nozzle, bed, and chamber temperatures against target. See [3D printers](watching.md#3d-printers) |
 | **Watching** | What BRAM is watching right now: a door left open with the minutes until you are told, a print until it finishes, and **Night mode** while it is night or your asleep switch is on. Each says why |
 | **Looking at** | With [cameras](cameras.md) connected, each camera's last event; tap one to open its picture in a window. Without them, how to connect Frigate |
-| **Climate** | Outside temperature, from a weather entity you share with BRAM, such as Pirate Weather's, or else from temperature sensors in your yard or on your porch; the last 24 hours inside and outside; and how long each thermostat has run today. Needs [Keep history](guide.md#history-and-trends). Without a weather entity, it says to share one |
+| **Climate** | Outside temperature, from temperature sensors in your yard or on your porch, or else from a weather entity you share with BRAM, such as Pirate Weather's; the last 24 hours inside and outside; and how long each thermostat has run today. Needs [Keep history](guide.md#history-and-trends). Without either, it says to share one |
 | **Needs you** | Safety alarms, open alerts, and open [findings](guide.md#findings) that matter, each with what to do. A finding has **Story**, which opens it under Findings; **Stop these** and **Less often** when your phone was given them (see [How often BRAM tells you](watching.md#how-often-bram-tells-you)); and **Hide**, which takes it off the list until it happens again but does not change what is sent to your phone. Hidden findings are under **Findings > Show > Hidden** |
 | **I noticed** | What BRAM [thought on its own](#thinking-on-its-own), if you turned that on, and patterns: something [unusual for this time of day](watching.md#unusual-hours), heating or cooling [working harder](#working-harder) than it used to, a room sensor that reads warmer or cooler than its thermostat over the week, how many nights are learned and the main reason nights did not count, and things not reporting |
 | **What I did** | What BRAM told your phone, held back, or was told to stop today, and why something was held. See [How often BRAM tells you](watching.md#how-often-bram-tells-you) |
@@ -376,7 +376,7 @@ Without it, BRAM has no trends, no climate graph on Home, and nothing to learn f
 | Changes | Doors, locks, motion, people, lights, and other on or off devices |
 
 - A device that is unknown or disconnected is recorded as unknown, never as its last value.
-- Outside temperature comes from a shared weather entity, from any weather integration, such as Pirate Weather or Met.no. Without one, temperature sensors outside count instead: those in an area or with a name that says yard, porch, patio, deck, garden, driveway, balcony, terrace, lawn, outside, or outdoor. Those outside sensors never count toward the inside average.
+- Outside temperature comes from your own temperature sensors outside, since they read your yard itself: those in an area or with a name that says yard, porch, patio, deck, garden, driveway, balcony, terrace, lawn, outside, or outdoor. With more than one, it is their average. Without any, a shared weather entity counts instead, from any weather integration, such as Pirate Weather or Met.no. Those outside sensors never count toward the inside average.
 - A shed, garage, workshop, barn, greenhouse, attic, or crawl space, by its area or name, is not the house: its temperature never counts toward the inside average, nor outside. On Home, the **Climate** card has one dial with a ring each for **Out**, **In** (the house), and up to two such places, such as **Shed**.
 - Run times need a thermostat that reports what it is doing. Some report only their mode; BRAM cannot tell when those run.
 - A run BRAM did not see all of is marked **not all seen**.
