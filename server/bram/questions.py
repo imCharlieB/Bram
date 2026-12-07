@@ -32,6 +32,11 @@ SAFETY = ("leak", "smoke", "co", "gas", "heat", "hazard")
 ASKABLE = ("lock", "opening", "light", "switch", "fan", "climate", "temperature", "humidity",
            "motion", "media", "appliance", "valve")
 DOWN = ("unavailable", "unknown")
+# Home Assistant's own small problems already come once a day in one message, and a device
+# gone quiet is asked about as a device, so neither is asked about as a message.
+ROUTINE = tuple(f"problems:{kind}" for kind in (
+    "error:", "repair:", "battery:", "device:", "stuck:", "missing:", "update:", "backup",
+    "database"))
 
 # What an answer means, by its words. The first that fits wins.
 END = re.compile(r"\b(?:that'?s (?:all|it|enough)|stop asking|no more questions|enough|"
@@ -156,7 +161,7 @@ class Questions:
             for row in (self._findings.offered(house_id)
                         if self._findings is not None and answers else []):
                 key = f"message:{house_id}:{row['key']}"
-                if fresh(key):
+                if fresh(key) and not row["key"].startswith(ROUTINE):
                     times = (f" It went to your phone {row['sent']} times in two weeks."
                              if row["sent"] else "")
                     found.append(Question(

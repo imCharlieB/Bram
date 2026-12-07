@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.102.1
+
+Update the BRAM Server (pull the new image).
+
+- **Fewer repeated questions.** BRAM no longer asks about a message you already answered in Home Assistant's BRAM suggestions. It no longer asks about Home Assistant's own small problems either, such as a device offline, a low battery, a repair, or an update; they already come once a day in one message.
+
 ## 0.102.0
 
 Update the BRAM Server (pull the new image).

@@ -299,13 +299,16 @@ class Findings:
 
     def offered(self, house_id: str) -> list[dict]:
         """Routine messages suggested to Home Assistant lately and not stopped, with how
-        often each went out in two weeks. Home Assistant keeps each for 30 days."""
+        often each went out in two weeks. Home Assistant keeps each for 30 days. One already
+        answered there, with any answer, is left out: the owner is not asked twice."""
         now = self._clock()
         rows = self._db.execute(
             "SELECT * FROM finding WHERE house_id = ? AND stopped IS NULL "  # noqa: S608
             f"AND source IN ({', '.join('?' * len(HABIT_SOURCES))}) "  # placeholders only
-            "AND suggested >= ? ORDER BY suggested DESC LIMIT 10",
-            (house_id, *HABIT_SOURCES, now - ASK_AGAIN)).fetchall()
+            "AND suggested >= ? AND NOT EXISTS (SELECT 1 FROM story WHERE "
+            "story.finding = finding.id AND what = 'held' AND at >= ? "
+            "AND text LIKE 'Suggestion answered%') ORDER BY suggested DESC LIMIT 10",
+            (house_id, *HABIT_SOURCES, now - ASK_AGAIN, now - ASK_AGAIN)).fetchall()
         return [{**dict(r), "sent": self._db.execute(
             "SELECT COUNT(*) FROM story WHERE finding = ? AND what = 'sent' AND at >= ?",
             (r["id"], now - HABIT_DAYS * 86400)).fetchone()[0]} for r in rows]

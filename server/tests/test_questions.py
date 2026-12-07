@@ -95,6 +95,25 @@ async def test_a_noisy_message_is_stopped_through_home_assistant(env):
     assert said.startswith("Done: that message is stopped")
 
 
+def test_a_message_answered_in_home_assistant_is_not_asked_again(env):
+    env.q.set_on(True)
+    env.noisy()
+    assert [q.kind for q in env.q.waiting()] == ["message"]
+    env.findings.note("h1", "rules:left_open:cover.garage", "held",
+                      "Suggestion answered: Not now, by Alex", "rules", "low", at=env.now)
+    assert env.q.waiting() == []
+
+
+def test_home_assistant_problems_are_not_asked_about_as_messages(env):
+    env.q.set_on(True)
+    for key in ("problems:device:abc", "problems:battery:sensor.x", "problems:repair:hacs:y",
+                "problems:update:update.z"):
+        env.noisy(key)
+    assert env.q.waiting() == []
+    env.noisy("problems:integration:abc")  # cannot connect: still worth asking
+    assert [q.kind for q in env.q.waiting()] == ["message"]
+
+
 @pytest.mark.parametrize(("words", "sent"), [
     ("less often please", "less"), ("leave it, don't stop it", None), ("keep it", None),
     ("skip", None)])

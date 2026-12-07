@@ -288,6 +288,8 @@ Off until you turn it on: **Settings > Model > Let BRAM ask me questions**. BRAM
 | About a device that has not reported for 3 days or more | Still using it, or not any more | Not any more: BRAM leaves it out of chat from then on |
 | Which room a device is in, when Home Assistant has none for it | The room, such as "the den" | BRAM uses that room in chat, so "anything on in the den?" finds it. Home Assistant is not changed |
 
+A message already answered in Home Assistant's BRAM suggestions, with any answer, is not asked about again. Neither are Home Assistant's own small problems, such as a device offline, a low battery, a repair, or an update: they already come once a day in one message, and a device that stays offline is asked about as a device.
+
 When it has questions, Home shows how many. In the Command look it is an amber arc under the brain, a tick for each question and the count in a ring in the middle, with **Questions incoming** under it. Tap it, and a node for each way to answer comes out of the ring: **Type**, **Out loud**, and **Telegram**. In the Classic look it is a line above the chat with the same three as buttons, **Answer here**, **Ask out loud**, and **Ask me in Telegram**:
 
 - **Type** (**Answer here**): the first question appears in the chat. Answer it like any message.
