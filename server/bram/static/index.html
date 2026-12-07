@@ -71,6 +71,7 @@
     <a href="#findings">Findings</a>
     <a href="#history">History</a>
     <a href="#log">Log</a>
+    <a id="nav-dashboard" hidden>Home Assistant</a>
     <a href="#profile" id="nav-profile"><span class="avatar" id="avatar"></span><span id="nav-user">Profile</span></a>
   </nav>
 
@@ -146,7 +147,7 @@
         <nav id="dock" aria-label="BRAM">
           <a href="#findings">Findings</a><a href="#history">History</a><a href="#messages">Messages</a>
           <div id="slot-chat"></div>
-          <a href="#personality">Mood</a><a href="#settings">Settings</a><a href="#log">Log</a>
+          <a href="#personality">Mood</a><a href="#settings">Settings</a><a href="#log">Log</a><a id="dock-dashboard" hidden>Home Assistant</a>
         </nav>
       </div>
       <div class="card notice" id="outdated" hidden>
@@ -217,6 +218,15 @@
           <button id="address-save">Save</button>
         </form>
         <p class="message" id="address-message" role="status"></p>
+      </div>
+      <div class="card">
+        <h2>Your Home Assistant dashboard</h2>
+        <p class="note">Add its address, and a <b>Home Assistant</b> button on BRAM's menu opens it in this same window. Handy on a wall screen: in Home Assistant, a button card that opens BRAM's address brings you back.</p>
+        <form id="dashboard-form" class="row">
+          <input id="dashboard-url" type="url" placeholder="http://" maxlength="300" aria-label="Home Assistant dashboard address">
+          <button id="dashboard-save">Save</button>
+        </form>
+        <p class="message" id="dashboard-message" role="status"></p>
       </div>
       <div class="card">
         <h2>Connect a Home Assistant</h2>

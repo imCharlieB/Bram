@@ -211,8 +211,31 @@ function personality() {
   return { personality: chosen ? chosen.value : "professional", custom_style: $("custom").value };
 }
 
+// The Home Assistant button on the menu, in both looks: shown once its address is saved.
+function showDashboard(settings) {
+  for (const id of ["nav-dashboard", "dock-dashboard"]) {
+    const link = $(id);
+    link.hidden = !settings.dashboard_url;
+    if (settings.dashboard_url) link.href = settings.dashboard_url;
+    else link.removeAttribute("href");
+  }
+}
+
+// A Home Assistant button card opens BRAM in a new tab. Going back closes that tab, so the
+// dashboard that opened it shows again and tabs do not pile up on a wall screen.
+for (const id of ["nav-dashboard", "dock-dashboard"]) {
+  $(id).addEventListener("click", (event) => {
+    if (!window.opener || window.opener.closed) return;
+    event.preventDefault();
+    window.close();
+    setTimeout(() => { if (!window.closed) location.href = $(id).href; }, 300);
+  });
+}
+
 async function loadSettings() {
   const { settings, modes, custom_limit } = await api("settings");
+  showDashboard(settings);
+  if (document.activeElement !== $("dashboard-url")) $("dashboard-url").value = settings.dashboard_url || "";
   modelSaved = Boolean(settings.model);
   // BRAM's address for links: what was saved, or the address this page is open at now.
   if (document.activeElement !== $("page-url")) $("page-url").value = settings.page_url || (location.protocol === "https:" ? location.origin + "/" : "");
@@ -2735,6 +2758,7 @@ async function start() {
   if (!state.signed_in) return show("login");
   show("app");
   await loadProfile();
+  api("settings").then(({ settings }) => showDashboard(settings)).catch(() => {});
   await openPage();
   // The first time, the guide opens by itself; later, from Settings, Homes, or chat.
   try {
@@ -3014,6 +3038,12 @@ onSubmit("address-form", "address-save", "address-message", async () => {
   await api("settings", { page_url: $("page-url").value });
   await loadSettings();
   return "Saved. Tapping a BRAM message opens this address.";
+});
+onSubmit("dashboard-form", "dashboard-save", "dashboard-message", async () => {
+  const address = $("dashboard-url").value;
+  await api("settings", { dashboard_url: address });
+  await loadSettings();
+  return address.trim() ? "Saved. Home Assistant is on the menu." : "Removed from the menu.";
 });
 onSubmit("frigate-form", "frigate-save", "frigate-message", async () => {
   const confirm = await askPassword("BRAM will read Frigate's cameras and events. It never changes Frigate.");

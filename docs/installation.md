@@ -73,6 +73,22 @@ To see every device on every network and VLAN in the security check: on BRAM's p
 
 With [Frigate](https://frigate.video), on BRAM's page: **Settings > Cameras**, enter Frigate's address, **Connect**, and turn on the cameras to watch. Then turn on camera messages in Home Assistant. Step by step: [Cameras in the guide](guide.md#cameras).
 
+### 9. A wall screen (optional)
+
+BRAM's page can run full screen on a touch screen, with a button to your Home Assistant dashboard and back. The screen only shows the page; BRAM keeps running on your server. A Raspberry Pi 5 runs the Command look, brain and all; on an older Pi, use the Classic look (**Profile > Look**). A 1080p screen is easier on it than 4K.
+
+**Switching to Home Assistant.** On BRAM's page: **Settings > Homes > Your Home Assistant dashboard**, enter the dashboard's address, and **Save**. A **Home Assistant** button appears on BRAM's menu and opens it in the same window. To come back, add a button to the dashboard: edit the dashboard, **Add card > Button**, set **Tap behavior** to **URL**, and enter BRAM's address. Home Assistant opens BRAM in a new tab; BRAM's **Home Assistant** button then closes that tab, so tabs do not pile up.
+
+**A Raspberry Pi as the screen.** With Raspberry Pi OS with desktop:
+
+1. Keep the screen on: run `sudo raspi-config`, then **Display Options > Screen Blanking > No**.
+2. Open Chromium. Sign in to BRAM's page, then to Home Assistant with **Keep me logged in** on. Use the address with a trusted certificate (see [Avoiding the browser warning](#avoiding-the-browser-warning-optional)); full screen has no way past the warning. Close Chromium.
+3. Run `which chromium chromium-browser` to see which name your system uses. Open `~/.config/labwc/autostart` (create it if it is missing) and add a line, with that name and BRAM's address:
+
+        chromium https://BRAM-ADDRESS/ --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-pinch --overscroll-history-navigation=0 &
+
+4. Restart the Pi. BRAM's page opens full screen, with no browser bars, and pinching and swiping do not zoom or go back. With a keyboard, Alt+F4 closes it.
+
 ### Updating
 
 | Part | How |
@@ -91,6 +107,7 @@ If you run a reverse proxy with a trusted certificate, point it at `https://SERV
 | Problem | Try |
 |---|---|
 | Page does not load | Use `https`; check the server's firewall for port 8765 |
+| The wall screen shows a sign-in page | Close it with Alt+F4, open Chromium normally, and sign in again |
 | Setup has timed out | Restart the container and reload |
 | Someone else created the login, or you forgot it | In the container console run `bram-server --data /data reset-login`, then restart it |
 | Too many attempts | Wait 15 minutes |

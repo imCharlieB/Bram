@@ -253,6 +253,7 @@ body.command { --cyan: var(--hud); --violet: var(--hud); --night: rgb(0 4 10 / .
 #dock { position: absolute; z-index: 2; top: auto; left: 0; right: 0; bottom: 10px; overflow: visible; display: flex; flex-direction: row; justify-content: center; align-items: center; gap: clamp(8px, 1.4vw, 24px); height: auto; padding: 0 16px; border: 0; background: none; }
 #dock > a { position: relative; display: grid; place-items: center; width: 66px; height: 66px; padding: 0; border: 2px solid var(--hud); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--hud) 18%, transparent), rgb(0 10 22 / .8) 70%); color: var(--hud-text); text-decoration: none; font: .62rem var(--mono); letter-spacing: .1em; text-transform: uppercase; opacity: 1; box-shadow: 0 0 16px color-mix(in srgb, var(--hud) 25%, transparent); }
 #dock > a::after { content: ""; position: absolute; inset: 5px; border: 1px dashed var(--hud-line); border-radius: 50%; animation: turn 12s linear infinite; }
+#dock > a[hidden] { display: none; }
 #dock > a:hover { background: radial-gradient(circle, color-mix(in srgb, var(--hud) 30%, transparent), rgb(0 10 22 / .8) 70%); box-shadow: 0 0 26px var(--hud); }
 #dock > a:focus-visible { outline: 2px solid var(--hud-warn); outline-offset: 3px; }
 #slot-chat { display: flex; flex-direction: column; align-items: center; gap: 4px; }

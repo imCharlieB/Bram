@@ -93,6 +93,7 @@ Quiet hours here affect only Home Assistant's messages.
 | Settings > Memory | On or off; what BRAM remembers, each with Change and Delete; Forget everything | Off |
 | Settings > Homes | Run setup: the setup guide, which asks and sets everything, here and in Home Assistant | |
 | | BRAM's address for links: where tapping a BRAM message on your phone opens this page | The address Home Assistant connects to |
+| | Your Home Assistant dashboard: its address puts a **Home Assistant** button on BRAM's menu. See [A wall screen](installation.md#9-a-wall-screen-optional) | None |
 | Settings > Router | OPNsense address, API key and secret | None |
 | Settings > Cameras | Frigate address, and a Frigate username and password for its login port | None |
 | Settings > Cameras, each camera's page | Watch this camera | Off |

@@ -1920,6 +1920,8 @@ async def _valid(body: dict) -> dict:
             values[key] = value
         elif key == "page_url" and isinstance(value, str) and len(value) <= 200:
             values[key] = page_address(value)
+        elif key == "dashboard_url" and isinstance(value, str) and len(value) <= 300:
+            values[key] = dashboard_address(value)
         else:
             raise ValueError(f"Invalid setting: {str(key)[:40]}")
     return values
@@ -1937,6 +1939,22 @@ def page_address(value: str) -> str:
     except ValueError:
         raise ValueError("That address has a port that is not a number") from None
     return f"https://{parts.hostname}{f':{port}' if port else ''}/"
+
+
+def dashboard_address(value: str) -> str:
+    """The owner's Home Assistant dashboard: a web address, opened by a link on the page."""
+    value = value.strip()
+    if not value:
+        return ""
+    parts = urlsplit(value)
+    if (parts.scheme not in ("http", "https") or not parts.hostname or parts.username
+            or parts.password or any(c.isspace() or ord(c) < 32 for c in value)):
+        raise ValueError("The dashboard's address must start with http:// or https://")
+    try:
+        _ = parts.port
+    except ValueError:
+        raise ValueError("That address has a port that is not a number") from None
+    return value
 
 
 def _key(token: str) -> str:

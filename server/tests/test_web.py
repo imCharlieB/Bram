@@ -497,7 +497,7 @@ async def test_settings(page):
     assert (await page.post("settings", {**good, "confirm": PASSWORD})).status == 200
     assert page.settings.all() == {
         **good, "model_url": "http://127.0.0.1:11434", "timezone": "", "keep_history": False,
-        "history_limit_mb": 2048, "think": False, "page_url": ""}
+        "history_limit_mb": 2048, "think": False, "page_url": "", "dashboard_url": ""}
     log = json.dumps(page.audit.recent(10))
     assert "settings saved" in log and "pirate" not in log
     for bad in ({"_password": "x"}, {"tier": 1}, {"personality": "evil"}, {"personality": []},
@@ -563,6 +563,21 @@ async def test_only_local_addresses(url):
 async def test_local_address_is_cleaned():
     assert await check_local(" http://127.0.0.1/ ") == "http://127.0.0.1:11434"
     assert await check_local("http://[::1]:5") == "http://[::1]:5"
+
+
+async def test_dashboard_address(page):
+    page.settings.create_login("Owner", PASSWORD)
+    await page.login()
+    for good in ("http://homeassistant.local:8123/lovelace/0",
+                 "https://ha.example.org/dashboard-wall/home?kiosk"):
+        assert (await page.post("settings", {"dashboard_url": f" {good} "})).status == 200
+        assert page.settings.all()["dashboard_url"] == good
+    for bad in ("javascript:alert(1)", "ftp://ha.example.org", "http://user:pw@ha.example.org",
+                "http://", "http://ha.example.org:99999", "http://ha.example.org/a b",
+                "https://ha.example.org/" + "x" * 300, 5):
+        assert (await page.post("settings", {"dashboard_url": bad})).status == 400
+    assert (await page.post("settings", {"dashboard_url": ""})).status == 200
+    assert page.settings.all()["dashboard_url"] == ""
 
 
 def test_models_that_run_elsewhere_are_hidden():

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.102.0
+
+Update the BRAM Server (pull the new image).
+
+- **Home Assistant on BRAM's menu.** Add your dashboard's address under **Settings > Homes**, and a **Home Assistant** button opens it from BRAM's page. When Home Assistant opened BRAM, the button closes BRAM's tab instead, so going back and forth on a wall screen does not pile up tabs.
+- **A wall screen.** New steps for a Raspberry Pi touch screen showing BRAM full screen: [A wall screen](docs/installation.md#9-a-wall-screen-optional).
+
 ## 0.101.1
 
 Update the BRAM Server (pull the new image).

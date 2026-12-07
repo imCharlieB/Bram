@@ -16,6 +16,7 @@ DEFAULTS: dict[str, Any] = {
     "history_limit_mb": 2048,
     "think": False,  # BRAM thinks on its own: off until the owner turns it on (F8)
     "page_url": "",  # the address the owner opens this page at, for links in phone messages
+    "dashboard_url": "",  # the owner's Home Assistant dashboard, opened from a button on the page
 }
 
 
