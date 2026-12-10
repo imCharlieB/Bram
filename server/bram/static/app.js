@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const PAGES = ["overview", "messages", "settings", "findings", "history", "log", "profile"];
 // Places inside a page.
-const PLACES = { homes: "settings", model: "settings", personality: "settings", voice: "settings", cameras: "settings", router: "settings", memory: "settings", monitors: "messages", reminders: "messages" };
+const PLACES = { floorplan: "settings", homes: "settings", model: "settings", personality: "settings", voice: "settings", cameras: "settings", router: "settings", memory: "settings", monitors: "messages", reminders: "messages" };
 const STORY = {
   connected: "Home Assistant connected", disconnected: "Home Assistant disconnected", paired: "A home was paired",
   unpaired: "A home was removed", "signed in": "You signed in", "login refused": "Someone entered a wrong login",
@@ -1558,6 +1558,7 @@ const CAMERA_WORDS = /\b(?:person|people|animal|pet|dog|cat|vehicle|car|package|
 
 async function loadHouse() {
   const { homes, alerts, printers, rooms: occupancy } = await api("house");
+  if (!world.plan) world.plan = await api("plan").catch(() => null);
   world.rooms = new Map(occupancy.map((room) => [room.room, room]));
   const groups = new Map(), urgent = [];
   let total = 0, unseen = 0;
@@ -1619,11 +1620,145 @@ function showHouse(devices) {
   }
   const rooms = [...areas.values()].sort((a, b) => a.name.localeCompare(b.name));
   $("house-pane").hidden = !rooms.length;
-  deck.house(rooms);
+  deck.house(rooms, world.plan);
   const people = devices.filter((d) => d.kind === "person"), home = people.filter((d) => d.state === "on");
   const open = devices.filter((d) => d.kind === "opening" && d.state === "warn").length;
   $("house-count").textContent = [people.length && `${home.length} home`, `${open} open`].filter(Boolean).join(" · ");
 }
+
+// --- the floor plan: a picture of the house, and a box over each room ---
+
+function planLink() {
+  const link = element("a", world.plan?.picture ? "Change the floor plan" : "Draw my house", "more");
+  link.href = "#floorplan";
+  return link;
+}
+
+const planEdit = { rooms: {}, names: [], chosen: "", start: null };
+
+async function loadPlanEditor() {
+  const [plan, house] = await Promise.all([api("plan"), api("house")]);
+  world.plan = plan;
+  planEdit.rooms = { ...plan.rooms };
+  const names = new Set(Object.keys(plan.rooms));
+  for (const home of house.homes) for (const d of home.devices) if (d.area) names.add(d.area);
+  for (const room of house.rooms) names.add(room.room);
+  planEdit.names = [...names].sort((a, b) => a.localeCompare(b));
+  if (!planEdit.names.includes(planEdit.chosen))
+    planEdit.chosen = planEdit.names.find((name) => !planEdit.rooms[name]) || planEdit.names[0] || "";
+  $("plan-remove").hidden = $("plan-draw-card").hidden = !plan.picture;
+  $("plan-choose").textContent = plan.picture ? "Choose a new picture" : "Choose a picture";
+  const src = plan.picture ? `/api/plan-picture?v=${plan.picture}` : "";
+  if (src && $("plan-img").getAttribute("src") !== src) $("plan-img").src = src;
+  drawPlanEditor();
+}
+
+function drawPlanEditor() {
+  $("plan-rooms").replaceChildren(...(planEdit.names.length ? planEdit.names.map((name) => {
+    const chip = element("button", planEdit.rooms[name] ? `✓ ${name}` : name, `chip${name === planEdit.chosen ? " on" : ""}`);
+    chip.type = "button";
+    chip.addEventListener("click", () => { planEdit.chosen = name; drawPlanEditor(); });
+    return chip;
+  }) : [element("p", "No rooms yet. Give your devices an area in Home Assistant, and they show here.", "note")]));
+  $("plan-clear").hidden = !planEdit.rooms[planEdit.chosen];
+  const area = $("plan-canvas");
+  for (const old of area.querySelectorAll(".plan-box")) old.remove();
+  for (const [name, [x, y, w, h]] of Object.entries(planEdit.rooms)) {
+    const box = element("div", name, `plan-box${name === planEdit.chosen ? " on" : ""}`);
+    Object.assign(box.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+    area.append(box);
+  }
+}
+
+// Where a finger or the mouse is on the picture, as a share of it.
+function planPoint(event) {
+  const box = $("plan-img").getBoundingClientRect(), keep = (v) => Math.min(1, Math.max(0, v));
+  return [keep((event.clientX - box.left) / box.width), keep((event.clientY - box.top) / box.height)];
+}
+
+$("plan-canvas").addEventListener("pointerdown", (event) => {
+  if (!planEdit.chosen || event.button > 0) return;
+  event.preventDefault();
+  $("plan-canvas").setPointerCapture(event.pointerId);
+  planEdit.start = { at: planPoint(event), before: planEdit.rooms[planEdit.chosen] };
+});
+$("plan-canvas").addEventListener("pointermove", (event) => {
+  if (!planEdit.start) return;
+  const [x0, y0] = planEdit.start.at, [x1, y1] = planPoint(event);
+  const round = (v) => Math.round(v * 10000) / 10000;
+  planEdit.rooms[planEdit.chosen] = [round(Math.min(x0, x1)), round(Math.min(y0, y1)), round(Math.abs(x1 - x0)), round(Math.abs(y1 - y0))];
+  drawPlanEditor();
+});
+for (const end of ["pointerup", "pointercancel"]) {
+  $("plan-canvas").addEventListener(end, () => {
+    if (!planEdit.start) return;
+    const box = planEdit.rooms[planEdit.chosen];
+    // A tap or a slip is not a box: the room keeps the one it had.
+    if (!box || box[2] < 0.02 || box[3] < 0.02) {
+      if (planEdit.start.before) planEdit.rooms[planEdit.chosen] = planEdit.start.before;
+      else delete planEdit.rooms[planEdit.chosen];
+    } else {
+      say("plan-save-message", `${planEdit.chosen} drawn. Save to keep it.`);
+    }
+    planEdit.start = null;
+    drawPlanEditor();
+  });
+}
+
+// A phone photo can be huge: made smaller here, on a white page, before it is sent.
+async function planPicture(file) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("That is not a picture BRAM can use. Use a JPEG, PNG, or WebP");
+  }
+  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob(
+    (blob) => (blob ? resolve(blob) : reject(new Error("That picture could not be read"))), "image/jpeg", 0.9));
+}
+
+$("plan-choose").addEventListener("click", () => $("plan-file").click());
+$("plan-file").addEventListener("change", () => busy($("plan-choose"), "plan-message", async () => {
+  const file = $("plan-file").files[0];
+  if (!file) return "";
+  const blob = await planPicture(file);
+  let response, data;
+  try {
+    response = await fetch("/api/plan-picture", { method: "POST", body: blob });
+    data = await response.json();
+  } catch {
+    throw new Error("The BRAM Server did not answer");
+  }
+  if (response.status === 401) show("login");
+  if (!response.ok) throw new Error(data.error || "Something went wrong");
+  $("plan-file").value = "";
+  await loadPlanEditor();
+  return Object.keys(data.rooms).length ? "New picture saved. Your rooms are kept: check they still line up." : "Saved. Now draw your rooms below.";
+}));
+onClick("plan-save", "plan-save-message", async () => {
+  await api("plan", { rooms: planEdit.rooms });
+  await loadPlanEditor();
+  return "Saved. Your rooms light up on Home.";
+});
+onClick("plan-clear", "plan-save-message", async () => {
+  delete planEdit.rooms[planEdit.chosen];
+  drawPlanEditor();
+  return "Box removed. Save to keep it that way.";
+});
+onClick("plan-remove", "plan-message", async () => {
+  await api("plan-remove", {});
+  $("plan-img").removeAttribute("src");
+  await loadPlanEditor();
+  return "Removed. Home shows the room tiles again.";
+});
 
 function setLook(look) {
   const command = look !== "classic";
@@ -2142,12 +2277,12 @@ const FOCUS = {
   Security: (devices) => ["Every lock, door, and window shared with BRAM. Open and unlocked first.", deviceRows(devices.filter((d) => d.kind === "lock" || d.kind === "opening"), "No locks or doors shared.")],
   Safety: (devices) => ["Leak, smoke, CO, gas, and heat sensors. These alert straight from Home Assistant.", deviceRows(devices.filter((d) => SAFETY.has(d.kind)), "No safety sensors shared.")],
   Lights: (devices) => ["Lights that are on come first.", deviceRows(devices.filter((d) => d.kind === "light"), "No lights shared.")],
-  House: (devices) => ["Each room and what is in it.", [...new Set(devices.map((d) => d.area).filter(Boolean))].sort().flatMap((area) => {
+  House: (devices) => ["Each room and what is in it.", [planLink(), ...[...new Set(devices.map((d) => d.area).filter(Boolean))].sort().flatMap((area) => {
     const here = devices.filter((d) => d.area === area), seen = world.rooms.get(area);
     const head = element("h3", area);
     const busy = [seen?.state === "occupied" && "someone there", ...here.filter((d) => d.state === "warn" || d.state === "alert").map((d) => `${d.name} ${d.says}`)].filter(Boolean);
     return [head, element("span", busy.length ? busy.join(" · ") : `${here.length} things, all quiet`, "why"), ...deviceRows(here, "")];
-  })],
+  })]],
   Climate: (devices) => {
     const brain = world.brain || { climate: [] };
     const units = devices.filter((d) => d.kind === "climate").flatMap((d) => {
@@ -2427,7 +2562,7 @@ async function showFinding(key) {
 
 const LOADERS = {
   overview: () => Promise.all([loadChat(), loadVoice(), loadHome(), loadQuestions()]),
-  settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud()]),
+  settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud(), loadPlanEditor()]),
   messages: () => Promise.all([loadMonitors(), loadMessages(), loadAsked()]),
   findings: async () => say("findings-message", await loadFindings()), history: loadHistory,
   log: async () => say("log-message", await loadLog()), profile: loadProfile,
@@ -2439,7 +2574,7 @@ const MESSAGES = {
 
 // A page with several sections shows one at a time, with tabs across the top.
 const TABS = {
-  settings: [["homes", "Homes"], ["model", "Model"], ["personality", "Personality"], ["voice", "Voice"], ["memory", "Memory"], ["cameras", "Cameras"], ["router", "Router"]],
+  settings: [["homes", "Homes"], ["model", "Model"], ["personality", "Personality"], ["voice", "Voice"], ["memory", "Memory"], ["cameras", "Cameras"], ["floorplan", "Floor plan"], ["router", "Router"]],
   messages: [["messages", "Messages"], ["reminders", "Reminders"], ["monitors", "Monitors"]],
 };
 

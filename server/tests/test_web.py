@@ -73,6 +73,8 @@ PRIVATE = [("GET", "status"), ("GET", "log"), ("GET", "settings"), ("POST", "set
            ("GET", "cleanup"), ("POST", "cleanup-plan"), ("POST", "cleanup-drop"),
            ("POST", "cleanup-apply"), ("POST", "cleanup-later"),
            ("POST", "history-delete"),
+           ("GET", "plan"), ("GET", "plan-picture"), ("POST", "plan"), ("POST", "plan-picture"),
+           ("POST", "plan-remove"),
            ("GET", "picture"), ("GET", "chat"), ("POST", "chat"), ("POST", "chat-clear"),
            ("GET", "monitors"), ("POST", "monitors"), ("POST", "monitor-remove"),
            ("GET", "cameras"), ("POST", "cameras"), ("POST", "cameras-off"), ("POST", "camera"),
@@ -877,3 +879,33 @@ async def test_frigate_down_is_told_once_after_a_while_and_not_twice(page, monke
     config._cameras_down("could not be reached")
     await asyncio.sleep(0.1)
     assert len(raised) == 1  # the Frigate monitor already told it
+
+
+PLAN_PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 64
+
+
+async def test_the_page_keeps_the_plan(page):
+    page.settings.create_login("Owner", PASSWORD)
+    for path in ("/api/plan", "/api/plan-picture"):
+        assert (await page.get(path)).status == 401
+    await page.login()
+    assert await (await page.get("/api/plan")).json() == {"picture": "", "rooms": {}}
+    assert (await page.get("/api/plan-picture")).status == 404
+    sent = await page.http.post(page.url + "/api/plan-picture", data=PLAN_PNG, ssl=page.pin,
+                                headers={"Origin": page.url})
+    assert sent.status == 200 and (await sent.json())["picture"]
+    shown = await page.get("/api/plan-picture")
+    assert await shown.read() == PLAN_PNG and shown.content_type == "image/png"
+    assert "sandbox" in shown.headers["Content-Security-Policy"]
+    refused = await page.http.post(page.url + "/api/plan-picture", data=b"<svg/>",
+                                   ssl=page.pin, headers={"Origin": page.url})
+    assert refused.status == 400
+    other = await page.http.post(page.url + "/api/plan-picture", data=PLAN_PNG, ssl=page.pin,
+                                 headers={"Origin": "https://evil.example"})
+    assert other.status == 403
+    saved = await page.post("plan", {"rooms": {"Kitchen": [.1, .1, .3, .4]}})
+    assert (await saved.json())["rooms"] == {"Kitchen": [.1, .1, .3, .4]}
+    assert (await page.post("plan", {"rooms": {"Kitchen": [.9, .1, .3, .4]}})).status == 400
+    assert "floor plan rooms saved" in str(page.audit.recent(10))
+    await page.post("plan-remove", {})
+    assert await (await page.get("/api/plan")).json() == {"picture": "", "rooms": {}}

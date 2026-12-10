@@ -369,6 +369,32 @@
       </div>
     </section>
 
+    <section id="at-floorplan" data-page="settings" hidden>
+      <h1>Floor plan</h1>
+      <p class="note">Your house as a picture, with a box over each room. In the Command look, Home's House screen shows it, and each room lights up: a glow where someone moves, orange where something is open, and a dot for each person. The picture stays on this server and is never shown to a model.</p>
+      <div class="card">
+        <h2>Picture</h2>
+        <p class="note">A builder's plan, a phone photo of a sketch, or a screenshot. JPEG, PNG, or WebP.</p>
+        <div class="row">
+          <input id="plan-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Picture of your floor plan" hidden>
+          <button type="button" id="plan-choose">Choose a picture</button>
+          <button type="button" id="plan-remove" class="quiet" hidden>Remove</button>
+        </div>
+        <p class="message" id="plan-message" role="status"></p>
+      </div>
+      <div class="card" id="plan-draw-card" hidden>
+        <h2>Rooms</h2>
+        <p class="note">Tap a room, then drag a box over it on the picture. Drag again to redraw it. Rooms come from Home Assistant's areas. Save when you are done.</p>
+        <div id="plan-rooms"></div>
+        <div id="plan-canvas"><img id="plan-img" alt="Your floor plan" draggable="false"></div>
+        <div class="row">
+          <button type="button" id="plan-save">Save</button>
+          <button type="button" id="plan-clear" class="quiet" hidden>Remove this room's box</button>
+        </div>
+        <p class="message" id="plan-save-message" role="status"></p>
+      </div>
+    </section>
+
     <section id="at-router" data-page="settings" hidden>
       <h1>Router</h1>
       <p class="note">Home Assistant only sees the network it is on. Connected to your router, BRAM sees every device on every network and VLAN, and the router's firmware, for the <a href="#settings">security check</a>. BRAM only reads; it never changes the router. OPNsense for now.</p>

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.103.0
+
+Update the BRAM Server (pull the new image).
+
+- **Your floor plan.** Under **Settings > Floor plan**, add a picture of your house and drag a box over each room. Home's House screen then shows your real layout instead of tiles, with each room lit in its place: a glow for motion, orange for something open, and a dot for each person. The picture stays on your server.
+
 ## 0.102.1
 
 Update the BRAM Server (pull the new image).

@@ -28,6 +28,8 @@ from .chat import MAX_TEXT, Busy, Chat
 from .cleanup import Cleanup, Plan
 from .explain import JUST_BEFORE, cause_of, explain
 from .findings import Findings
+from .floorplan import MAX_BYTES as PLAN_BYTES
+from .floorplan import FloorPlan, PlanError
 from .history import History, outbuilding, outdoors
 from .local_model import check_local, cloud, local_models, open_brain, pictures_allowed
 from .memory import Memory
@@ -204,6 +206,7 @@ class ConfigPage:
             return await open_brain(settings, *args, **kw)  # type: ignore[arg-type]
 
         self.questions = Questions(settings, pairing, self._worlds, findings)
+        self.plan = FloorPlan(settings)
         self.chat = Chat(settings, pairing, audit, self._worlds, self.monitors, opener=brain,
                          look_up=look_up, past=history, findings=findings,
                          cleanup=self.cleanup, printers=self.printers, look=self.cameras.look,
@@ -264,6 +267,11 @@ class ConfigPage:
             web.post("/api/history-delete", self._confirmed(self._delete_history)),
             web.get("/api/house", self._private(self._house)),
             web.get("/api/picture", self._private(self._picture)),
+            web.get("/api/plan", self._private(self._plan)),
+            web.get("/api/plan-picture", self._private(self._plan_picture)),
+            web.post("/api/plan-picture", self._private(self._plan_upload)),
+            web.post("/api/plan", self._private(self._plan_rooms)),
+            web.post("/api/plan-remove", self._private(self._plan_remove)),
             web.get("/api/chat", self._private(self._chat_history)),
             web.post("/api/chat", self._private(self._chat_ask)),
             web.post("/api/chat-clear", self._private(self._chat_clear)),
@@ -1077,6 +1085,48 @@ class ConfigPage:
         return web.Response(body=data, content_type=kind, headers={
             **HEADERS, "Cache-Control": "private, max-age=3600",
             "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+    # --- the floor plan ---
+
+    async def _plan(self, request: web.Request) -> web.Response:
+        return _json(self.plan.view())
+
+    async def _plan_picture(self, request: web.Request) -> web.Response:
+        data, kind = self.plan.picture()
+        if not data:
+            raise web.HTTPNotFound
+        return web.Response(body=data, content_type=kind, headers={
+            **HEADERS, "Cache-Control": "private, max-age=86400",
+            "Content-Security-Policy": "default-src 'none'; sandbox"})
+
+    async def _plan_upload(self, request: web.Request) -> web.Response:
+        # Only this request may be this large.
+        try:
+            raw = await request.clone(client_max_size=PLAN_BYTES + 1024).read()
+        except web.HTTPRequestEntityTooLarge:
+            return _json({"error": "That picture is too big. Use one under 4 MB"}, 400)
+        try:
+            view = self.plan.set_picture(raw)
+        except PlanError as err:
+            return _json({"error": str(err)}, 400)
+        self._audit.record("server", "config page", "floor plan picture saved", "", "ok",
+                           approver="owner")
+        return _json(view)
+
+    async def _plan_rooms(self, request: web.Request) -> web.Response:
+        try:
+            view = self.plan.set_rooms((await _body(request)).get("rooms"))
+        except PlanError as err:
+            return _json({"error": str(err)}, 400)
+        self._audit.record("server", "config page", "floor plan rooms saved",
+                           f"{len(view['rooms'])} rooms", "ok", approver="owner")
+        return _json(view)
+
+    async def _plan_remove(self, request: web.Request) -> web.Response:
+        self.plan.remove()
+        self._audit.record("server", "config page", "floor plan removed", "", "ok",
+                           approver="owner")
+        return _json(self.plan.view())
 
     @staticmethod
     def _chat_key(request: web.Request) -> str:

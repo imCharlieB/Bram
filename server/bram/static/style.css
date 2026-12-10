@@ -62,6 +62,11 @@ nav .brand, nav .brand:hover { background: none; box-shadow: none; }
 .board .card { margin: 0; }
 .mood { margin: 4px 0 10px; font-size: 1.3rem; font-weight: 700; overflow-wrap: anywhere; }
 button.chip { margin: 0 6px 6px 0; padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: .85rem; font-weight: 500; color: var(--dim); background: none; }
+#plan-rooms { margin: 4px 0 10px; }
+#plan-canvas { position: relative; width: fit-content; max-width: 100%; margin-bottom: 12px; touch-action: none; user-select: none; cursor: crosshair; }
+#plan-img { display: block; max-width: 100%; max-height: 70vh; border-radius: 6px; }
+#plan-canvas .plan-box { position: absolute; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; padding: 2px; border: 2px solid var(--cyan); background: color-mix(in srgb, var(--cyan) 18%, transparent); color: #08091a; font-size: .75rem; font-weight: 700; text-align: center; pointer-events: none; }
+#plan-canvas .plan-box.on { border-color: #b98cff; background: color-mix(in srgb, #b98cff 30%, transparent); }
 button.chip.on { color: #08091a; border-color: transparent; background: linear-gradient(90deg, var(--cyan), #b98cff); }
 .voice-row { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
 .voice-row p { margin: 0; }

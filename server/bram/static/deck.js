@@ -195,9 +195,36 @@ const deck = (() => {
 
   // --- the house, drawn from its rooms ---
 
-  function house(rooms) {
+  function house(rooms, drawn) {
     const plan = $("plan");
     if (!plan) return;
+    // The owner's own floor plan, when there is one: each room lights up in its box.
+    const boxes = drawn && drawn.picture ? Object.entries(drawn.rooms || {}) : [];
+    plan.classList.toggle("drawn", boxes.length > 0);
+    if (boxes.length) {
+      const found = new Map(rooms.map((room) => [room.name, room]));
+      const src = `/api/plan-picture?v=${drawn.picture}`;
+      let picture = plan.querySelector("img");
+      if (!picture || picture.getAttribute("src") !== src) {
+        picture = make("img");
+        picture.alt = "";
+        picture.src = src;
+      }
+      plan.replaceChildren(picture, ...boxes.flatMap(([name, [x, y, w, h]]) => {
+        const room = found.get(name) || { lit: false, open: false, people: [] };
+        const box = make("div", undefined, `room${room.lit ? " lit" : ""}${room.open ? " warn" : ""}`);
+        Object.assign(box.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+        box.title = name;
+        const people = room.people.map((who, k) => {
+          const dot = make("i", undefined, "person");
+          dot.title = who;
+          Object.assign(dot.style, { left: `${(x + w / 2) * 100 + (k - (room.people.length - 1) / 2) * 4}%`, top: `${(y + h * .6) * 100}%` });
+          return dot;
+        });
+        return [box, ...people];
+      }));
+      return;
+    }
     const shown = rooms.slice(0, 16), cols = Math.max(1, Math.ceil(Math.sqrt(shown.length * 1.5)));
     const cw = 230 / cols, ch = 150 / Math.max(1, Math.ceil(shown.length / cols));
     plan.replaceChildren(...shown.flatMap((room, i) => {

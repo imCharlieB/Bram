@@ -253,7 +253,7 @@ Screens down both sides each have a tab. Point at one, or tab into it, and it li
 | Screen | Shows |
 |---|---|
 | **Today** | The date and time |
-| **House** | Your rooms, taken from Home Assistant's areas. A room lights up when someone moves there, turns amber when a door or window in it is open, and shows who is in it |
+| **House** | Your rooms, taken from Home Assistant's areas. A room lights up when someone moves there, turns amber when a door or window in it is open, and shows who is in it. With a [floor plan](#your-floor-plan), your own house's layout, with each room lit in its place |
 | **System** | How much BRAM can see, how much is shut and locked, nights learned, and messages sent today. Below that, each link to Home Assistant and your monitors, and why one is down |
 | **Monitors** | Each of your [monitors](watching.md#monitors-1): up, down with why, or checking. **Manage** opens them. A monitor going down opens a red window; coming back, a cyan one |
 | **3D printers** | Only while a print is running or paused: progress, time left, file, and nozzle, bed, and chamber temperatures against target. See [3D printers](watching.md#3d-printers) |
@@ -277,6 +277,16 @@ Off until you turn it on: **Settings > Model > Let BRAM think on its own**. Then
 - **It never acts.** It cannot turn, lock, or open anything, and safety alerts never depend on it. Its words are only a message.
 - **The model you chose does the thinking.** With your own model, nothing leaves your network. With a cloud model, a summary of your home goes to that service every time it thinks.
 - Needs Home Assistant's BRAM and the server both on 0.79.0 or later for the phone messages.
+
+### Your floor plan
+
+Home's House screen shows your rooms as tiles until you give it your layout: **Settings > Floor plan**.
+
+1. **Choose a picture**: a builder's plan, a phone photo of a sketch, or a screenshot. JPEG, PNG, or WebP. A big photo is made smaller before it is sent.
+2. Tap a room, then drag a box over where it is on the picture. Drag again to redraw it. The rooms are Home Assistant's areas; give a device an area there, and its room shows here.
+3. **Save**.
+
+Home then shows your plan, tilted, with each room lit in its box: a glow where someone moves, orange where a door or window is open, and a dot for each person. Rooms without a box are not shown on it. **Choose a new picture** keeps your boxes; **Remove** goes back to the tiles. The picture stays on your BRAM server and is never shown to a model. One floor for now.
 
 ### Questions from BRAM
 
@@ -318,7 +328,7 @@ Click a system on the orbit, or the House, System, 3D printers, Climate, or What
 | **Home Assistant** | Whether it is linked, and anything shared that is not reporting |
 | **Messages** | Everything told, held back, or stopped since yesterday, and why |
 | **Learning** | How many nights are learned, and what happens at 14 |
-| **House** | Each room, what is happening there, and everything in it |
+| **House** | Each room, what is happening there, and everything in it. **Draw my house** opens the [floor plan](#your-floor-plan) |
 | **System** | Everything BRAM depends on, and whether it answers |
 
 Along the bottom: Findings, History, Messages, Mood, Settings, and Log, with the box to talk to BRAM in the middle. Its answers appear under the brain, with the readings they were based on.
