@@ -183,6 +183,82 @@ async def test_stuck_sensors(env):
         "Den has said 70 for more than 2 days. The sensor may be stuck"]
 
 
+async def test_motion_stuck_on_or_gone_quiet(env):
+    on = env.device("10", domain="binary_sensor")
+    quiet = env.device("11", domain="binary_sensor")
+    room = env.device("12", domain="binary_sensor")
+    camera = env.device("13", platform="frigate", domain="binary_sensor")
+    env.hass.states.async_set(on, "on", {"device_class": "motion", "friendly_name": "Hall"})
+    env.hass.states.async_set(quiet, "off", {"device_class": "motion", "friendly_name": "Attic"})
+    # A room that is occupied is not a motion sensor gone quiet.
+    env.hass.states.async_set(room, "off", {"device_class": "occupancy", "friendly_name": "Den"})
+    env.hass.states.async_set(camera, "on", {"device_class": "occupancy",
+                                             "friendly_name": "Driveway car"})
+    env.wait(hours=23)
+    assert await env.texts() == []
+    env.wait(hours=2)
+    assert await env.texts() == ["Hall has been on for more than a day. The sensor may be stuck"]
+    env.wait(days=14)
+    assert sorted(await env.texts()) == [
+        "Attic has seen no motion for 2 weeks. It may be dead or need a battery",
+        "Hall has been on for more than a day. The sensor may be stuck"]
+
+
+async def test_motion_left_out_is_not_checked(env):
+    on = env.device("14", domain="binary_sensor")
+    env.finder = Finder(env.hass, MockConfigEntry(domain="bram", options={"left_out": [on]}))
+    env.hass.states.async_set(on, "on", {"device_class": "motion", "friendly_name": "Hall"})
+    env.wait(days=2)
+    assert await env.texts() == []
+
+
+async def test_a_device_that_keeps_dropping_off(env):
+    env.hass.bus.async_listen("state_changed", env.finder.changed)
+    first, second = env.device("20"), env.device("20b")
+    device = er.async_get(env.hass).async_get(first).device_id
+    er.async_get(env.hass).async_update_entity(second, device_id=device)
+    for entity in (first, second):
+        env.hass.states.async_set(entity, "20", {"friendly_name": "Porch"})
+    await env.hass.async_block_till_done()
+    for drop in range(5):
+        # Both of its readings go at once: that is one drop, not two.
+        for entity in (first, second):
+            env.hass.states.async_set(entity, "unavailable")
+        await env.hass.async_block_till_done()
+        env.wait(minutes=2)
+        for entity in (first, second):
+            env.hass.states.async_set(entity, "20")
+        await env.hass.async_block_till_done()
+        assert await env.texts() == [] or drop == 4
+        env.wait(hours=1)
+    assert await env.texts() == [
+        "Thing 20 keeps dropping off, 5 or more times a day. Check its signal or power"]
+    env.wait(hours=21)
+    assert await env.texts() == []
+
+
+async def test_a_door_sensor_that_chatters(env):
+    env.hass.bus.async_listen("state_changed", env.finder.changed)
+    door = env.device("30", domain="binary_sensor")
+    busy = {"device_class": "door", "friendly_name": "Back door"}
+    for flip in range(19):
+        env.hass.states.async_set(door, "on" if flip % 2 else "off", busy)
+        await env.hass.async_block_till_done()
+        env.wait(minutes=3)
+    assert await env.texts() == []
+    env.hass.states.async_set(door, "off" if env.hass.states.get(door).state == "on" else "on",
+                              busy)
+    await env.hass.async_block_till_done()
+    env.hass.states.async_set(door, "off" if env.hass.states.get(door).state == "on" else "on",
+                              busy)
+    await env.hass.async_block_till_done()
+    assert await env.texts() == [
+        "Back door keeps flipping between open and closed, 20 or more times an hour. "
+        "Check its magnet or contact"]
+    env.wait(hours=25)
+    assert await env.texts() == []
+
+
 async def test_automations(env):
     env.hass.states.async_set("automation.a", "on", {"friendly_name": "Night"})
     env.hass.states.async_set("automation.b", "unavailable", {"friendly_name": "Broken"})
@@ -221,7 +297,8 @@ class Watch:
         self.watch = ProblemWatch(hass, MockConfigEntry(domain="bram", options={
             **NEVER_QUIET, "problem_watch": True, "phones": ["mobile_app_phone"], **options}),
             lambda: False, lambda *a: self.notes.append(a[:2]))
-        self.watch._finder = SimpleNamespace(find=self.find, not_run=[])
+        self.watch._finder = SimpleNamespace(find=self.find, not_run=[],
+                                              changed=lambda event: None)
 
     async def find(self, night):
         return [Problem(k, "medium" if k.startswith("big") else "low", f"{k} is wrong")

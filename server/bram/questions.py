@@ -35,8 +35,8 @@ DOWN = ("unavailable", "unknown")
 # Home Assistant's own small problems already come once a day in one message, and a device
 # gone quiet is asked about as a device, so neither is asked about as a message.
 ROUTINE = tuple(f"problems:{kind}" for kind in (
-    "error:", "repair:", "battery:", "device:", "stuck:", "missing:", "update:", "backup",
-    "database"))
+    "error:", "repair:", "battery:", "device:", "stuck:", "drops:", "chatter:", "missing:",
+    "update:", "backup", "database"))
 
 # What an answer means, by its words. The first that fits wins.
 END = re.compile(r"\b(?:that'?s (?:all|it|enough)|stop asking|no more questions|enough|"

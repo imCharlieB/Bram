@@ -162,7 +162,7 @@ The connection token, BRAM's options, open alerts, stopped messages, which devic
 | Look places up on OpenStreetMap | From Home Assistant: a place's name and a rounded area around the person and home, when you ask about a place | Off |
 | Everything else | Nothing | |
 
-Whisper and Piper download their models when first started. Docker and HACS download updates.
+Whisper and Piper download their models when first started. Docker and Home Assistant's Marketplace (or HACS) download updates.
 
 ### Deleting it
 

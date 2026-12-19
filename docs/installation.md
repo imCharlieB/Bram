@@ -12,7 +12,7 @@ BRAM is in early development. It watches and sends alerts, and controls only lig
 
 | Item | Notes |
 |---|---|
-| Home Assistant 2026.8 or later, with HACS | |
+| Home Assistant 2026.8 or later | 2026.11 and later install BRAM from the built-in Marketplace; older versions need HACS |
 | A 64-bit Intel/AMD machine with Docker | Best separate from Home Assistant, so each can report the other failing |
 | The Home Assistant app on your phone | For home alerts |
 | A model in Ollama | Optional. Only chat and [blueprints](chat.md#blueprints) need it; alerts never do. See [Testing your model](how-it-works.md#testing-your-model) |
@@ -45,8 +45,8 @@ Do this right away. Setup closes 15 minutes after the server starts, and until t
 
 ### 3. Add the integration
 
-1. HACS > three dots > **Custom repositories**. Add `https://github.com/imCharlieB/Bram` as an **Integration**.
-2. Download BRAM, then restart Home Assistant.
+1. Home Assistant 2026.11 or later: **Settings > Marketplace > Add from link**, enter `https://github.com/imCharlieB/Bram`, **Add**, then open **BRAM** and **Install**. Older versions: HACS > three dots > **Custom repositories**, add it as an **Integration**, and download BRAM.
+2. Restart Home Assistant.
 
 ### 4. Connect them
 
@@ -94,7 +94,7 @@ BRAM's page can run full screen on a touch screen, with a button to your Home As
 | Part | How |
 |---|---|
 | Server | Download the new `ghcr.io/imcharlieb/bram-server` image and recreate the container, however you run Docker. Docker Compose: `docker compose pull`, then `docker compose up -d`. Portainer: recreate the container with **Re-pull image** on. Unraid, Synology, and others: their own update or re-pull button. Without re-pulling, Portainer keeps the old image. Each update leaves the old image on disk; remove old images now and then with `docker image prune`, which deletes no data |
-| Integration | HACS: update BRAM, then restart Home Assistant |
+| Integration | **Settings > Updates** (HACS on versions before 2026.11): update BRAM, then restart Home Assistant |
 
 Keep both on the same version; BRAM warns on its page and in Home Assistant's Repairs when they differ. The server's is at the bottom of BRAM's home page; the integration's is on its device page. Your login, pairing, and settings are kept in the `bram-data` volume; do not delete it. See [Changes](../CHANGELOG.md).
 
@@ -119,7 +119,7 @@ If you run a reverse proxy with a trusted certificate, point it at `https://SERV
 | Find models fails | The server must be able to reach Ollama on port 11434 |
 | Portainer fails to build | Update your copy; the image is now downloaded, not built |
 | Logo is missing in Home Assistant | Refresh with Ctrl+F5 |
-| HACS shows no icon | Not something BRAM can fix; the icon shows in Home Assistant |
+| Marketplace or HACS shows no icon | Not something BRAM can fix; the icon shows in Home Assistant |
 | Configure pages are blank after an update | Refresh the browser with Ctrl+F5 |
 | No test message | Choose a phone in **Configure > People and times**; allow notifications for the Home Assistant app |
 | An AC has no run times | It must report what it is doing, such as *cooling*, not only its mode |

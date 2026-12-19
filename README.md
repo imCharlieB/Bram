@@ -29,7 +29,7 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 | **Oven** | Ask how to cook something and BRAM offers to start the oven; it starts only after you tap Approve on your phone, while someone is home |
 | **Locks, doors, and windows** | Unlocked at night, open while away, left open, open at night, open while heating or cooling, offline, the stove or oven left on when you leave or go to sleep. What happens within minutes while away or at night, such as a door and then a person at it, is one story on your phone, marked as a possible incident |
 | **Motion and comfort** | Motion while everyone is away. Too hot, too cold, near freezing, and humid, with your own limits |
-| **Problems with Home Assistant** | Failed integrations, repeating errors, low batteries, offline devices, stuck sensors, broken automations, old backups |
+| **Problems with Home Assistant** | Failed integrations, repeating errors, low batteries, offline or flapping devices, stuck sensors, broken automations, old backups |
 | **3D printers** | Found by itself: progress, time left, temperatures. Told when a print finishes, fails, or pauses, or a heater is left on. With the printer's camera, your model spots a failed print, such as spaghetti, and tells you with the picture |
 | **Security check** | New devices on every network and VLAN, with your OPNsense router connected, new paired Zigbee and Z-Wave devices, weak Z-Wave locks, router updates, app ports, new admins and tokens, failed sign-ins, locks exposed to voice assistants, public webhooks, offline cameras, and more |
 | **Findings** | One list of everything it found, with the story of each |
@@ -55,14 +55,14 @@ Everything that shares or stores more is off until you turn it on.
 
 | | |
 |---|---|
-| Home Assistant 2026.8 or later, with HACS | For this integration |
+| Home Assistant 2026.8 or later | For this integration. 2026.11 and later install it from the built-in Marketplace; older versions need HACS |
 | A 64-bit Intel or AMD machine with Docker | For the **BRAM Server**. Best on a different machine, so each can report the other failing |
 | The Home Assistant app on your phone | For home alerts |
 | A chat model | Optional. Your own in [Ollama](https://ollama.com), or a cloud one: OpenAI, Anthropic, Google Gemini, xAI Grok, or any OpenAI-compatible service. Only chat, descriptions, and blueprints need it; alerts never do |
 
 ## Install
 
-BRAM has two halves. HACS installs the integration; the server runs in Docker.
+BRAM has two halves. Home Assistant's Marketplace (HACS before 2026.11) installs the integration; the server runs in Docker.
 
 1. **Start the server** with Docker. With Docker Compose, as below. In Portainer: **Stacks > Add stack > Repository**, with repository `https://github.com/imCharlieB/Bram`, reference `refs/heads/main`, and compose path `compose.yaml`. Other Docker tools: use [compose.yaml](compose.yaml) as the guide.
 
@@ -73,7 +73,7 @@ BRAM has two halves. HACS installs the integration; the server runs in Docker.
    ```
 
 2. **Create your login.** Open `https://SERVER:8765` right away, with **https**. The browser warns because the server makes its own certificate. Setup closes 15 minutes after the server starts; if it has closed, restart the container.
-3. **Add the integration.** HACS > three dots > **Custom repositories** > add `https://github.com/imCharlieB/Bram` as an **Integration**. Download **BRAM** and restart Home Assistant.
+3. **Add the integration.** Home Assistant 2026.11 or later: **Settings > Marketplace > Add from link**, enter `https://github.com/imCharlieB/Bram`, **Add**, then open **BRAM** and **Install**. Older versions: HACS > three dots > **Custom repositories**, add it as an **Integration**, and download BRAM. Restart Home Assistant.
 4. **Pair them.** On BRAM's page: **Settings > Connect a Home Assistant > Get code**. In Home Assistant: **Settings > Devices & services > Add integration > BRAM**. Enter the server's address, port `8765`, and the code.
 5. **Run Quick setup.** **BRAM > Configure > Quick setup**: pick your phone, put anything you do not want to share under **Leave these out**, and **Submit**. Nothing is shared until you do.
 6. **Check it.** BRAM's device page says **Connected**. Press **Send test message**; it should reach your phone.
@@ -120,7 +120,7 @@ The first time you sign in to BRAM's page, its **setup guide** opens: it asks on
 
 | Part | How |
 |---|---|
-| Integration | HACS > update BRAM > restart Home Assistant |
+| Integration | **Settings > Updates** (HACS on versions before 2026.11): update BRAM, then restart Home Assistant |
 | Server | Download the new `ghcr.io/imcharlieb/bram-server` image and recreate the container, however you run Docker. Docker Compose: `docker compose pull`, then `docker compose up -d`. Portainer: recreate the container with **Re-pull image** on. Unraid, Synology, and others: their own update or re-pull button |
 
 Update both and keep them on the same version; BRAM warns you when they differ. [Changes](https://github.com/imCharlieB/Bram/blob/main/CHANGELOG.md)

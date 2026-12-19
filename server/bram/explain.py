@@ -37,6 +37,16 @@ WHY: dict[tuple[str, str], tuple[str, list[str]]] = {
         "A sensor has not changed in a long time, so it may be frozen.",
         ["Check it still reacts, such as by opening the door it watches.",
          "Replace its battery, or pair it again."]),
+    ("problems", "drops"): (
+        "The device keeps going offline and coming back. Usually a weak signal, a low "
+        "battery, or a power supply that cuts out.",
+        ["Move it closer to its hub or router, or add a repeater between them.",
+         "Replace its battery, or try another power supply."]),
+    ("problems", "chatter"): (
+        "A door or window sensor keeps flipping between open and closed, much faster than "
+        "anyone opens it.",
+        ["Check its magnet sits close and lined up with the sensor.",
+         "Replace its battery, or the sensor."]),
     ("problems", "automation"): (
         "An automation is off or failed when it last ran.",
         ["Open it under Settings > Automations in Home Assistant and look at its traces."]),

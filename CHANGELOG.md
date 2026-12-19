@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.104.0
+
+Update both: Home Assistant's BRAM under **Settings > Updates** (then restart Home Assistant), and the BRAM Server (pull the new image).
+
+- **Flapping and stuck sensors.** Home Assistant's problem check now also finds a device that keeps dropping off (offline 5 times in a day), a door or window sensor chattering open and closed, a motion sensor stuck on for a day, and one that has seen nothing for 2 weeks. They come in the once-a-day problems message, never one by one.
+- The install and update steps now use Home Assistant's Marketplace (2026.11 and later). HACS steps stay for older versions.
+
 ## 0.103.0
 
 Update the BRAM Server (pull the new image).

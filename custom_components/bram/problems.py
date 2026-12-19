@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant, State
+from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -23,6 +23,13 @@ from .security import PRINTERS
 
 OFFLINE = datetime.timedelta(minutes=30)
 STUCK = datetime.timedelta(hours=48)
+MOTION_ON = datetime.timedelta(hours=24)
+MOTION_QUIET = datetime.timedelta(days=14)
+DROPS, DROPS_WINDOW = 5, 86400  # offline this often in a day: it keeps dropping off
+CHATTER, CHATTER_WINDOW = 20, 3600  # a contact this busy in an hour is faulty
+SAME_DROP = 60  # a device's entities go offline together; that is one drop
+CONTACTS = ("door", "window", "garage_door", "opening")
+MOTION = ("motion", "occupancy")
 BACKUP_OLD = datetime.timedelta(days=8)
 LOW, LOW_OVER, PHONE_LOW = 15, 20, 20
 ERRORS, WINDOW = 10, 3600
@@ -32,6 +39,8 @@ DATABASE = 10_000_000_000
 HEALTH = 50
 # Devices that are away or off in ordinary use, or that other rules watch.
 ORDINARY = {"mobile_app", "hassio", "bram", *PRINTERS}
+# Camera detections stay on while a car is parked, and go quiet with nothing to see.
+CAMERA_SENSORS = {"frigate"}
 NOT_READINGS = ("target", "setpoint", "set_point", "_set", "limit", "threshold", "max", "min",
                 "high", "low", "calibration", "offset")
 
@@ -61,6 +70,9 @@ class Finder:
         self._errors: dict[str, tuple[float, int]] = {}
         self._repeating: dict[str, tuple[float, Problem]] = {}
         self._low: set[str] = set()
+        self._drops: dict[str, list[float]] = {}  # device: when it went offline
+        self._flips: dict[str, list[float]] = {}  # contact: when it changed
+        self._chattered: dict[str, float] = {}  # contact: when it was last too busy
         self.not_run: list[str] = []
 
     async def find(self, night: bool) -> list[Problem]:
@@ -68,7 +80,8 @@ class Finder:
         self.not_run = []
         for label, check in (("Integrations", self._integrations), ("Errors", self._log),
                              ("Repairs", self._repairs), ("Offline devices", self._devices),
-                             ("Stuck sensors", self._stuck), ("Automations", self._automations),
+                             ("Stuck sensors", self._stuck), ("Motion sensors", self._motion),
+                             ("Flapping", self._flapping), ("Automations", self._automations),
                              ("Backups", self._backups), ("Updates", self._updates),
                              ("Devices reporting trouble", self._trouble)):
             try:
@@ -267,6 +280,85 @@ class Finder:
             found.append(Problem(f"stuck:{state.entity_id}", "low",
                                  f"{self._shown(state)} has said {state.state} for more than 2 days"
                                  ". The sensor may be stuck"))
+        return found
+
+    def _left_out(self, entity_id: str) -> bool:
+        return entity_id in self._options.get("left_out", [])
+
+    def _counted(self, entity_id: str) -> er.RegistryEntry | None:
+        """A real device's own reading, not one the owner left out or another rule watches."""
+        entry = er.async_get(self._hass).async_get(entity_id)
+        if (entry is None or entry.device_id is None or entry.entity_category is not None
+                or entry.platform in ORDINARY or entry.platform in CAMERA_SENSORS
+                or self._left_out(entity_id)):
+            return None
+        return entry
+
+    @callback
+    def changed(self, event: Event) -> None:
+        """Counts drop-outs and flips as they happen; a snapshot every 10 minutes misses them."""
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if old is None or new is None or old.state == new.state:
+            return
+        now, entity_id = self._now(), new.entity_id
+        if new.state == "unavailable":
+            entry = self._counted(entity_id)
+            if (entry is None or entity_id.startswith("media_player.")
+                    or self._watched(new)):
+                return
+            times = self._drops.setdefault(entry.device_id, [])
+            if not times or now - times[-1] >= SAME_DROP:
+                times.append(now)
+            del times[:-DROPS]
+            return
+        if (entity_id.startswith("binary_sensor.")
+                and new.attributes.get("device_class") in CONTACTS
+                and {old.state, new.state} == {"on", "off"} and not self._watched(new)
+                and self._counted(entity_id) is not None):
+            times = [t for t in self._flips.get(entity_id, []) if now - t < CHATTER_WINDOW]
+            times.append(now)
+            self._flips[entity_id] = times[-CHATTER:]
+            if len(times) >= CHATTER:
+                self._chattered[entity_id] = now
+
+    def _flapping(self) -> list[Problem]:
+        now, found = self._now(), []
+        devices = dr.async_get(self._hass)
+        self._drops = {d: t for d, t in self._drops.items() if now - t[-1] < DROPS_WINDOW}
+        for device_id, times in self._drops.items():
+            device = devices.async_get(device_id)
+            if (len(times) < DROPS or now - times[0] >= DROPS_WINDOW or device is None
+                    or device.disabled_by is not None):
+                continue
+            found.append(Problem(f"drops:{device_id}", "low",
+                                 f"{_name(device.name_by_user or device.name)} keeps dropping "
+                                 "off, 5 or more times a day. Check its signal or power"))
+        self._flips = {e: t for e, t in self._flips.items() if now - t[-1] < CHATTER_WINDOW}
+        self._chattered = {e: t for e, t in self._chattered.items() if now - t < DROPS_WINDOW}
+        for entity_id in self._chattered:
+            state = self._hass.states.get(entity_id)
+            if state is None or self._left_out(entity_id):
+                continue
+            found.append(Problem(f"chatter:{entity_id}", "low",
+                                 f"{self._shown(state)} keeps flipping between open and closed,"
+                                 " 20 or more times an hour. Check its magnet or contact"))
+        return found
+
+    def _motion(self) -> list[Problem]:
+        now, found = dt_util.utcnow(), []
+        for state in self._hass.states.async_all("binary_sensor"):
+            kind = state.attributes.get("device_class")
+            if kind not in MOTION or self._counted(state.entity_id) is None:
+                continue
+            if state.state == "on" and state.last_changed <= now - MOTION_ON:
+                found.append(Problem(f"stuck:{state.entity_id}", "low",
+                                     f"{self._shown(state)} has been on for more than a day. "
+                                     "The sensor may be stuck"))
+            elif (state.state == "off" and kind == "motion"
+                    and state.last_changed <= now - MOTION_QUIET):
+                found.append(Problem(f"stuck:{state.entity_id}", "low",
+                                     f"{self._shown(state)} has seen no motion for 2 weeks. "
+                                     "It may be dead or need a battery"))
         return found
 
     def _automations(self) -> list[Problem]:

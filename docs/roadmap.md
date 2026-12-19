@@ -116,7 +116,7 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 | The same error repeating | ✅ |
 | New repairs | ✅ |
 | Low batteries, and phone battery low at night | ✅ |
-| Devices or whole integrations gone offline; temperature and humidity sensors stuck on one value | ✅ |
+| Devices or whole integrations gone offline, or dropping off again and again; temperature, humidity, and motion sensors stuck; door and window sensors chattering | ✅ |
 | Automations that could not be loaded or name devices that do not exist | ✅ |
 | Automations that fail when they run | 🟡 as a repeating error |
 | Backups old, disk almost full, database size | ✅ |

@@ -8,6 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -30,8 +31,8 @@ STARTING = 2 * 3600
 # Worth knowing, not worth an interruption each: a repeating log error, a repair Home
 # Assistant suggests, a low battery, an update, an offline device. These come together, in one
 # message a day at most, and are not told again as fixed. What is broken is told at once.
-ROUTINE = ("error:", "repair:", "battery:", "device:", "stuck:", "missing:", "update:",
-           "backup", "database")
+ROUTINE = ("error:", "repair:", "battery:", "device:", "stuck:", "drops:", "chatter:",
+           "missing:", "update:", "backup", "database")
 ROUTINE_SHOWN = 5
 
 
@@ -70,6 +71,7 @@ class ProblemWatch:
         if not self._on:
             return lambda: None
         stops = [async_track_time_interval(self._hass, self._tick, EVERY),
+                 self._hass.bus.async_listen(EVENT_STATE_CHANGED, self._finder.changed),
                  self._hass.bus.async_listen("mobile_app_notification_action", self.answered)]
 
         @callback

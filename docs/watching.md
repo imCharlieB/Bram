@@ -330,18 +330,22 @@ BRAM checks Home Assistant itself every 10 minutes, without being asked. Turn it
 | Phone battery | Below 20% at night and not charging |
 | Device offline | Every part of it unavailable for 30 minutes |
 | Whole integration offline | All of its devices, three or more |
-| Stuck sensor | A temperature or humidity that has not changed in 2 days |
+| Stuck sensor | A temperature or humidity that has not changed in 2 days; a motion or occupancy sensor on for a whole day; a motion sensor with no motion for 2 weeks. Camera detections, such as Frigate's, are left out |
+| Keeps dropping off | A device that went offline 5 times within a day, even briefly |
+| Door or window chattering | A contact sensor that flipped between open and closed 20 times within an hour. Told for a day after |
 | Automation | Could not be loaded, or uses a device that does not exist |
 | Backup | The last automatic one is more than 8 days old |
 | Device reports trouble | Its own alert, error, alarm, or fault count is above 0, or its health reading is below 50% |
 | Disk almost full, database over 10 GB | |
 | Updates waiting | Listed in Findings only, no message |
 
+Sensors under **Leave these out**, and the safety sensors and locks BRAM watches with their own rules, are not checked for these. How long a sensor has stayed the same counts from Home Assistant's last restart.
+
 ### Messages
 
 What is broken is told at once: an integration that failed, everything from one integration offline, a broken automation, a device counting errors, a full disk. It is told again when it is fixed. Two or more at once are one message, and more than eight become a count, with the rest under [Findings](guide.md#findings).
 
-The rest are worth knowing but not an interruption each: a log error that keeps repeating, a repair Home Assistant suggests, a low battery, a device offline, a stuck sensor, an old backup. They come together in one message a day at most, such as "Home Assistant has 3 things to look at when you have a minute", with up to five listed and the rest under Findings. They are not told again as fixed.
+The rest are worth knowing but not an interruption each: a log error that keeps repeating, a repair Home Assistant suggests, a low battery, a device offline or dropping off, a stuck or chattering sensor, an old backup. They come together in one message a day at most, such as "Home Assistant has 3 things to look at when you have a minute", with up to five listed and the rest under Findings. They are not told again as fixed.
 
 At most eight messages a day. Quiet hours hold them. **Stop these** stops one; undo it with **Allow stopped messages**. A problem that comes and goes is told once a day at most.
 

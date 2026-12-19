@@ -21,7 +21,7 @@ Open WebUI / other tools ───────┘        │
 
 | Part | Runs | Responsibilities |
 |---|---|---|
-| **BRAM integration** | Inside each HA; installed by HACS | Event feed, gate, approvals, Assist conversation agent, HA delivery, critical alerts, off switch, config UI |
+| **BRAM integration** | Inside each HA; installed from the Marketplace (HACS before HA 2026.11) | Event feed, gate, approvals, Assist conversation agent, HA delivery, critical alerts, off switch, config UI |
 | **BRAM Server** (`bram-core`) | HA App or Docker Compose | World model, initiative, model adapters, memory, outreach, reflection, HA-down alerts |
 | **Model provider** | Anywhere | Chat, tools, vision, optional embeddings |
 | **Trainer** (optional) | Machine with a suitable GPU | One-off LoRA/QLoRA runs |
@@ -37,7 +37,7 @@ Home Assistant is the first connector, not a dependency of the server core. Chat
 
 ### Packaging
 
-One server image, two packages: an HA App (HA OS/Supervised) and Docker Compose (any machine). The HA integration is installed separately through HACS. SQLite is inside the server; no database app is needed.
+One server image, two packages: an HA App (HA OS/Supervised) and Docker Compose (any machine). The HA integration is installed separately through HA's Marketplace (HACS before HA 2026.11). SQLite is inside the server; no database app is needed.
 
 ### Server modules
 - **Senses**: normalized events from HA and Frigate.
@@ -54,7 +54,7 @@ One server image, two packages: an HA App (HA OS/Supervised) and Docker Compose 
 | Item | Requirement |
 |---|---|
 | Home Assistant | 2026.8 or later (to be confirmed during M0) |
-| HACS | Recommended; manual install supported |
+| Marketplace (HACS before HA 2026.11) | Recommended; manual install supported |
 | Database | SQLite, built in. Only the server writes to it. Postgres + pgvector may be added later behind the storage interface |
 | Model provider | At least one. Ollama first, then OpenAI-compatible, OpenAI, Anthropic, Gemini |
 | Frigate | Optional event source |
