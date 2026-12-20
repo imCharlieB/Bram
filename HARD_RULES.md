@@ -72,7 +72,7 @@ A rule is hard only if code enforces it and an automated test proves it. Prompt 
 | E6 | Face and voice ID can personalize but never authorize. | See A6 | See A6 |
 | E7 | People can see, correct, and delete their own memories. | Memory UI and API | Deleted memory is gone from search and index |
 | E8 | Non-safety outreach obeys quiet hours, daily caps, and "stop telling me that." | Outreach policy | Each limit tested |
-| E9 | No telemetry. Diagnostics are exported manually and redacted. | No telemetry code | Network and export tests |
+| E9 | No telemetry. Diagnostics are exported manually and redacted, or read with a read-only key the owner makes, which expires. The key reads only diagnostics: never conversations, memories, pictures, or secrets, and every read is logged. (Key added with owner approval on 2026-12-19.) | No telemetry code; diagnostics key is read-only, hashed, and expires | Network and export tests; a planted secret never appears in diagnostics; an expired or removed key is refused |
 | E10 | Memory is optional, per installation and per person. With it off, BRAM stores no conversations, facts, observations, or habits, and all control, outreach, and safety features that do not need them still work. Turning it off offers to delete what exists. Permissions, settings, and the audit log are not memory and remain. | Storage interface with a no-memory implementation; audit entries hold no conversation text | Whole test set, except memory-dependent features, passes with memory off and nothing personal is written |
 
 ## F. Failure, learning, and change

@@ -288,6 +288,16 @@ Home's House screen shows your rooms as tiles until you give it your layout: **S
 
 Home then shows your plan, tilted, with each room lit in its box: a glow where someone moves, orange where a door or window is open, and a dot for each person. Rooms without a box are not shown on it. **Choose a new picture** keeps your boxes; **Remove** goes back to the tiles. The picture stays on your BRAM server and is never shown to a model. One floor for now.
 
+### Letting someone look: the diagnostics key
+
+When something is not working and someone is helping you, they can look at how BRAM is running without signing in: **Settings > Diagnostics > Make a key**, enter your password, and give them the key. It is shown once.
+
+- **It only reads**: the version, what is connected (Home Assistant, the model, Telegram, ntfy), the server's recent warnings, the log, open findings, open alerts and what is waiting to be sent, and your settings.
+- **It never shows** conversations, memories, pictures, or reminders and watches in your own words. Every token, password, and key is blanked, even inside a log line.
+- **It stops working after 7 days**, or at once with **Remove**. Making a new key ends the old one. Each read is in BRAM's **Log**, and the page shows when it was last read.
+
+They read `https://BRAM-ADDRESS/api/diagnostics` with the header `Authorization: Bearer` and the key.
+
 ### Questions from BRAM
 
 Off until you turn it on: **Settings > Model > Let BRAM ask me questions**. BRAM then keeps what it would rather ask you than guess:

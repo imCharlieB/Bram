@@ -49,6 +49,10 @@ class Settings:
         """Private channel settings. Never returned whole by the config page."""
         return self._get(f"_channel_{name}") or {}
 
+    def channel_names(self) -> list[str]:
+        return [row[0].removeprefix("_channel_") for row in self._db.execute(
+            "SELECT key FROM setting WHERE substr(key, 1, 9) = '_channel_'")]
+
     def update_channel(self, name: str, values: dict[str, Any]) -> None:
         self._set({f"_channel_{name}": {**self.channel(name), **values}})
 

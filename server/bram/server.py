@@ -5,6 +5,7 @@ import argparse
 import asyncio
 import base64
 import json
+import logging
 import os
 import secrets
 import signal
@@ -21,6 +22,7 @@ from .alerts import Alerts
 from .audit import Audit
 from .cameras import FrigateError
 from .chat import MAX_TEXT, Busy, Chat
+from .diagnostics import RECENT
 from .findings import Findings
 from .history import History, number
 from .memory import Memory
@@ -35,6 +37,8 @@ from .trends import harder_text
 from .watch import NOTABLE, Watcher, named
 from .web import ConfigPage, _older
 from .world import Event, World
+
+_LOGGER = logging.getLogger("bram")
 
 PAIRING = web.AppKey("pairing", Pairing)
 AUDIT = web.AppKey("audit", Audit)
@@ -353,7 +357,7 @@ async def _keep(app: web.Application) -> None:
                 await tell_checks(app, house_id, checked)
                 await tell_unusual(app, house_id, unusual_told)
         except Exception as err:  # noqa: BLE001 - history must never stop the server
-            print(f"History could not be kept: {type(err).__name__}", file=sys.stderr)
+            _LOGGER.warning(f"History could not be kept: {type(err).__name__}")
 
 
 def mind_space(app: web.Application) -> None:
@@ -683,7 +687,7 @@ async def _asked(app: web.Application) -> None:
             try:
                 await part.tick()
             except Exception as err:  # noqa: BLE001 - one bad one must not stop the rest
-                print(f"Reminders or watches skipped: {type(err).__name__}", file=sys.stderr)
+                _LOGGER.warning(f"Reminders or watches skipped: {type(err).__name__}")
 
 
 async def _tell_asked(app: web.Application, kind: str, house_id: str, key: str,
@@ -708,7 +712,7 @@ async def _remind(app: web.Application) -> None:
         try:
             await app[CONFIG].remind_questions(app[SETTINGS].channel("telegram").get("quiet", {}))
         except Exception as err:  # noqa: BLE001 - a reminder must never stop the server
-            print(f"Question reminder skipped: {type(err).__name__}", file=sys.stderr)
+            _LOGGER.warning(f"Question reminder skipped: {type(err).__name__}")
 
 
 async def _think(app: web.Application) -> None:
@@ -718,7 +722,7 @@ async def _think(app: web.Application) -> None:
         try:
             await app[THINKER].tick()
         except Exception as err:  # noqa: BLE001
-            print(f"Thinking stopped for now: {type(err).__name__}", file=sys.stderr)
+            _LOGGER.warning(f"Thinking stopped for now: {type(err).__name__}")
 
 
 def _facts(app: web.Application, house_id: str) -> list[str]:
@@ -861,6 +865,9 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
 
 
 async def _serve(host: str, port: int, data: Path) -> None:
+    # Warnings still go to the container's log; the latest also to the diagnostics key.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger().addHandler(RECENT)
     context, fingerprint = ensure_certificate(data)
     database = data / "bram.db"
     audit, settings = Audit(database), Settings(database)
@@ -869,7 +876,7 @@ async def _serve(host: str, port: int, data: Path) -> None:
                       lambda: settings.all()["history_limit_mb"])
     if not history.healthy:
         audit.record("server", "database", "database damaged", "quick check failed", "problem")
-        print("The database failed its check. Restore a backup.", file=sys.stderr)
+        _LOGGER.warning("The database failed its check. Restore a backup.")
     # Memory is off until the owner turns it on; with it off nothing is written (E10).
     memory = Memory(database, lambda: bool(settings.channel("memory").get("on")))
     app = make_app(Pairing(database), audit, settings, fingerprint, alerts, history=history,

@@ -423,6 +423,28 @@
       </div>
     </section>
 
+    <section id="at-diagnostics" data-page="settings" hidden>
+      <h1>Diagnostics</h1>
+      <p class="note">A read-only key lets someone helping you look at how BRAM is running: what is connected, recent warnings, the log, open findings, and what is waiting to be sent. The key cannot change anything. It never shows conversations, memories, pictures, or reminders in your own words, and every token, password, and key is blanked. It stops working after 7 days, and each read is written to the log.</p>
+      <div class="card">
+        <div class="head"><h2>Diagnostics key</h2><span id="diag-state"></span></div>
+        <p class="note" id="diag-used"></p>
+        <div class="row">
+          <button type="button" id="diag-make">Make a key</button>
+          <button type="button" id="diag-remove" class="quiet" hidden>Remove</button>
+        </div>
+        <div id="diag-key-box" hidden>
+          <p class="note">Shown only this once. Give it only to someone you trust to look.</p>
+          <div class="row">
+            <input id="diag-key" readonly aria-label="Diagnostics key">
+            <button type="button" id="diag-copy">Copy</button>
+          </div>
+          <p class="note">They read it from <code id="diag-where"></code> with the header <code>Authorization: Bearer</code> and the key.</p>
+        </div>
+        <p class="message" id="diag-message" role="status"></p>
+      </div>
+    </section>
+
     <section id="at-reminders" data-page="messages" hidden>
       <h1>Reminders and watches</h1>
       <p class="note">Set them by talking to BRAM. "Remind me in an hour to take the turkey out", or "remind me at 9 PM to lock up". "Tell me if the garage is open after 10 PM", or "tell me if the shed goes over 90": BRAM says the watch back in its own words and saves it when you say yes. They only ever send a message to your phones; nothing is controlled.</p>

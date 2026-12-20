@@ -26,6 +26,7 @@ from .cameras import Cameras, FrigateError, for_home, for_older
 from .channels import TOKEN, ChannelError, Ntfy, Telegram, new_topic
 from .chat import MAX_TEXT, Busy, Chat
 from .cleanup import Cleanup, Plan
+from .diagnostics import RECENT, Keys, private_reason, scrub, secrets_of
 from .explain import JUST_BEFORE, cause_of, explain
 from .findings import Findings
 from .floorplan import MAX_BYTES as PLAN_BYTES
@@ -207,6 +208,7 @@ class ConfigPage:
 
         self.questions = Questions(settings, pairing, self._worlds, findings)
         self.plan = FloorPlan(settings)
+        self.keys = Keys(settings)
         self.chat = Chat(settings, pairing, audit, self._worlds, self.monitors, opener=brain,
                          look_up=look_up, past=history, findings=findings,
                          cleanup=self.cleanup, printers=self.printers, look=self.cameras.look,
@@ -328,6 +330,10 @@ class ConfigPage:
             web.post("/api/logout", self._private(self._logout)),
             web.get("/api/status", self._private(self._status)),
             web.get("/api/log", self._private(self._log)),
+            web.get("/api/diagnostics-key", self._private(self._diagnostics_key)),
+            web.post("/api/diagnostics-key", self._confirmed(self._make_diagnostics_key)),
+            web.post("/api/diagnostics-key-remove", self._private(self._remove_diagnostics_key)),
+            web.get("/api/diagnostics", self._diagnostics),
             web.get("/api/settings", self._private(self._get_settings)),
             web.post("/api/settings", self._private(self._save_settings)),
             web.post("/api/models", self._private(self._models)),
@@ -606,6 +612,70 @@ class ConfigPage:
             "id": r["id"], "at": r["at"], "house": names.get(r["house_id"], r["house_id"]),
             "decision": r["decision"], "trigger": r["trigger"], "reason": r["reason"],
             "result": r["result"]} for r in self._audit.recent(limit, before, kind)]})
+
+    # --- the read-only diagnostics key (E9) ---
+
+    async def _diagnostics_key(self, request: web.Request) -> web.Response:
+        return _json(self.keys.status())
+
+    async def _make_diagnostics_key(self, body: dict) -> web.Response:
+        key, expires = self.keys.make()
+        self._audit.record("server", "config page", "diagnostics key made", "read-only, 7 days",
+                           "ok", approver="owner")
+        return _json({"key": key, **self.keys.status()})
+
+    async def _remove_diagnostics_key(self, request: web.Request) -> web.Response:
+        self.keys.remove()
+        self._audit.record("server", "config page", "diagnostics key removed", "by owner", "ok",
+                           approver="owner")
+        return _json(self.keys.status())
+
+    async def _diagnostics(self, request: web.Request) -> web.Response:
+        """Read-only. Never conversations, memories, pictures, or secrets (E9)."""
+        if not self.keys.check(request.headers.get("Authorization", "")):
+            return _json({"error": "A diagnostics key is needed"}, 401)
+        self._audit.record("server", "diagnostics", "diagnostics read", "with the key", "ok")
+        return _json(scrub(self._diagnostics_report(), secrets_of(self._settings)))
+
+    def _diagnostics_report(self) -> dict:
+        online, saved = self._connected(), self._settings.all()
+        names = dict(self._pairing.houses())
+        t, n = self._settings.channel("telegram"), self._settings.channel("ntfy")
+        cloud_choice = self._settings.channel("cloud")
+        audit = [{"at": r["at"], "home": names.get(r["house_id"], r["house_id"]),
+                  "decision": r["decision"], "trigger": r["trigger"],
+                  "reason": "(their own words)" if private_reason(r["trigger"], r["decision"])
+                  else r["reason"], "result": r["result"]}
+                 for r in self._audit.recent(150, None, "")]
+        findings = [{k: r[k] for k in ("key", "source", "severity", "text", "first", "last",
+                                        "times", "told", "acked", "stopped")}
+                    | {"home": names.get(r["house_id"], "")}
+                    for r in (self.findings.list("open", None) if self.findings else [])]
+        return {
+            "version": version("bram-core"), "now": time.time(),
+            "up_for": round(self._clock() - self._started),
+            "homes": [{"name": name, "connected": house_id in online,
+                       "version": self._house_version(house_id)}
+                      for house_id, name in self._pairing.houses()],
+            "model": {"chosen": bool(saved["model"]), "name": saved["model"],
+                      "context": saved["context"],
+                      "cloud": cloud_choice.get("provider") or None},
+            "settings": {k: v for k, v in saved.items() if k != "custom_style"},
+            "turned_on": {
+                "memory": bool(self._settings.channel("memory").get("on")),
+                "thinking": bool(saved["think"]), "history": bool(saved["keep_history"]),
+                "questions": bool(self._settings.channel("questions").get("on"))},
+            "telegram": {"on": bool(t.get("on")), "token_saved": bool(t.get("token")),
+                         "linked": bool(t.get("user_id")), "chat": bool(t.get("chat")),
+                         "ready": self.telegram.ready(), "quiet": t.get("quiet", {})},
+            "ntfy": {"on": bool(n.get("on")), "ready": self.ntfy.ready(),
+                     "quiet": n.get("quiet", {})},
+            "alerts": {"open": self._alerts.open() if self._alerts else [],
+                       "queued": self._alerts.queued() if self._alerts else []},
+            "findings": findings,
+            "log": list(RECENT.lines),
+            "audit": audit,
+        }
 
     async def _profile(self, request: web.Request) -> web.Response:
         now, record = self._clock(), self._settings.login_record() or '[""]'

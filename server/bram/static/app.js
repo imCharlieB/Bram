@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const PAGES = ["overview", "messages", "settings", "findings", "history", "log", "profile"];
 // Places inside a page.
-const PLACES = { floorplan: "settings", homes: "settings", model: "settings", personality: "settings", voice: "settings", cameras: "settings", router: "settings", memory: "settings", monitors: "messages", reminders: "messages" };
+const PLACES = { floorplan: "settings", homes: "settings", model: "settings", personality: "settings", voice: "settings", cameras: "settings", router: "settings", diagnostics: "settings", memory: "settings", monitors: "messages", reminders: "messages" };
 const STORY = {
   connected: "Home Assistant connected", disconnected: "Home Assistant disconnected", paired: "A home was paired",
   unpaired: "A home was removed", "signed in": "You signed in", "login refused": "Someone entered a wrong login",
@@ -2562,7 +2562,7 @@ async function showFinding(key) {
 
 const LOADERS = {
   overview: () => Promise.all([loadChat(), loadVoice(), loadHome(), loadQuestions()]),
-  settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud(), loadPlanEditor()]),
+  settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud(), loadPlanEditor(), loadDiagnostics()]),
   messages: () => Promise.all([loadMonitors(), loadMessages(), loadAsked()]),
   findings: async () => say("findings-message", await loadFindings()), history: loadHistory,
   log: async () => say("log-message", await loadLog()), profile: loadProfile,
@@ -2574,7 +2574,7 @@ const MESSAGES = {
 
 // A page with several sections shows one at a time, with tabs across the top.
 const TABS = {
-  settings: [["homes", "Homes"], ["model", "Model"], ["personality", "Personality"], ["voice", "Voice"], ["memory", "Memory"], ["cameras", "Cameras"], ["floorplan", "Floor plan"], ["router", "Router"]],
+  settings: [["homes", "Homes"], ["model", "Model"], ["personality", "Personality"], ["voice", "Voice"], ["memory", "Memory"], ["cameras", "Cameras"], ["floorplan", "Floor plan"], ["router", "Router"], ["diagnostics", "Diagnostics"]],
   messages: [["messages", "Messages"], ["reminders", "Reminders"], ["monitors", "Monitors"]],
 };
 
@@ -2939,6 +2939,48 @@ onSubmit("pair-form", "pair", "pair-message", async () => {
   $("port").textContent = location.port || "443";
   $("minutes").textContent = minutes;
   $("code-box").hidden = false;
+});
+
+// --- the read-only diagnostics key ---
+
+function showDiagnostics(view) {
+  const when = (seconds) => new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  $("diag-state").textContent = view.on ? `On until ${when(view.expires)}` : "Off";
+  $("diag-state").className = view.on ? "good" : "note";
+  $("diag-used").textContent = !view.on ? "" : view.used ? `Last read ${when(view.used)}.` : "Not read yet.";
+  $("diag-make").textContent = view.on ? "Make a new key" : "Make a key";
+  $("diag-remove").hidden = !view.on;
+  if (!view.on) $("diag-key-box").hidden = true;
+}
+
+async function loadDiagnostics() {
+  showDiagnostics(await api("diagnostics-key"));
+}
+
+onClick("diag-make", "diag-message", async () => {
+  const confirm = await askPassword("Make a read-only diagnostics key? It works for 7 days, and any key made before stops working.");
+  const made = await api("diagnostics-key", { confirm });
+  showDiagnostics(made);
+  $("diag-key").value = made.key;
+  $("diag-where").textContent = `${location.origin}/api/diagnostics`;
+  $("diag-key-box").hidden = false;
+  return "Copy it now. It is not shown again.";
+});
+
+onClick("diag-remove", "diag-message", async () => {
+  showDiagnostics(await api("diagnostics-key-remove", {}));
+  $("diag-key").value = "";
+  return "Removed. The key no longer works.";
+});
+
+$("diag-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("diag-key").value);
+    say("diag-message", "Copied", "good");
+  } catch {
+    $("diag-key").select();
+    say("diag-message", "Selected. Copy it by hand", "bad");
+  }
 });
 
 $("copy").addEventListener("click", async () => {

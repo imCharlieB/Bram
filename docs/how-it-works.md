@@ -109,7 +109,7 @@ Please use [GitHub's private security report](https://github.com/imCharlieB/Bram
 
 ## What BRAM stores
 
-BRAM has no account, cloud service, or telemetry.
+BRAM has no account, cloud service, or telemetry. It sends nothing about itself anywhere. A [diagnostics key](guide.md#letting-someone-look-the-diagnostics-key), which you make and which expires, only lets someone read; nothing is sent until they ask.
 
 ### On the BRAM Server
 

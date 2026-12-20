@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.105.0
+
+Update the BRAM Server (pull the new image).
+
+- **A diagnostics key.** Under **Settings > Diagnostics**, make a read-only key to give someone helping you. It shows what is connected, recent warnings, the log, open findings, and what is waiting to be sent. It never shows conversations, memories, pictures, or your own words, every secret is blanked, it stops working after 7 days, and each read is logged.
+
 ## 0.104.0
 
 Update both: Home Assistant's BRAM under **Settings > Updates** (then restart Home Assistant), and the BRAM Server (pull the new image).

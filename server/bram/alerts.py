@@ -191,6 +191,14 @@ class Alerts:
             "SELECT text, safety, created FROM alert WHERE acked IS NULL AND cleared IS NULL"
             " ORDER BY safety DESC, created DESC LIMIT 20")]
 
+    def queued(self) -> list[dict]:
+        """What is waiting to go out, and how it went so far."""
+        return [dict(r) for r in self._db.execute(
+            "SELECT a.text, a.safety, a.created, d.channel, d.next_at, d.sends, d.failures,"
+            " d.last_sent FROM delivery d JOIN alert a ON a.id = d.alert_id"
+            " WHERE a.acked IS NULL AND (a.cleared IS NULL OR d.next_at IS NOT NULL)"
+            " ORDER BY a.created DESC LIMIT 50")]
+
     def muted(self) -> list[dict]:
         return [dict(r) for r in self._db.execute("SELECT * FROM mute ORDER BY key")]
 
