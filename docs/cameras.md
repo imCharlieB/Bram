@@ -40,7 +40,7 @@ On BRAM's page, **Settings > Cameras** shows each camera as a tile: its picture,
 
 Until you choose, each camera uses what its name suggests, marked **(suggested)**: a baby or nursery camera is a baby room, a pool is a pool, a back yard is the back yard, a gate is a side gate, a doorbell or porch is a front door, a garage or driveway is a driveway, a bedroom or kitchen is inside, and anything else is the yard.
 
-**Always told at once,** on a front door, driveway, or yard camera: a person while everyone BRAM can see is away, a person at a door that is open or unlocked, and a person at night. These ignore quiet hours. On an inside camera, only a person while everyone is away.
+**Always told at once,** on a front door, driveway, yard, garage, or side gate camera: a person while everyone BRAM can see is away, a person at a door that is open or unlocked, and a person at night. These ignore quiet hours. On an inside camera, only a person while everyone is away.
 
 "People" means people Frigate does not know. With face recognition on in Frigate, someone it names is told only when one of the always-told rules applies; without it, every person is unknown.
 
@@ -233,10 +233,10 @@ On BRAM's page, **Settings > Cameras**:
 | Frigate address | Such as `http://HOST:5000`, or the login port `https://HOST:8971` with a Frigate user that can only view | None |
 | Each camera | Watch events | Off |
 | In Home Assistant, Configure > What BRAM watches > Cameras > What to tell me | **Camera messages**, and **Not again on the same camera for** | Off; 30 minutes |
-| What is it for, for each watched camera | Front door, Driveway, Yard or outside, Inside, or Don't tell me. Only narrows what is on in Home Assistant | What its name suggests |
+| What is it for, for each watched camera | Front door, Driveway, Yard or outside, Inside, Back yard, Baby room, Garage (inside), Pool, Side gate or entry, or Don't tell me. See [What each camera is for](#what-each-camera-is-for). Only narrows what is on in Home Assistant | What its name suggests |
 | Advanced, for each watched camera | The Frigate zones that count, and the doors and locks it looks at | Whole picture; none |
 | Your model looks at each picture | For each watched camera: the sighting's picture goes to your own model | Off |
-| Cloud model may see pictures | Only if you also use a cloud model | Off |
+| Let the cloud model see camera pictures | Only if you also use a cloud model | Off |
 | Keep pictures | The latest event per camera, or the last 7 days | Latest only |
 
 ## What it never does

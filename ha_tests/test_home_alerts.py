@@ -334,6 +334,21 @@ async def test_safety_only_phones_get_safety_and_nothing_else(env):
     assert len(env.safety()) == 1 and len(other) == 1
 
 
+@pytest.mark.rule("E5")
+async def test_sharing_a_person_contacts_nobody(env):
+    """Outreach is opt-in per person (E5): a person shared with BRAM, with a phone of their
+    own, is told nothing, not even a safety alert, until that phone is chosen for them. BRAM
+    enrolls no faces or voices: it has no enrollment at all (see test_not_built.py)."""
+    theirs = async_mock_service(env.hass, "notify", "mobile_app_alex_phone")
+    env.hass.states.async_set("device_tracker.alex_phone", "home", {"source_type": "gps"})
+    env.hass.states.async_set("person.alex", "home", {
+        "friendly_name": "Alex", "device_trackers": ["device_tracker.alex_phone"]})
+    await env.start(entities=[LEAK, "person.alex", "device_tracker.alex_phone"])
+    await env.set("on")
+    await env.wait(600)
+    assert len(env.safety()) >= 1 and theirs == []
+
+
 async def test_safety_only_phones_work_alone(env):
     other = async_mock_service(env.hass, "notify", "mobile_app_other")
     await env.start(phones=[], safety_phones=["mobile_app_other"])

@@ -6,7 +6,7 @@ On this page: [Installing](#installing-1) · [BRAM Server](#bram-server)
 
 ## Installing
 
-BRAM is in early development. It watches and sends alerts, and controls only lights and switches you share; it does not replace certified alarms.
+BRAM is in early development. It watches and sends alerts, controls only lights and switches you share, and starts an oven only after you tap Approve on your phone; it does not replace certified alarms.
 
 ### What you need
 
@@ -15,7 +15,7 @@ BRAM is in early development. It watches and sends alerts, and controls only lig
 | Home Assistant 2026.8 or later | 2026.11 and later install BRAM from the built-in Marketplace; older versions need HACS |
 | A 64-bit Intel/AMD machine with Docker | Best separate from Home Assistant, so each can report the other failing |
 | The Home Assistant app on your phone | For home alerts |
-| A model in Ollama | Optional. Only chat and [blueprints](chat.md#blueprints) need it; alerts never do. See [Testing your model](how-it-works.md#testing-your-model) |
+| A chat model | Optional. Your own in Ollama, or a cloud one. Chat, camera and printer pictures, thinking on its own, and [blueprints](chat.md#blueprints) need it; alerts never do. See [Testing your model](how-it-works.md#testing-your-model) |
 
 No database is needed. A version that runs as a Home Assistant app (add-on) is not built yet.
 
@@ -127,7 +127,7 @@ If you run a reverse proxy with a trusted certificate, point it at `https://SERV
 
 ## BRAM Server
 
-The server watches and, if you turn it on, sends messages. It can only ask Home Assistant to change the lights and switches you shared, and Home Assistant decides. It does not replace certified alarms.
+The server watches and, if you turn it on, sends messages. It can only ask Home Assistant to change the lights and switches you shared, or to start an oven you approve on your phone, and Home Assistant decides. It does not replace certified alarms.
 
 Everyday setup happens on the config page. These commands are for running the server and for rescue.
 
@@ -159,18 +159,18 @@ To set it up, see [Installing](installation.md#installing-1) and [Alerts and mes
 | Page | For |
 |---|---|
 | Home | [What BRAM is doing](guide.md#brams-home-page): watching, decisions, what needs you, and [chat](chat.md#chat) |
-| Messages | Telegram, ntfy, and monitors |
-| Settings | Homes, model, personality, and [voice](chat.md#voice) |
+| Messages | Telegram, ntfy, [reminders and watches](chat.md#reminders-and-watches), and monitors |
+| Settings | Homes, model, personality, [voice](chat.md#voice), memory, cameras, [floor plan](guide.md#your-floor-plan), router, and the [diagnostics key](guide.md#letting-someone-look-the-diagnostics-key) |
 | Findings | [What BRAM found](guide.md#findings) and its story |
 | History | [What devices did](guide.md#history-and-trends), heating and cooling, and space used |
 | Log | Everything BRAM recorded, with filters |
 | Profile | Username, password, second factor, and signed-in devices |
 
-The page cannot change what BRAM may do or approve actions. Its chat can ask for lights and switches, with the second factor on. **Try it** sends your model one invented sentence and nothing about your home.
+The page cannot approve actions or widen what BRAM may do. Its chat can ask for lights and switches, with the second factor on. Its setup guide can change BRAM's settings in Home Assistant only after you enter your password, and Home Assistant logs each change. **Try it** sends your model one invented sentence and nothing about your home.
 
-- Only models on your own network are accepted, and models that Ollama runs in the cloud are refused.
+- Under **On your own network**, only addresses on your network are accepted, and models that Ollama runs in the cloud are refused. A cloud provider is used only when you choose one.
 - If the model is already loaded, BRAM keeps its context size and unload time so other users are not affected.
-- Pairing, removing a home, changing the model, and changing the username or password ask for the password again.
+- Pairing, removing a home, changing the model, setting up Telegram or ntfy, making a diagnostics key, and changing the username or password ask for the password again.
 - Sessions end after 30 minutes idle or 12 hours.
 - Five wrong passwords from one address, or 20 in all, lock sign-in for 15 minutes. Resetting the login signs everyone out.
 - **Second factor:** **Profile > Second factor > Set up**. Scan the code with any authenticator app, enter what it shows, and save the eight recovery codes. Signing in then needs your password and a code. It also signs out every other device. Your phone and the server must have the right time.

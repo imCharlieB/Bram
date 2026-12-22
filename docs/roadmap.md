@@ -49,6 +49,10 @@ BRAM is the brain of the house: it monitors and protects it. Its job: **notice**
 | A review page in Home Assistant for suggestions, opened from a phone message; admins only | ✅ 0.36 | [Learning](watching.md#learning) |
 | Suggestions from what you do: something you hide or never act on, offered as Stop these or Less often | ✅ 0.37 | [How often BRAM tells you](watching.md#how-often-bram-tells-you) |
 | Command center page, second factor | ✅ | [Security](how-it-works.md#security) |
+| Reminders, and watches in your own words, set in chat | ✅ 0.101 | [Reminders and watches](chat.md#reminders-and-watches) |
+| A Home Assistant button on BRAM's menu, and steps for a wall screen | ✅ 0.102 | [A wall screen](installation.md#9-a-wall-screen-optional) |
+| Your floor plan on Home, each room lit in its place | ✅ 0.103 | [Your floor plan](guide.md#your-floor-plan) |
+| A read-only diagnostics key for someone helping you | ✅ 0.105 | [The diagnostics key](guide.md#letting-someone-look-the-diagnostics-key) |
 
 ## 1. One record
 
@@ -134,7 +138,7 @@ BRAM looks by itself. Plain rules decide what is a problem. One finding per prob
 | Too hot, too cold, humid, near freezing | ✅ 0.35 |
 | Poor air | ⬜ |
 | Appliance running far longer than usual; power far from usual for the hour | ✅ 0.91, [Unusual hours](watching.md#unusual-hours) |
-| A sensor that keeps flipping on and off, and something on far longer than it ever is | ⬜ |
+| A sensor that keeps flipping on and off, and something on far longer than it ever is | ✅ 0.104, [Problems with Home Assistant](watching.md#problems-with-home-assistant); long runs in [Learning](watching.md#learning) |
 | One incident, not several alerts: what happened within a few minutes of each other, such as a door, then motion, then a camera, told as one possible incident, marked as a guess | ✅ 0.92, [One story](watching.md#one-story-not-several-messages) |
 
 ### Security
@@ -217,7 +221,7 @@ Needs the owner's go-ahead and the second factor on. Everything not on the list 
 | 4.6 | Fixes you allow without a tap, one kind at a time | ⬜ |
 | 4.7 | Locks, garages, and alarms by a tap on your phone; PIN optional | ⬜ |
 | | Undo: "undo that" puts back what BRAM changed in the last 5 minutes, as it was | ⬜ |
-| | Streaming replies | ⬜ |
+| | Streaming replies | ✅ [Chat](chat.md#chat): the answer shows, and is spoken, as the model writes it |
 
 ## 5. Memory
 
@@ -231,7 +235,7 @@ Optional, for the installation and per person.
 | Memory per person: each person turns it off for themselves | ✅ 0.53 |
 | Corrections noticed in conversation, offered to remember | ✅ 0.53 |
 | Reminders you ask for in chat, kept across restarts | ✅ 0.101, [Reminders and watches](chat.md#reminders-and-watches) |
-| Search by word, then by meaning with an embedding model | ⬜ |
+| Search by word, then by meaning with an embedding model | 🟡 by word; by meaning not yet |
 | Long chats shortened instead of forgotten | ⬜ |
 | House notes: manuals, warranty dates, paint colors, the furnace filter size, and other facts about the home, added on BRAM's page or in chat. BRAM searches them before answering and says which note each answer came from; reminders before a warranty ends | ⬜ |
 | Pets: each pet's name, birthday, vet, and medicines. Pill and vet-visit reminders to the phones you pick, a birthday note, and answers in chat such as "when is Rex due at the vet?" | ⬜ |
@@ -241,7 +245,7 @@ Optional, for the installation and per person.
 | Feature | Status |
 |---|---|
 | Connect Frigate, with its login port and a pinned certificate; choose cameras | ✅ 0.38, [Cameras](cameras.md) |
-| Frigate events: people, vehicles, pets, packages | 🟡 latest event and picture on BRAM's page |
+| Frigate events: people, vehicles, pets, packages | ✅ 0.90, each camera's own page with what it saw |
 | A vision model describes each event, for the cameras you choose | ✅ 0.42 |
 | Ask what a camera sees, in chat and in scheduled checks | ✅ 0.43 |
 | Not news: the owner says what an event is; BRAM stays quiet about the same and tells the model | ✅ 0.44 |
@@ -252,9 +256,9 @@ Optional, for the installation and per person.
 | Motion with no camera activity | ⬜ |
 | Picture in the message, from the Frigate integration; repeats on a camera and across cameras combined | ✅ 0.40 |
 | Camera stale, offline, or disabled | 🟡 offline in the security check; no picture in Frigate on BRAM's page |
-| Unknown person, through Frigate's face recognition | ⬜ |
+| Unknown person, through Frigate's face recognition | ✅ 0.40, [Cameras](cameras.md#what-each-camera-is-for) |
 | One summary per event: pictures while the event lasts, unchanged ones dropped, then the vision model sums it up | ✅ 0.65, [Cameras](cameras.md#descriptions-from-your-model) |
-| Tell only when unusual: the same scene (a parked car, an empty porch) is not told again, the same person not within 30 minutes; a cooldown per camera and across cameras | ⬜ |
+| Tell only when unusual: the same scene (a parked car, an empty porch) is not told again, the same person not within 30 minutes; a cooldown per camera and across cameras | ✅ [Fewer messages](cameras.md#fewer-messages) |
 | A BRAM camera card for dashboards: Frigate's picture with BRAM's description. No camera entities of BRAM's own; the Frigate integration has those | ✅ 0.43 |
 | Scheduled camera checks, such as "any packages on the porch?" every hour, told only when the answer is yes, with the picture, and the same yes once | ✅ 0.75, [BRAM camera check](chat.md#blueprints) |
 

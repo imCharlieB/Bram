@@ -2,7 +2,7 @@
 
 Talking with BRAM: chat, memory, voice, its personality, and blueprints.
 
-On this page: [Chat](#chat) · [Voice](#voice) · [Personality](#personality) · [Blueprints](#blueprints)
+On this page: [Chat](#chat) · [Voice](#voice) · [Personality](#personality) · [Blueprints](#blueprints) · [Control](#control)
 
 ## Chat
 
@@ -13,10 +13,11 @@ Your model reads only a short summary of the home with each question, plus every
 | It can | It cannot |
 |---|---|
 | Answer about the entities you shared, your monitors, and recent alerts | Unlock, open, or approve anything |
-| Turn the lights and switches you shared on or off, once you turn on [Control](#control) | Search the internet or set reminders |
+| Turn the lights and switches you shared on or off, once you turn on [Control](#control) | Search the internet |
 | Look at a camera you named, or tell you what all of them detected lately, if they have **Describe** on: see [Ask a camera](cameras.md#ask-a-camera) | |
 | Answer general questions from the model's own knowledge | |
-| Keep up with the current conversation | Remember it later |
+| Set [reminders and watches](#reminders-and-watches) | |
+| Keep up with the current conversation | Remember it later, unless [memory](#memory) is on |
 
 - BRAM [finds problems](watching.md#problems-with-home-assistant) by itself; chat is for asking about them.
 - **It can look things up if you let it.** In **BRAM > Configure > Privacy**:
@@ -36,8 +37,8 @@ Your model reads only a short summary of the home with each question, plus every
 
 - **Check important answers.** Models make mistakes. Under an answer BRAM lists what the matching sensors actually say. *Unknown* means it cannot tell.
 - **"Anyone home"** covers only people you shared. It is not proof the house is empty.
-- **Nothing is saved to disk.** A chat is forgotten when you clear it, sign out, leave it for 30 minutes, or restart the server. The last 12 messages are kept in mind.
-- **Stays on your network.** The model must be on your own network.
+- **Nothing is saved to disk** unless [memory](#memory) is on. Without it, a chat is forgotten when you clear it, sign out, leave it for 30 minutes, or restart the server. The last 12 messages are kept in mind.
+- **Stays on your network** with your own model. With a cloud model you chose under **Settings > Model**, your question and what BRAM shares about your home to answer it go to that service.
 - It answers one question at a time, and shares your model with anything else using it.
 - It is not an emergency service and cannot call one.
 
@@ -109,7 +110,7 @@ With Telegram chat on and [hearing](chat.md#voice) set up, send a voice note of 
 - It answers only about that home, and not about monitors or other homes.
 - **Anyone who can use that assistant can ask** who is home and what is locked.
 - It uses the personality you set in BRAM.
-- BRAM controls only lights and switches, as below.
+- BRAM controls only lights and switches, and an oven you approve on your phone, as [below](#control).
 - **Prefer handling commands locally**, an option on each Assist voice assistant: when it is on, Home Assistant tries a command such as "turn on the kitchen light" itself first. If it understands it, Home Assistant does it on its own, by its own **Expose** settings, and BRAM never sees it, checks it, or logs it. Only what Home Assistant does not understand reaches BRAM. For BRAM to handle and log every command, turn it off under **Settings > Voice assistants >** your assistant.
 
 ### Problems

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Two more hard rules have tests proving them: no model can ask for an action (F7), and sharing a person never contacts them (E5). 50 of 55 now. The five left (PINs, automation drafts, training) are for features not built yet; a check makes sure BRAM cannot do those things at all until each is built with its real test.
+- The documentation is up to date again: the oven, cloud models, reminders, memory, every camera purpose, Acknowledge on BRAM's page, the 10-minute security check, and the newer settings pages are now described as they work. Broken links between pages are fixed.
+
 ## 0.105.0
 
 Update the BRAM Server (pull the new image).

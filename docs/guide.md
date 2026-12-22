@@ -8,7 +8,7 @@ On this page: [Using BRAM day to day](#using-bram-day-to-day) · [BRAM's Home pa
 
 You have installed both halves of BRAM: the integration in Home Assistant and the server in Docker. This page walks you through the first days, in the order most people need. Each part links to a page with the full detail. If you have not installed BRAM yet, start with [Installing](installation.md#installing-1).
 
-BRAM watches, tells, and talks. It controls only lights and switches, when you ask, and it does not replace certified smoke, CO, or security alarms.
+BRAM watches, tells, and talks. It controls only lights and switches, when you ask, and starts an oven only after you tap Approve on your phone. It does not replace certified smoke, CO, or security alarms.
 
 ### 1. The setup guide
 
@@ -67,7 +67,7 @@ Leak, smoke, CO, gas, and heat alerts are always on for the safety sensors you s
 
 | Page | What it watches |
 |---|---|
-| **Home Assistant and security** | Failed integrations, repeating errors, low batteries, offline devices, broken automations, old backups. Also the security check, every 10 minutes, which tells you about new devices on your network. Home Assistant only sees its own network; to see every network and VLAN, [connect your router](watching.md#connect-your-router). See [Problems with Home Assistant](watching.md#problems-with-home-assistant) and [Security check](watching.md#security-check) |
+| **Home Assistant and security** | Failed integrations, repeating errors, low batteries, offline devices and ones that keep dropping off, stuck or chattering sensors, broken automations, old backups. Also the security check, every 10 minutes, which tells you about new devices on your network. Home Assistant only sees its own network; to see every network and VLAN, [connect your router](watching.md#connect-your-router). See [Problems with Home Assistant](watching.md#problems-with-home-assistant) and [Security check](watching.md#security-check) |
 | **Locks, doors, and windows** | Locks, doors, windows, garage doors, and motion. See below |
 | **Temperature and humidity** | Too hot, too cold, near freezing, and humid, with your own limits in your home's unit. Under **Leave out these devices**, pick sensors that are outside, or meant to be hot or cold; every reading of each is left out |
 | **Cameras** | A person while everyone is away, at an open or unlocked door, or at night; a person Frigate does not know; packages; cars that stay in your driveway. See [Cameras](#cameras) below |
@@ -95,7 +95,7 @@ See [How BRAM watches your home](watching.md#how-bram-watches-your-home) for eve
 BRAM watches cameras through [Frigate](https://frigate.video). Only BRAM's server talks to Frigate, and it only reads.
 
 1. On BRAM's page, **Settings > Cameras**: enter Frigate's address, such as `http://HOST:5000`, or its login port `https://HOST:8971` with a Frigate user that can only view. Select **Connect**.
-2. Tap each camera's tile, select **Watch this camera**, and choose **What is it for?**: Front door, Driveway, Yard or outside, Inside, or Don't tell me. Their latest events show in **Looking at** on Home, and new ones open a window over the brain.
+2. Tap each camera's tile, select **Watch this camera**, and choose **What is it for?**: Front door, Driveway, Yard or outside, Inside, Back yard, Baby room, Garage (inside), Pool, Side gate or entry, or Don't tell me. See [What each camera is for](cameras.md#what-each-camera-is-for). Their latest events show in **Looking at** on Home, and new ones open a window over the brain.
 3. On the same page, turn on **Your model looks at each picture**, so animals and your own parked cars are held back.
 4. In Home Assistant, **Configure > What BRAM watches > Cameras > What to tell me**: turn on **Camera messages**.
 5. Teach it: answer **It matters** or **Doesn't matter** on what a camera saw, on its page or on your phone. See [Teach BRAM a camera](cameras.md#teach-bram-a-camera). For a camera that sees the street, zones under **Advanced** leave passing people and cars out; see [Your own driveway](cameras.md#your-own-driveway-not-the-neighbors).
@@ -151,7 +151,7 @@ Open `https://SERVER:8765`. Home shows what BRAM sees and what it is doing.
 | **Stop these**, **Less often** | The same buttons your phone was given for that message, when it had them |
 | **Hide** | Takes it off the list until it happens again; then it is back. It does not change what is sent to your phone. Hidden findings are under **Findings > Show > Hidden** |
 
-Along the bottom are Findings, History, Messages, Mood, Settings, and Log, with the box to talk to BRAM in the middle.
+Along the bottom are Findings, History, Messages, Mood, Settings, and Log, with the box to talk to BRAM in the middle, and **Home Assistant** if you added your dashboard's address (see [A wall screen](installation.md#9-a-wall-screen-optional)).
 
 See [BRAM's Home page](guide.md#brams-home-page) and [Findings](guide.md#findings).
 
@@ -190,7 +190,7 @@ See [Blueprints](chat.md#blueprints).
 - **In Telegram:** set up Telegram on BRAM's **Messages** page and check **Let me chat with BRAM here**.
 - **Voice:** under **Settings > Voice**, press **Set up voice**. Then hold **Hold to talk** on Home, and turn on **Speak answers** to hear the reply. See [Voice](chat.md#voice).
 
-Chat answers from what you shared. It lists the readings it used under each answer, so check important ones. It controls only lights and switches, when you turn on **Control**; see [Control](chat.md#control).
+Chat answers from what you shared. It lists the readings it used under each answer, so check important ones. It controls only lights and switches, when you turn on **Control**, and offers to start a shared oven, which you approve on your phone; see [Control](chat.md#control).
 
 To have BRAM remember things, such as who the neighbors are, turn on **Settings > Memory**, then say "Remember that...". See [Memory](chat.md#memory).
 
@@ -227,7 +227,7 @@ When something needs you, a window opens over the brain, like a screen in a comm
 | Amber | Another alert or finding that needs you, or a person on a camera | After 30 seconds |
 | Cyan | Another camera event, or a monitor answering again | After 15 seconds |
 
-A camera window opens only for an event BRAM told your phone about, or held for quiet hours, under your [camera messages](cameras.md#what-it-tells-you). Every other event only updates **Looking at**, where tapping a camera opens its window. A camera window asks **Does it matter?**: see [Teach BRAM a camera](cameras.md#teach-bram-a-camera).
+A camera window opens only for an event BRAM told your phone about, or held for quiet hours, under your [camera messages](cameras.md#what-each-camera-is-for). Every other event only updates **Looking at**, where tapping a camera opens its window. A camera window asks **Does it matter?**: see [Teach BRAM a camera](cameras.md#teach-bram-a-camera).
 
 A finding's window has the same **Story**, **Stop these**, **Less often**, and **Hide** as under **Needs you**. A camera's window shows Frigate's picture. Windows open only for what is new while the page is open; what was already there is listed under **Needs you**.
 

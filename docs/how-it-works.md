@@ -16,14 +16,15 @@ Home Assistant                          BRAM Server (Docker)
    - shares chosen devices                 │            │            │
    - sends home alerts itself              ▼            ▼            ▼
    - Assist agent                       your model   Telegram   Whisper, Piper
-   - gate (refuses all actions)         (Ollama)     and ntfy    (optional)
+   - gate (decides every action)        (Ollama or   and ntfy    (optional)
+                                         a cloud one)
 ```
 
 | Part | Does |
 |---|---|
 | Integration | Shares only the devices the owner chose. Sends leak, smoke, and silent-sensor alerts by itself. Passes Assist questions to the server |
 | Server | Keeps live state in memory, answers questions, watches other machines, hosts the config page |
-| Model | Writes chat answers. Has no tools and no Home Assistant access |
+| Model | Writes chat answers, and, if you turn them on, looks at camera and printer pictures and thinks over the home on its own. Has no tools and no Home Assistant access |
 
 ### Pairing
 
@@ -40,7 +41,7 @@ The server sends back what it believes, for the device page, and answers to Assi
 | | Home alerts | Server messages |
 |---|---|---|
 | Run in | Home Assistant | BRAM Server |
-| About | Leak, smoke, silent safety sensors, locks and doors, lost server | Lost Home Assistant, monitors |
+| About | Leak, smoke, silent safety sensors, locks and doors, lost server | Lost Home Assistant, monitors, low storage, camera messages stopped |
 | Reach | HA app | Telegram, ntfy |
 | Need a model | No | No |
 
@@ -55,11 +56,11 @@ Wording is fixed. Safety alerts repeat until acknowledged or the sensor reports 
 5. The model answers in the owner's personality.
 6. On the page, matching sensor readings are shown under the answer.
 
-Names and other text in the summary and in what it checks are cleaned and marked as data. One question is answered at a time. Conversations are kept in memory for 30 minutes of silence, up to 12 messages, and never written to disk.
+Names and other text in the summary and in what it checks are cleaned and marked as data. One question is answered at a time. Conversations are kept in memory for 30 minutes of silence, up to 12 messages, and written to disk only with [memory](chat.md#memory) on.
 
 ### Model
 
-Ollama on the owner's network. Public addresses and Ollama's cloud models are refused. If the model is already loaded, its context size and unload time are kept, so other users are not affected.
+Ollama on the owner's network, or a cloud provider the owner chose (rule E1). For your own model, public addresses and Ollama's cloud models are refused. If the model is already loaded, its context size and unload time are kept, so other users are not affected. BRAM never falls back to a cloud model by itself.
 
 ### Storage
 
@@ -69,11 +70,11 @@ Home Assistant stores the connection token, options, and open alerts.
 
 ## Security
 
-The rules BRAM must follow are in [Hard rules](../HARD_RULES.md), with what enforces each and how it is tested. This page explains the protections that exist today and their limits. BRAM has not had an outside security review. 46 of the 54 rules have a test proving them; the rest cover approvals by a tap, PINs, reaching out to people and enrolling faces or voices, the model test set, training, and automation drafts, which are not built yet, and get their tests with those features. Version 1.0 cannot be released until every rule has one.
+The rules BRAM must follow are in [Hard rules](../HARD_RULES.md), with what enforces each and how it is tested. This page explains the protections that exist today and their limits. BRAM has not had an outside security review. 50 of the 55 rules have a test proving them. The other five cover PINs, automation drafts, and training, which are not built yet. Until they are, a test checks that BRAM cannot do those things at all, and each gets its real test with its feature. Version 1.0 cannot be released until every rule has one.
 
 ### What BRAM can do
 
-It can read the devices you chose, send messages, and talk. **It controls only lights and switches, when you ask.** The integration calls services in two places only: sending a notification to phones you chose, and the gate, which can only turn lights and switches on or off and dim lights. The gate runs in Home Assistant and decides every request; the server and the model cannot change what it allows, and the off switch **Let BRAM control** stops it with the server down. See [Control](chat.md#control).
+It can read the devices you chose, send messages, and talk. **It controls only lights and switches, when you ask, and starts an oven only after you tap Approve on your phone.** The integration calls services in two places only: sending a notification to phones you chose, and the gate, which can only turn lights and switches on or off, dim lights, and start or stop an oven you approved (rule A16). The gate runs in Home Assistant and decides every request; the server and the model cannot change what it allows, and the off switch **Let BRAM control** stops it with the server down. See [Control](chat.md#control).
 
 ### Protections
 
@@ -89,7 +90,7 @@ It can read the devices you chose, send messages, and talk. **It controls only l
 | A hijacked server | Can send the integration words and display values, see what it was sent, and read shared devices' history, problems, or the security check if those are turned on. Nothing else |
 | Secrets in logs | Only short, grouped summaries leave Home Assistant, with passwords, tokens, accounts, and addresses removed there. Removal cannot catch everything; it is off by default |
 | A tricked model | It has no tools, and device names and other text are marked as data |
-| Data leaving home | Models, speech, and monitors are on the local network, unless you choose a cloud model. Then only chat goes to it, and camera pictures only with their own switch; BRAM never falls back to the cloud by itself. Telegram is off by default |
+| Data leaving home | Models, speech, and monitors are on the local network, unless you choose a cloud model. Then chat, thinking on its own, and printer checks go to it, and camera pictures only with their own switch; BRAM never falls back to the cloud by itself. Telegram is off by default |
 | A stranger messaging the bot | Only the linked Telegram account is answered |
 | Someone on the network reading ntfy | Topics are random and everything else is refused, but traffic is not encrypted |
 
@@ -122,6 +123,9 @@ One SQLite file, plus a key and certificate, in the data folder.
 | Paired homes | Recognize your Home Assistant | Tokens are hashed |
 | Settings, monitors | | |
 | Telegram token and account number | Send messages | **Plain**; protect the folder |
+| Reminders and watches you set in chat | Tell you at the time, or when it happens | Until sent, cancelled, or removed under Messages > Reminders |
+| Your floor plan's picture and room boxes, if you add one | Show your house on Home | Until you remove it under Settings > Floor plan |
+| A [diagnostics key](guide.md#letting-someone-look-the-diagnostics-key), if you make one | Let someone read diagnostics | Only its hash; it stops working after 7 days |
 | With [memory](chat.md#memory) on: what people asked BRAM to remember, with who and when, and each person's last 12 messages | Remember; carry a conversation over | Until deleted under Settings > Memory, or a week untouched for a conversation. Nothing with memory off |
 | Router address, API key and secret, and certificate fingerprint | Read the router | **Plain**; protect the folder. Use a key whose user can only read |
 | The router's device list and firmware status | Show them; tell Home Assistant's security check | In memory only; read again every 5 minutes |
@@ -150,6 +154,7 @@ The connection token, BRAM's options, open alerts, stopped messages, which devic
 | Pictures of people and media | Restart, or 60 newer ones |
 | Conversations, with memory off | Cleared, 30 idle minutes, sign-out, or restart |
 | Recordings | Turned into text |
+| The server's latest 200 warnings, for the diagnostics key | Restart |
 | Sessions | Sign-out, expiry, or restart |
 
 ### What leaves your network
@@ -187,6 +192,7 @@ BRAM's page uses [three.js](https://threejs.org) (MIT license) for the 3D brain.
 | Model | [Microchip](https://poly.pizza/m/tIp60lIg43) | iPoly3D | CC0 1.0 |
 | Messages | [Smartphone](https://poly.pizza/m/4DRZmTs3jq) | smallbigsquare | CC0 1.0 |
 | Learning | [Graduation cap](https://poly.pizza/m/epKzelwHjN6) | Poly by Google | CC-BY 3.0 |
+| Stove | [Kitchen Stove Electric](https://poly.pizza/m/x23QPXQpjP) | Kenney | CC0 1.0 |
 
 All of it ships with the BRAM Server; nothing is fetched from the internet when the page opens.
 

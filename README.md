@@ -33,6 +33,7 @@ BRAM watches the devices you choose, tells your phone when something matters, re
 | **3D printers** | Found by itself: progress, time left, temperatures. Told when a print finishes, fails, or pauses, or a heater is left on. With the printer's camera, your model spots a failed print, such as spaghetti, and tells you with the picture |
 | **Security check** | New devices on every network and VLAN, with your OPNsense router connected, new paired Zigbee and Z-Wave devices, weak Z-Wave locks, router updates, app ports, new admins and tokens, failed sign-ins, locks exposed to voice assistants, public webhooks, offline cameras, and more |
 | **Findings** | One list of everything it found, with the story of each |
+| **Your floor plan** | Add a picture of your house and draw a box over each room; Home lights each room in its place: motion, something open, and who is there |
 | **History and trends** | Temperatures, and every heating and cooling run with its settings. Compares each thermostat with the room's own sensor. Energy and water used by each meter, today and this week against last. Heating or cooling that works harder than it used to for the same weather |
 | **Learning** | Suggests better night hours from BRAM's history, and fewer messages about what you keep hiding. Nothing changes until you approve. Learns by itself what is usual at each hour, and tells you when a door, lock, temperature, or power reading is not, or an appliance such as the oven runs far longer than it usually does |
 | **Cameras** | Connects to Frigate, read only. One page per camera: choose what it is for (front door, driveway, yard, inside, back yard, baby room with crying, pool, garage, side gate), see what it saw, sent or held and why, and teach it. Your model looks at each picture, so a cat or your own parked car sends nothing. A person while everyone is away, at an open door, or at night is always told, with Frigate's picture |
@@ -96,7 +97,7 @@ The first time you sign in to BRAM's page, its **setup guide** opens: it asks on
 
 | | Works today | Planned |
 |---|---|---|
-| **Watch and tell** | Safety alerts, silent sensors, locks, doors, windows, motion while away, temperature and humidity, one story for what happens together, phone messages with buttons, quiet hours, daily summary, Telegram, ntfy, monitors | Severity for every finding, safety acknowledge from BRAM's page |
+| **Watch and tell** | Safety alerts, silent sensors, locks, doors, windows, motion while away, temperature and humidity, one story for what happens together, phone messages with buttons, acknowledge on BRAM's page too, severity for every finding, quiet hours, daily summary, Telegram, ntfy, monitors | Longer gaps for what you mark as a false alarm, never for safety |
 | **Find problems** | Home Assistant health, 3D printers, the security check with new devices on every network and VLAN | Power and energy, poor air |
 | **Remember** | Findings with their stories, history and trends, heating and cooling runs, prints; memory of what you ask it to remember, for each person, and your conversation, if you turn it on | Search by meaning |
 | **Learn** | Suggested night hours and left-open time, nightly checks for what is often left open, things left on while away, fewer messages about what you keep hiding; all approved on a review page, or by answering BRAM's questions. What is usual at each hour for doors, locks, and readings, and how long each appliance usually runs | Usual arrivals and lockup, automations it drafts |
@@ -113,6 +114,7 @@ The first time you sign in to BRAM's page, its **setup guide** opens: it asks on
 - The model has no tools. Alerts use fixed wording and no model.
 - Models, speech, and history stay on your network. Home Assistant app messages use its push service, and Telegram is optional.
 - Never forward BRAM's ports on your router.
+- No telemetry. For someone helping you, a read-only [diagnostics key](https://github.com/imCharlieB/Bram/blob/main/docs/guide.md#letting-someone-look-the-diagnostics-key) you make, which expires and blanks every secret.
 
 [Security](https://github.com/imCharlieB/Bram/blob/main/docs/how-it-works.md#security) · [What BRAM stores](https://github.com/imCharlieB/Bram/blob/main/docs/how-it-works.md#what-bram-stores) · [Hard rules](https://github.com/imCharlieB/Bram/blob/main/HARD_RULES.md)
 

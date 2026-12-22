@@ -83,7 +83,7 @@ If you have a helper or sensor that is on while someone is asleep, such as an `i
 
 ### What it does not do
 
-It does not watch cameras, tell people apart, lock or close anything, or call anyone. It does not replace certified alarms.
+These rules do not use cameras, which BRAM's server watches through Frigate (see [Cameras](cameras.md)). They do not tell people apart, lock or close anything, or call anyone. BRAM does not replace certified alarms.
 
 ### Turning it on
 
@@ -93,7 +93,7 @@ Safety alerts are on for every safety sensor you share. Everything else is off u
 |---|---|
 | **Locks, doors, and windows** | Unlocked at night, offline, left open, open at night, open while heating or cooling, while everyone is away, and night hours. See [Alerts and messages](watching.md#watching-locks-and-doors) |
 | **Temperature and humidity** | Too hot, too cold, near freezing, and humid, with your limits in your home's unit, and sensors to leave out, such as outdoor ones |
-| **Home Assistant and security** | [Problems with Home Assistant](watching.md#problems-with-home-assistant) and the hourly [security check](watching.md#security-check) |
+| **Home Assistant and security** | [Problems with Home Assistant](watching.md#problems-with-home-assistant) and the [security check](watching.md#security-check) every 10 minutes |
 | **3D printers** | [Printer messages](watching.md#3d-printers), for each printer you switch on |
 
 Quick setup turns on unlocked at night, left open, and offline. Choose **Back** to return to the main settings. For a walkthrough, see [Using BRAM day to day](guide.md#using-bram-day-to-day).
@@ -110,6 +110,7 @@ Quick setup turns on unlocked at night, left open, and offline. Choose **Back** 
 | BRAM Server lost for 3 minutes | Home Assistant | HA app |
 | Home Assistant lost for 3 minutes: reminders until acknowledged or it returns | BRAM Server | Telegram, ntfy |
 | A monitor not answering, or back | BRAM Server | Telegram, ntfy |
+| The server's storage running low, or camera messages stopped because Frigate cannot be reached | BRAM Server | Telegram, ntfy |
 
 Home alerts do not need the server, a model, or the internet connection between them, but your phone still needs to be reachable. Only safety sensors you chose in BRAM's options are covered. Safety alerts use fixed wording; personality is not used in alerts.
 
@@ -217,7 +218,7 @@ See [Monitors](watching.md#monitors-1).
 
 ### What buttons and replies can do
 
-Buttons can acknowledge, snooze, or stop a routine message. Safety alerts can only be acknowledged. Typed text is never a command, except asking for lights and switches in chat (see [Control](chat.md#control)), and nothing here can approve anything. Undo **Stop these** from Telegram or ntfy on the **Messages** page. Undo **Stop these** from the HA app with **Allow stopped messages** on BRAM's device page.
+Buttons can acknowledge, snooze, or stop a routine message. Safety alerts can only be acknowledged. Typed text is never a command, except asking for lights and switches, or the oven, in chat (see [Control](chat.md#control)), and nothing here can approve anything: the oven starts only from a tap on Approve in the Home Assistant app. Undo **Stop these** from Telegram or ntfy on the **Messages** page. Undo **Stop these** from the HA app with **Allow stopped messages** on BRAM's device page.
 
 ### Try it
 
@@ -275,7 +276,7 @@ BRAM tells your phone about what matters, without repeating what you already kno
 
 The phone shows the buttons when you expand the message: drag it down on Android, or press and hold it on iPhone.
 
-**Stop these** and **Less often** also appear on BRAM's page, under **Needs you** on Home and beside the finding under **Findings**, for as long as the message is open. They are the same buttons the phone was given, and Home Assistant only accepts a button it offered for that message, once. **Acknowledge** is only on the phone, so nothing on BRAM's page or server can quiet a safety alert. Needs Home Assistant's BRAM and the server both on 0.33.0 or later.
+**Stop these** and **Less often** also appear on BRAM's page, under **Needs you** on Home and beside the finding under **Findings**, for as long as the message is open. They are the same buttons the phone was given, and Home Assistant only accepts a button it offered for that message, once. **Acknowledge** for a safety alert is on the phone and under **Findings** on BRAM's page; it stops the reminders and nothing else. Needs Home Assistant's BRAM and the server both on 0.33.0 or later.
 
 Something that happens each time, such as a door left open every night, is never quieted by what BRAM learns: it may be exactly what you want to know.
 
@@ -402,7 +403,7 @@ A printer with its own camera in Home Assistant, such as a Bambu printer's, can 
 - You are told only when it is sure, from a clear picture, with the camera's picture: "H2D: the print looks like it failed. A tangle of filament above the part. 42% done." A dark or unclear picture, or an unsure model, tells you nothing.
 - **It's fine** on the message: it was wrong, and that print is not looked at again.
 - It never pauses or stops a print; it only tells you. Quiet hours hold it, unless you let important things through.
-- The picture is not kept. A cloud model sees it only with **Cloud model may see pictures** on.
+- The picture is not kept. A cloud model sees it only with **Let the cloud model see camera pictures** on.
 - A Bambu X1 or H2D gives Home Assistant its camera only with **LAN Only Liveview** on, in the printer's own network settings; then reload the Bambu integration. No camera on the printer's device in Home Assistant, no switch here.
 
 ### Not yet

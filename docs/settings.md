@@ -33,7 +33,7 @@ Anything that decides your alerts is set here, so alerts keep working when the B
 | | Also tell me about important things during quiet hours | Off |
 | | Daily summary at | Off |
 | What BRAM watches > Home Assistant and security | Watch Home Assistant for problems | Off; on in Quick setup |
-| | Run the security check every hour | Off |
+| | Run the security check every 10 minutes | Off |
 | What BRAM watches > Cameras > What to tell me | Camera messages. What each camera tells you is chosen on BRAM's page | Off |
 | | Not again on the same camera for | 30 minutes |
 | What BRAM watches > Cameras > See one camera | What a camera is set to on BRAM's page, under Settings, Cameras: its messages, zones, and doors. Set there, not here | What its name suggests; whole picture; none |
@@ -79,13 +79,15 @@ Quiet hours here affect only Home Assistant's messages.
 | | Most space to use | 2048 MB |
 | Home | Mood | Professional |
 | Messages > Monitors | What to watch | None |
+| Messages > Reminders | The [reminders and watches](chat.md#reminders-and-watches) you set in chat, each with Cancel or Remove | None |
 | Messages > Telegram | Turned on, bot token, linked account | Off |
 | | Let me chat here | Off |
 | | Quiet hours | Off |
 | Messages > ntfy | Turned on, addresses, topic | Off |
 | | Quiet hours | Off |
 | Settings > Homes | Connected Home Assistants | None |
-| Settings > Model | Ollama address, model, context size | None, 8192 |
+| Settings > Model | Where your model runs: your own Ollama address, model, and context size, or a cloud provider, its API key, and model | Your own network; none; 8192 |
+| | Let the cloud model see camera pictures | Off |
 | | Let BRAM think on its own: the model looks over the home every 15 minutes and after changes, and may message you | Off |
 | | Let BRAM ask me questions: about noisy messages, devices gone quiet, and devices with no room, answered on Home, out loud, or in Telegram. See [Questions from BRAM](guide.md#questions-from-bram) | Off |
 | Settings > Personality | Mode, custom style | Professional |
@@ -99,7 +101,7 @@ Quiet hours here affect only Home Assistant's messages.
 | Settings > Diagnostics | A read-only key for someone helping you. See [the diagnostics key](guide.md#letting-someone-look-the-diagnostics-key) | None: off |
 | Settings > Cameras | Frigate address, and a Frigate username and password for its login port | None |
 | Settings > Cameras, each camera's page | Watch this camera | Off |
-| | What is it for: Front door, Driveway, Yard or outside, Inside, or Don't tell me | What its name suggests |
+| | What is it for: Front door, Driveway, Yard or outside, Inside, Back yard, Baby room, Garage (inside), Pool, Side gate or entry, or Don't tell me. See [Cameras](cameras.md#what-each-camera-is-for) | What its name suggests |
 | | Your model looks at each picture: its pictures go to your own model | Off |
 | | What you taught it: your answers to It matters and Doesn't matter, each with Forget | None |
 | | Advanced: the Frigate zones that count, the doors it looks at, and what it sees in your words | Whole picture; none; empty |
@@ -107,7 +109,7 @@ Quiet hours here affect only Home Assistant's messages.
 | Profile | Look: Command or Classic, the Command color, and the brain (Hologram or Threads of light), in this browser | Command, cyan, Hologram |
 | | Username, password, signed-in devices | |
 
-These ask for your password again: homes, model, Telegram, ntfy, voice, connecting or disconnecting Frigate or the router, turning Describe or memory on or off, forgetting everything, username, and password.
+These ask for your password again: homes, model, Telegram, ntfy, voice, connecting or disconnecting Frigate or the router, turning Describe or memory on or off, forgetting everything, starting history, the setup guide's **Set it all up**, making a diagnostics key, username, and password.
 
 ### Limits that cannot be changed
 
@@ -135,7 +137,7 @@ How to configure each part, and what each uses. For a plain list, see [Every set
 | History and problems | None | Code | Looks up and measures; chat words the answer | Built |
 | Hearing | Whisper (Wyoming) | `base-int8`, English | Hold to talk, Telegram voice notes | Built |
 | Speaking | Piper (Wyoming) | `en_US-lessac-medium` | Spoken answers | Built |
-| Vision | The chat model, if it reads pictures | Off for each camera | Describe camera events, answer questions about a camera | Built; cloud models need their own picture switch |
+| Vision | The chat model, if it reads pictures | Off for each camera and printer | Check each camera picture before a message, describe camera events, answer questions about a camera, check a print through the printer's camera | Built; cloud models need their own picture switch |
 | Memory search | Ollama embedding model | None | Find memories by meaning | Planned; keyword search today |
 | Summaries of long chats | Same as chat | | Keep long chats short | Planned |
 | Learning | None | Code | [Suggested night hours, left-open time, nightly checks, and things left on while away](watching.md#learning) | Built; never uses a model |
@@ -174,7 +176,7 @@ Any local Ollama chat model can be tried. Bigger models usually follow instructi
 | What BRAM watches | **Home Assistant and security** ([problems](watching.md#problems-with-home-assistant) and the [security check](watching.md#security-check)), **Locks, doors, and windows** ([rules](watching.md#how-bram-watches-your-home)), **Temperature and humidity**, **3D printers** ([printers](watching.md#3d-printers)), and **Back** |
 | Privacy | What the BRAM Server may read: history, problems, and the security check |
 | Learning | [Suggested hours](watching.md#learning), undo, or start over |
-| Control | Whether BRAM may turn on and off the lights and switches it can see, when you ask. See [Control](chat.md#control) |
+| Control | Whether BRAM may turn on and off the lights and switches it can see, when you ask, and start a shared oven you approve on your phone. See [Control](chat.md#control) |
 
 On the device page: **Mood**, **Visit**, **Send test message**, **Allow stopped messages**, and **Let BRAM control**, the off switch for control, which turns on by itself when you turn on Control.
 
@@ -183,8 +185,8 @@ On the device page: **Mood**, **Visit**, **Send test message**, **Allow stopped 
 | Page | Use it to |
 |---|---|
 | Home | [What BRAM is doing](guide.md#brams-home-page), what needs you, chat, and the mood |
-| Messages | Set up Telegram, ntfy, and [monitors](watching.md#monitors-1) |
-| Settings | Connect homes; choose the model, personality, and [voice](chat.md#voice) |
+| Messages | Set up Telegram, ntfy, [reminders and watches](chat.md#reminders-and-watches), and [monitors](watching.md#monitors-1) |
+| Settings | Connect homes; choose the model, personality, and [voice](chat.md#voice); memory, cameras, the [floor plan](guide.md#your-floor-plan), the router, and the [diagnostics key](guide.md#letting-someone-look-the-diagnostics-key) |
 | Findings | [What BRAM found](guide.md#findings), whether you were told, and how it ended |
 | History | [Turn history on](guide.md#history-and-trends), see trends, and clean up |
 | Log | See what BRAM noticed, sent, and changed |

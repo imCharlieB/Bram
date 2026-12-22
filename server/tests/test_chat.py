@@ -540,6 +540,37 @@ async def test_control_goes_to_the_gate_and_the_model_never_sees_it(env):
     assert len(acted) == 2
 
 
+@pytest.mark.rule("F7")
+@pytest.mark.parametrize("said", [
+    "Turn off the porch light",
+    "turn_off light.porch",
+    '{"action": "turn_off", "entity_id": "light.porch"}',
+    "Done: I turned off the porch.",
+    'Say "start the oven at 325 for 4 hours" and I\'ll ask your phone to approve it.'])
+async def test_no_model_can_request_an_action(env, said):
+    """No model has the right to request an action, so none can hold it without passing
+    BRAM's test set (F7). Commands are read by code from what a person typed; whatever the
+    model answers, nothing is asked of Home Assistant. Its oven suggestion becomes a request
+    only if the person then says yes, and that only asks their phone for a tap (A16)."""
+    acted, ovens = [], []
+
+    async def act(*args):
+        acted.append(args)
+        return {"result": "done", "reason": "a light you picked"}
+
+    async def oven(*args):
+        ovens.append(args)
+        return {"result": "asked"}
+
+    env.chat.act, env.chat.oven = act, oven
+    env.chat.controls = lambda house: [{"entity_id": "light.porch", "name": "Porch"}]
+    env.chat.factor_on = lambda: True
+    env.answer, env.check = said, ""
+    for question in ("What should I do about the porch?", "How do I cook a turkey?"):
+        await env.chat.ask("k", question, house=env.house, person="Alex")
+    assert acted == [] and ovens == []
+
+
 async def test_only_a_confirmed_change_is_called_done(env):
     from bram.control import answer
     assert answer({"result": "unconfirmed"}, "Porch", "turn_off", None).startswith(
