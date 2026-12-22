@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.106.0
+
+Update the BRAM Server (pull the new image).
+
+- **House notes.** Say "Note that the furnace filter is 16x25x1" in chat, or add notes under **Settings > Memory > House notes**: paint colors, warranty dates, filter sizes, anything about the house. BRAM looks through them before answering and lists the notes it used under the answer. They belong to the house, so they stay when someone turns memory off for themselves. Needs memory on.
+- **No late camera news from thinking, in any words.** BRAM's thinking already never sent what a camera saw, but a car, a van, someone, a man or woman, or kids, said in those words, could slip through. Now those stay thoughts on Home too; the cameras tell you themselves, at once.
+- The Home Assistant tests run again on GitHub: a new release of a package they use broke them, so its version is now fixed.
 - Two more hard rules have tests proving them: no model can ask for an action (F7), and sharing a person never contacts them (E5). 50 of 55 now. The five left (PINs, automation drafts, training) are for features not built yet; a check makes sure BRAM cannot do those things at all until each is built with its real test.
 - The documentation is up to date again: the oven, cloud models, reminders, memory, every camera purpose, Acknowledge on BRAM's page, the 10-minute security check, and the newer settings pages are now described as they work. Broken links between pages are fixed.
 

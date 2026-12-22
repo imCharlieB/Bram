@@ -166,6 +166,12 @@ async def test_camera_sightings_are_left_to_the_cameras():
         "The kitchen stove is currently cooking on one burner.",
         "The Samsung stove was reported preheated to 345°F earlier; please ensure it is turned off "
         "if not in use.",
+        # Camera news in other words: still the cameras' to tell.
+        "A car pulled into the driveway a few minutes ago.",
+        "Someone is standing at the front door.",
+        "A man walked up the driveway earlier.",
+        "A van is parked out front.",
+        "Kids are playing in the back yard.",
     ]
     env = Env([answer(("x", "saw"), tell=text, about="front door") for text in sent_before]
               + [answer(("y", "saw"), tell="The garage door has been open since 9 PM.",

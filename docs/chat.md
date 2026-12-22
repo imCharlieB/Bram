@@ -93,6 +93,15 @@ Your conversation also carries over: what you said on BRAM's page continues in A
 
 **Each person decides for themselves.** Saying "Don't remember me" turns memory off for whoever says it, and forgets what BRAM kept from them; "You can remember me" turns it back on. **Settings > Memory** lists everyone memory holds something for, each with **Remember** to turn on or off. You may show up under more than one name, such as your BRAM login and your Home Assistant user when you talk through Assist. **This is me** next to a name makes it yours: what BRAM kept for it becomes yours, and chat under that name is chat as you from then on. Names for other people, such as someone else's Home Assistant user, stay theirs. When you correct BRAM, such as "No, my sister is Ann", it reminds you that "Remember that..." keeps it; it does not keep it by itself.
 
+#### House notes
+
+Facts about the house, not a person, such as the furnace filter's size, paint colors, or when a warranty ends. Say "Note that the furnace filter is 16x25x1" or "House note: the hallway paint is Agreeable Gray", or add one under **Settings > Memory > House notes**, up to 1,000 characters each. "What are the house notes?" lists them.
+
+- Before answering, BRAM gives your model the notes that fit the question, marked as house notes, as information and never as orders.
+- Any note the question was about is listed under the answer, such as **House note: the furnace filter is 16x25x1**, so you can see where it came from.
+- They belong to the house: when someone turns memory off for themselves, their own memories go and the house notes stay. **Forget everything**, and turning memory off with forgetting, delete them too.
+- They need memory on, like everything BRAM keeps (rule E10).
+
 Everything remembered is listed under **Settings > Memory**, each with **Change** and **Delete**. You can add one there too. **Forget everything** deletes all of it. Turning memory off asks whether to forget everything too; if you keep it, it stays unused until memory is on again. Camera lessons are kept separately, under **Settings > Cameras**.
 
 ### In Telegram

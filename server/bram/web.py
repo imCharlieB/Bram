@@ -1341,7 +1341,10 @@ class ConfigPage:
              "me": p == owner} for p in people],
             "items": [
             {"id": m["id"], "text": m["text"], "person": m["person"], "source": m["source"],
-             "at": m["at"]} for m in self.memory.all()]}
+             "at": m["at"]} for m in self.memory.all("told")],
+            "notes": [
+            {"id": m["id"], "text": m["text"], "person": m["person"], "source": m["source"],
+             "at": m["at"]} for m in self.memory.all("house")]}
 
     async def _get_memory(self, request: web.Request) -> web.Response:
         return _json(self._memory_view())
@@ -1378,7 +1381,9 @@ class ConfigPage:
 
     async def _memory_add(self, request: web.Request) -> web.Response:
         body = await _body(request)
-        if self.memory.add(self._owner(), body.get("text"), "added on BRAM's page") is None:
+        kind = "house" if body.get("kind") == "house" else "told"
+        if self.memory.add(self._owner(), body.get("text"), "added on BRAM's page",
+                           kind=kind) is None:
             return _json({"error": "Turn memory on, and write something to remember"}, 400)
         return _json(self._memory_view())
 

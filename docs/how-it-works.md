@@ -126,7 +126,7 @@ One SQLite file, plus a key and certificate, in the data folder.
 | Reminders and watches you set in chat | Tell you at the time, or when it happens | Until sent, cancelled, or removed under Messages > Reminders |
 | Your floor plan's picture and room boxes, if you add one | Show your house on Home | Until you remove it under Settings > Floor plan |
 | A [diagnostics key](guide.md#letting-someone-look-the-diagnostics-key), if you make one | Let someone read diagnostics | Only its hash; it stops working after 7 days |
-| With [memory](chat.md#memory) on: what people asked BRAM to remember, with who and when, and each person's last 12 messages | Remember; carry a conversation over | Until deleted under Settings > Memory, or a week untouched for a conversation. Nothing with memory off |
+| With [memory](chat.md#memory) on: what people asked BRAM to remember, with who and when, [house notes](chat.md#house-notes), and each person's last 12 messages | Remember; carry a conversation over | Until deleted under Settings > Memory, or a week untouched for a conversation. Nothing with memory off |
 | Router address, API key and secret, and certificate fingerprint | Read the router | **Plain**; protect the folder. Use a key whose user can only read |
 | The router's device list and firmware status | Show them; tell Home Assistant's security check | In memory only; read again every 5 minutes |
 | Frigate address, username, password, and certificate fingerprint; which cameras are watched | Read cameras | **Plain**; protect the folder. Use a Frigate user that can only view |

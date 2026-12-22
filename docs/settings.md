@@ -92,7 +92,7 @@ Quiet hours here affect only Home Assistant's messages.
 | | Let BRAM ask me questions: about noisy messages, devices gone quiet, and devices with no room, answered on Home, out loud, or in Telegram. See [Questions from BRAM](guide.md#questions-from-bram) | Off |
 | Settings > Personality | Mode, custom style | Professional |
 | Settings > Voice | Hearing, speaking, voice name | Off |
-| Settings > Memory | On or off; what BRAM remembers, each with Change and Delete; Forget everything | Off |
+| Settings > Memory | On or off; what BRAM remembers, and [house notes](chat.md#house-notes), each with Change and Delete; Forget everything | Off |
 | Settings > Homes | Run setup: the setup guide, which asks and sets everything, here and in Home Assistant | |
 | | BRAM's address for links: where tapping a BRAM message on your phone opens this page | The address Home Assistant connects to |
 | | Your Home Assistant dashboard: its address puts a **Home Assistant** button on BRAM's menu. See [A wall screen](installation.md#9-a-wall-screen-optional) | None |

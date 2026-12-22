@@ -779,7 +779,7 @@ function showMemory(view) {
   $("memory-state").textContent = view.on ? "On" : "Off";
   $("memory-state").className = view.on ? "good" : "note";
   $("memory-toggle").textContent = view.on ? "Turn off" : "Turn on";
-  $("memory-forget").hidden = !view.items.length;
+  $("memory-forget").hidden = !view.items.length && !view.notes.length;
   $("memory-people-box").hidden = !view.on || !view.people.length;
   $("memory-people").replaceChildren(...view.people.map((person) => {
     const row = element("li"), box = element("label", undefined, "check"), input = element("input");
@@ -809,18 +809,27 @@ function showMemory(view) {
     return row;
   }));
   $("memory-card").hidden = !view.on && !view.items.length;
-  $("memory-list").replaceChildren(...(view.items.length ? view.items.map((item) => {
+  $("notes-card").hidden = !view.on && !view.notes.length;
+  $("notes-list").replaceChildren(...(view.notes.length ? view.notes.map((item) => memoryRow(item, "notes-list-message", 1000))
+    : [element("li", view.on ? "No notes yet. Say \"Note that...\" in chat, or add one above." : "Nothing.")]));
+  $("memory-list").replaceChildren(...(view.items.length ? view.items.map((item) => memoryRow(item, "memory-list-message", 300))
+    : [element("li", view.on ? "Nothing yet. Say \"Remember that...\" in chat." : "Nothing.")]));
+}
+
+function memoryRow(item, messageId, longest) {
+  {
     const row = element("li"), left = element("span", item.text);
     left.append(element("span", `${item.person} · ${item.source} · ${new Date(item.at * 1000).toLocaleDateString()}`, "note sub"));
+    left.style.minWidth = "0";
     const side = element("span"), change = element("button", "Change", "quiet small"), remove = element("button", "Delete", "quiet small");
     change.addEventListener("click", () => {
       const form = element("form", undefined, "row"), input = element("input"), save = element("button", "Save", "small");
       input.value = item.text;
-      input.maxLength = 300;
+      input.maxLength = longest;
       input.setAttribute("aria-label", "What to remember");
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        busy(save, "memory-list-message", async () => {
+        busy(save, messageId, async () => {
           showMemory(await api("memory-edit", { id: item.id, text: input.value }));
           return "Changed";
         });
@@ -829,14 +838,14 @@ function showMemory(view) {
       row.replaceChildren(form);
       input.focus();
     });
-    remove.addEventListener("click", () => busy(remove, "memory-list-message", async () => {
+    remove.addEventListener("click", () => busy(remove, messageId, async () => {
       showMemory(await api("memory-delete", { id: item.id }));
       return "Deleted";
     }));
     side.append(change, remove);
     row.append(left, side);
     return row;
-  }) : [element("li", view.on ? "Nothing yet. Say \"Remember that...\" in chat." : "Nothing.")]));
+  }
 }
 
 async function loadMemory() {
@@ -3194,6 +3203,11 @@ onClick("memory-forget", "memory-message", async () => {
   const confirm = await askPassword("Forget everything BRAM remembers, and your conversation? This cannot be undone.");
   showMemory(await api("memory-forget-all", { confirm }));
   return "Everything is forgotten";
+});
+onSubmit("notes-form", "notes-add", "notes-list-message", async () => {
+  showMemory(await api("memory-add", { text: $("notes-text").value, kind: "house" }));
+  $("notes-text").value = "";
+  return "Noted";
 });
 onSubmit("memory-form", "memory-add", "memory-list-message", async () => {
   showMemory(await api("memory-add", { text: $("memory-text").value }));

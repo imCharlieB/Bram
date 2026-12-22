@@ -186,3 +186,36 @@ async def test_the_owners_other_names_are_one_person(env):
     assert {m["person"] for m in env.memory.all()} == {"al", "Bea"}  # Bea stays herself
     await env.chat.ask("ha:x", "Remember that the cat is Max", person="al smith")
     assert [m["person"] for m in env.memory.all()].count("al") == 3
+
+
+async def test_house_notes_belong_to_the_house(env):
+    """A note about the house is kept like a memory, is the household's, and the answer says
+    which notes it used."""
+    assert (await env.chat.ask("web:a", "Note that the furnace filter is 16x25x1",
+                               person="Al")).text == OFF  # memory off: nothing kept (E10)
+    env.on = True
+    reply = await env.chat.ask("web:a", "Note that the furnace filter is 16x25x1", person="Al")
+    assert reply.text == "Noted for the house: the furnace filter is 16x25x1."
+    assert env.seen == []  # BRAM kept it; the model was not asked
+    await env.chat.ask("web:a", "House note: the hallway paint is Agreeable Gray", person="Al")
+    (note, paint) = sorted(env.memory.all("house"), key=lambda m: m["id"])
+    assert note["kind"] == paint["kind"] == "house" and env.memory.all("told") == []
+    listed = await env.chat.ask("web:a", "What are the house notes?", person="Al")
+    assert "16x25x1" in listed.text and "Agreeable Gray" in listed.text
+    answer = await env.chat.ask("web:a", "What size is the furnace filter?", person="Al")
+    *_, asked = env.seen[-1]
+    assert "the furnace filter is 16x25x1 (house note)" in asked.content
+    assert answer.facts[0] == "House note: the furnace filter is 16x25x1"
+    assert not any("paint" in f for f in answer.facts)  # only notes the question is about
+    # Someone turning memory off for themselves takes their memories, not the house's.
+    env.memory.add("Al", "Al likes the porch light on", "page")
+    env.chat.set_person("Al", False)
+    assert len(env.memory.all("house")) == 2 and env.memory.all("told") == []
+    assert "Al" not in env.memory.people()
+
+
+async def test_a_house_note_can_be_long(env):
+    env.on = True
+    long = "The water heater warranty " + "x" * 900
+    kept = env.memory.add("Al", long, "page", kind="house")
+    assert kept["text"] == long and len(env.memory.add("Al", long, "page")["text"]) == 300

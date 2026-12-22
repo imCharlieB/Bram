@@ -711,10 +711,13 @@ async def test_memory_page(page):
     edit = {"id": item["id"], "text": "Joe lives left"}
     view = await (await page.post("memory-edit", edit)).json()
     assert view["items"][0]["text"] == "Joe lives left"
-    # Off, and forget: turning it off offers to delete what exists.
+    note = {"text": "Filter: 16x25x1", "kind": "house"}
+    view = await (await page.post("memory-add", note)).json()
+    assert [n["text"] for n in view["notes"]] == ["Filter: 16x25x1"] and len(view["items"]) == 1
+    # Off, and forget: turning it off offers to delete what exists, house notes too.
     view = await (await page.post("memory-on", {"on": False, "forget": True,
                                                 "confirm": PASSWORD})).json()
-    assert view["on"] is False and view["items"] == []
+    assert view["on"] is False and view["items"] == [] and view["notes"] == []
 
 
 @pytest.mark.rule("G2")

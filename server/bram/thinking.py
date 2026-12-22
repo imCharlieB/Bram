@@ -33,7 +33,8 @@ MAX_THOUGHTS = 3
 # unfiltered: it is kept as a thought, never sent.
 SIGHTING = re.compile(
     r"\b(?:cam(?:era)?s?|doorbell|frigate|packages?|parcels?|deliver\w*|couriers?|fedex|usps|"
-    r"dhl|trucks?|vehicles?|person|people|visitors?|strangers?|intruders?|spotted|cats?|kittens?|"
+    r"dhl|trucks?|vehicles?|cars?|vans?|suvs?|motorcycles?|person|people|someone|somebody|"
+    r"(?:wo)?m[ae]n|kids?|child(?:ren)?|visitors?|strangers?|intruders?|spotted|cats?|kittens?|"
     r"dogs?|pupp(?:y|ies)|pets?|animals?|ducks?|birds?|deer|stove|oven|burners?|cooktop|"
     r"preheat\w*)\b", re.I)
 

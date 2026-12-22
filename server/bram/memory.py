@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any
 
 MAX_TEXT = 300
+MAX_NOTE = 1000  # a house note can hold a warranty's details
+HOUSE = "house"  # a house note: the household's, kept when one person opts out
 MAX_MEMORIES = 500
 CHAT_KEEP = 7 * 86400  # a conversation not touched for a week is let go
 CHAT_MESSAGES = 12
@@ -61,21 +63,25 @@ class Memory:
 
     # --- told facts ---
 
-    def add(self, person: str, text: object, source: str) -> dict[str, Any] | None:
-        """Keep something a person asked BRAM to remember. Nothing if memory is off (E10)."""
-        text = clean(text)
+    def add(self, person: str, text: object, source: str,
+            kind: str = "told") -> dict[str, Any] | None:
+        """Keep something a person asked BRAM to remember, or a note about the house. Nothing
+        if memory is off (E10)."""
+        kind = HOUSE if kind == HOUSE else "told"
+        text = clean(text, MAX_NOTE if kind == HOUSE else MAX_TEXT)
         if not self.on or not text:
             return None
         now = self._clock()
         with self._db:
-            same = self._db.execute("SELECT id FROM memory WHERE person = ? AND lower(text) = ?",
-                                    (person, text.lower())).fetchone()
+            same = self._db.execute(
+                "SELECT id FROM memory WHERE kind = ? AND lower(text) = ? AND "
+                "(kind = 'house' OR person = ?)", (kind, text.lower(), person)).fetchone()
             if same:
                 return self.get(same["id"])
             found = self._db.execute(
                 "INSERT INTO memory (person, kind, text, source, at, changed) "
-                "VALUES (?, 'told', ?, ?, ?, ?) RETURNING id",
-                (person, text, source, now, now)).fetchone()[0]
+                "VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+                (person, kind, text, source, now, now)).fetchone()[0]
             over = self._db.execute("SELECT COUNT(*) FROM memory").fetchone()[0] - MAX_MEMORIES
             if over > 0:  # the oldest go first
                 self._db.execute("DELETE FROM memory WHERE id IN (SELECT id FROM memory "
@@ -86,13 +92,15 @@ class Memory:
         row = self._db.execute("SELECT * FROM memory WHERE id = ?", (memory_id,)).fetchone()
         return dict(row) if row else None
 
-    def all(self) -> list[dict[str, Any]]:
-        return [dict(r) for r in self._db.execute("SELECT * FROM memory ORDER BY changed DESC")]
+    def all(self, kind: str | None = None) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._db.execute(
+            "SELECT * FROM memory WHERE ? IS NULL OR kind = ? ORDER BY changed DESC", (kind, kind))]
 
     def correct(self, memory_id: object, text: object) -> dict[str, Any] | None:
         """A person changes what was remembered (E7)."""
-        text = clean(text)
-        if not text or self.get(memory_id) is None:
+        kept = self.get(memory_id)
+        text = clean(text, MAX_NOTE if kept and kept["kind"] == HOUSE else MAX_TEXT)
+        if not text or kept is None:
             return None
         with self._db:
             self._db.execute("UPDATE memory SET text = ?, changed = ? WHERE id = ?",
@@ -155,14 +163,16 @@ class Memory:
 
     def people(self) -> list[str]:
         """Everyone memory holds something for."""
-        rows = self._db.execute("SELECT person FROM memory UNION SELECT person FROM talk")
+        rows = self._db.execute("SELECT person FROM memory WHERE kind != 'house' "
+                                "UNION SELECT person FROM talk")
         return sorted({r[0] for r in rows}, key=str.casefold)
 
     def move(self, old: str, new: str) -> None:
         """What was kept under one name, now kept under another. The newer conversation
         is the one kept."""
         with self._db:
-            self._db.execute("UPDATE memory SET person = ? WHERE person = ?", (new, old))
+            self._db.execute("UPDATE memory SET person = ? WHERE person = ? AND kind != 'house'",
+                             (new, old))
             last = {name: self._db.execute("SELECT MAX(at) FROM talk WHERE person = ?",
                                            (name,)).fetchone()[0] or 0 for name in (old, new)}
             if last[old] > last[new]:
@@ -174,7 +184,8 @@ class Memory:
     def forget_person(self, person: str) -> int:
         """Everything kept for one person, when they opt out (E10)."""
         with self._db:
-            gone = self._db.execute("DELETE FROM memory WHERE person = ?", (person,)).rowcount
+            gone = self._db.execute("DELETE FROM memory WHERE person = ? AND kind != 'house'",
+                                    (person,)).rowcount
             self._db.execute("DELETE FROM talk WHERE person = ?", (person,))
         return gone
 

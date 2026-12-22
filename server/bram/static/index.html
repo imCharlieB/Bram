@@ -367,6 +367,16 @@
         <ul id="memory-list"></ul>
         <p class="message" id="memory-list-message" role="status"></p>
       </div>
+      <div class="card" id="notes-card" hidden>
+        <h2>House notes</h2>
+        <p class="note">Facts about the house, such as the furnace filter's size, paint colors, or a warranty's end. BRAM looks through them before answering and lists any it used under its answer. Say "Note that..." in chat, or add one here. They belong to the house, so they stay when someone turns memory off for themselves.</p>
+        <form id="notes-form" class="row">
+          <textarea id="notes-text" maxlength="1000" rows="2" placeholder="Such as: The furnace filter is 16x25x1, changed every 3 months" aria-label="A note about the house" required></textarea>
+          <button id="notes-add">Add note</button>
+        </form>
+        <ul id="notes-list"></ul>
+        <p class="message" id="notes-list-message" role="status"></p>
+      </div>
     </section>
 
     <section id="at-floorplan" data-page="settings" hidden>
