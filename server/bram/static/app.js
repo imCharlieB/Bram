@@ -810,6 +810,7 @@ function showMemory(view) {
   }));
   $("memory-card").hidden = !view.on && !view.items.length;
   $("notes-card").hidden = !view.on && !view.notes.length;
+  loadPets().catch(() => {});  // pets are kept with memory, so their card follows it
   $("notes-list").replaceChildren(...(view.notes.length ? view.notes.map((item) => memoryRow(item, "notes-list-message", 1000))
     : [element("li", view.on ? "No notes yet. Say \"Note that...\" in chat, or add one above." : "Nothing.")]));
   $("memory-list").replaceChildren(...(view.items.length ? view.items.map((item) => memoryRow(item, "memory-list-message", 300))
@@ -2571,7 +2572,7 @@ async function showFinding(key) {
 
 const LOADERS = {
   overview: () => Promise.all([loadChat(), loadVoice(), loadHome(), loadQuestions()]),
-  settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud(), loadPlanEditor(), loadDiagnostics()]),
+  settings: () => Promise.all([loadStatus(), loadSettings(), loadVoice(), loadCameras(), loadRouter(), loadMemory(), loadCloud(), loadPlanEditor(), loadDiagnostics(), loadPets()]),
   messages: () => Promise.all([loadMonitors(), loadMessages(), loadAsked()]),
   findings: async () => say("findings-message", await loadFindings()), history: loadHistory,
   log: async () => say("log-message", await loadLog()), profile: loadProfile,
@@ -3204,6 +3205,98 @@ onClick("memory-forget", "memory-message", async () => {
   showMemory(await api("memory-forget-all", { confirm }));
   return "Everything is forgotten";
 });
+// --- pets ---
+
+const PET_DAYS = [["daily", "Every day"], ...["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((d) => [d, "Every " + d[0].toUpperCase() + d.slice(1)]),
+  ...Array.from({ length: 31 }, (_, i) => [String(i + 1), `Day ${i + 1} of each month`])];
+let petEditing = null;
+
+function showPets(view) {
+  $("pets-card").hidden = !view.on && !view.pets.length;
+  $("pet-new").hidden = !view.on;
+  $("pets-list").replaceChildren(...(view.pets.length ? view.pets.map((pet) => {
+    const row = element("li"), left = element("span", pet.name);
+    left.append(element("span", pet.about.split("; ").slice(1).join(" · ") || pet.kind || "", "note sub"));
+    const side = element("span"), change = element("button", "Change", "quiet small"), remove = element("button", "Delete", "quiet small");
+    change.type = remove.type = "button";
+    change.addEventListener("click", () => editPet(pet));
+    remove.addEventListener("click", () => busy(remove, "pets-message", async () => {
+      if (!window.confirm(`Delete ${pet.name}, with its medicines and reminders?`)) return "";
+      showPets(await api("pet-remove", { id: pet.id }));
+      return "Deleted";
+    }));
+    side.append(change, remove);
+    row.append(left, side);
+    return row;
+  }) : [element("li", view.on ? "No pets yet." : "Nothing.")]));
+}
+
+async function loadPets() {
+  showPets(await api("pets"));
+}
+
+function medRow(med) {
+  const row = element("div", undefined, "med"), name = element("input"), days = element("select");
+  name.type = "text";
+  name.maxLength = 60;
+  name.placeholder = "Medicine, such as heartworm pill";
+  name.setAttribute("aria-label", "Medicine");
+  name.value = med?.name || "";
+  days.setAttribute("aria-label", "When it is given");
+  days.append(...PET_DAYS.map(([value, words]) => {
+    const option = element("option", words);
+    option.value = value;
+    return option;
+  }));
+  days.value = med?.days || "daily";
+  const times = (med?.times?.length ? med.times : ["08:00"]).concat([""]).slice(0, 2).map((value, i) => {
+    const time = element("input");
+    time.type = "time";
+    time.value = value;
+    time.setAttribute("aria-label", i ? "A second time, if any" : "Time");
+    return time;
+  });
+  const drop = element("button", "Remove", "quiet small");
+  drop.type = "button";
+  drop.addEventListener("click", () => row.remove());
+  row.dataset.id = med?.id || "";
+  row.append(name, days, ...times, drop);
+  return row;
+}
+
+function editPet(pet) {
+  petEditing = pet;
+  $("pet-name").value = pet?.name || "";
+  $("pet-kind").value = pet?.kind || "";
+  $("pet-birthday").value = pet?.birthday ? `2024-${pet.birthday}` : "";
+  $("pet-vet-due").value = pet?.vet_due || "";
+  $("pet-vet").value = pet?.vet || "";
+  $("pet-notes").value = pet?.notes || "";
+  $("pet-meds").replaceChildren(...(pet?.meds || []).map(medRow));
+  $("pet-form").hidden = false;
+  $("pet-new").hidden = true;
+  $("pet-name").focus();
+}
+
+$("pet-new").addEventListener("click", () => editPet(null));
+$("pet-med-add").addEventListener("click", () => $("pet-meds").append(medRow(null)));
+$("pet-cancel").addEventListener("click", () => {
+  $("pet-form").hidden = true;
+  $("pet-new").hidden = false;
+});
+onSubmit("pet-form", "pet-save", "pets-message", async () => {
+  const meds = [...$("pet-meds").querySelectorAll(".med")].map((row) => ({
+    id: row.dataset.id, name: row.querySelector("input[type=text]").value, days: row.querySelector("select").value,
+    times: [...row.querySelectorAll("input[type=time]")].map((t) => t.value).filter(Boolean),
+  })).filter((med) => med.name.trim());
+  const pet = { id: petEditing?.id || "", name: $("pet-name").value, kind: $("pet-kind").value,
+    birthday: $("pet-birthday").value, vet_due: $("pet-vet-due").value, vet: $("pet-vet").value,
+    notes: $("pet-notes").value, meds };
+  showPets(await api("pets", { pet }));
+  $("pet-form").hidden = true;
+  return `Saved ${pet.name}`;
+});
+
 onSubmit("notes-form", "notes-add", "notes-list-message", async () => {
   showMemory(await api("memory-add", { text: $("notes-text").value, kind: "house" }));
   $("notes-text").value = "";

@@ -41,6 +41,7 @@ from .monitors import Monitors, _where
 from .pairing import CODE_LIFETIME, Pairing
 from .patterns import unusual_text
 from .personality import CUSTOM_LIMIT, MODES, messages
+from .pets import PetError, Pets, about
 from .questions import Questions
 from .reminders import Reminders
 from .router import Router, RouterError
@@ -223,6 +224,8 @@ class ConfigPage:
         self.reminders = Reminders(settings, not_yet)
         self.watches = Watches(settings, self._worlds, not_yet)
         self.chat.reminders, self.chat.watches = self.reminders, self.watches
+        self.pets = Pets(settings, lambda: self.memory.on, not_yet, self._home_for_pets)
+        self.chat.pets = self.pets
         self.thinker: Thinker | None = None  # set by the server, which can reach the homes
         self.telegram = Telegram(settings, self._answer, talk=self._telegram_talk,
                                  hear=self.speech.hear)
@@ -289,6 +292,9 @@ class ConfigPage:
             web.post("/api/memory-edit", self._private(self._memory_edit)),
             web.post("/api/memory-delete", self._private(self._memory_delete)),
             web.post("/api/memory-forget-all", self._confirmed(self._memory_forget_all)),
+            web.get("/api/pets", self._private(self._get_pets)),
+            web.post("/api/pets", self._private(self._save_pet)),
+            web.post("/api/pet-remove", self._private(self._remove_pet)),
             web.get("/api/cloud", self._private(self._get_cloud)),
             web.post("/api/cloud", self._confirmed(self._save_cloud)),
             web.post("/api/cloud-models", self._private(self._cloud_models)),
@@ -1328,6 +1334,37 @@ class ConfigPage:
         record = self._settings.login_record()
         return owner_name(record) if record else "owner"
 
+    # --- pets: kept with memory, seen, changed, and deleted here (E7, E10) ---
+
+    def _home_for_pets(self) -> str | None:
+        """Pet reminders go to the phones of a home that is connected, the first one paired."""
+        online = self._connected()
+        houses = [h for h, _ in self._pairing.houses()]
+        return next((h for h in houses if h in online), houses[0] if houses else None)
+
+    def _pets_view(self) -> dict:
+        return {"on": self.memory.on,
+                "pets": [{**p, "about": about(p)} for p in self.pets.all()]}
+
+    async def _get_pets(self, request: web.Request) -> web.Response:
+        return _json(self._pets_view())
+
+    async def _save_pet(self, request: web.Request) -> web.Response:
+        try:
+            pet = self.pets.save((await _body(request)).get("pet"))
+        except PetError as err:
+            return _json({"error": str(err)}, 400)
+        # Its name only: the rest is the household's own information (E10).
+        self._audit.record("server", "config page", "pet saved", pet["name"], "ok",
+                           approver="owner")
+        return _json(self._pets_view())
+
+    async def _remove_pet(self, request: web.Request) -> web.Response:
+        if self.pets.remove((await _body(request)).get("id")):
+            self._audit.record("server", "config page", "pet removed", "by owner", "ok",
+                               approver="owner")
+        return _json(self._pets_view())
+
     # --- memory: optional, off by default, seen and deleted here (E7, E10) ---
 
     def _memory_view(self) -> dict:
@@ -1356,6 +1393,7 @@ class ConfigPage:
         self._settings.update_channel("memory", {"on": on})
         if not on and body.get("forget") is True:  # turning off offers to delete (E10)
             self.memory.forget_everything()
+            self.pets.forget()
         self.chat.clear_others("", "person:")
         self._audit.record("server", "config page", "memory on" if on else "memory off",
                            "and forgotten" if body.get("forget") is True else "by owner", "ok",
@@ -1399,6 +1437,7 @@ class ConfigPage:
 
     async def _memory_forget_all(self, body: dict) -> web.Response:
         self.memory.forget_everything()
+        self.pets.forget()
         self.chat.clear_others("", "person:")
         self._audit.record("server", "config page", "memory forgotten", "everything", "ok",
                            approver="owner")

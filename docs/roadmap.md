@@ -238,7 +238,7 @@ Optional, for the installation and per person.
 | Search by word, then by meaning with an embedding model | 🟡 by word; by meaning not yet |
 | Long chats shortened instead of forgotten | ⬜ |
 | House notes: manuals, warranty dates, paint colors, the furnace filter size, and other facts about the home, added on BRAM's page or in chat. BRAM searches them before answering and says which note each answer came from; reminders before a warranty ends | 🟡 0.106, [House notes](chat.md#house-notes); warranty reminders not yet |
-| Pets: each pet's name, birthday, vet, and medicines. Pill and vet-visit reminders to the phones you pick, a birthday note, and answers in chat such as "when is Rex due at the vet?" | ⬜ |
+| Pets: each pet's name, birthday, vet, and medicines. Pill and vet-visit reminders to the phones you pick, a birthday note, and answers in chat such as "when is Rex due at the vet?" | ✅ 0.107, [Pets](chat.md#pets) |
 
 ## 6. Cameras
 

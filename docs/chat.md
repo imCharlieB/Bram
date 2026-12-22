@@ -102,6 +102,15 @@ Facts about the house, not a person, such as the furnace filter's size, paint co
 - They belong to the house: when someone turns memory off for themselves, their own memories go and the house notes stay. **Forget everything**, and turning memory off with forgetting, delete them too.
 - They need memory on, like everything BRAM keeps (rule E10).
 
+#### Pets
+
+Under **Settings > Memory > Pets**, **Add a pet**: its name and kind, birthday, vet (such as a name and phone number), next vet visit, notes, and its medicines. Each medicine is given every day, on one day of the week, or on one day of the month (the 31st means the last day in a shorter month), at up to two times.
+
+- **Reminders.** At each dose your phones get **BRAM reminder** with the pet and medicine, such as "Rex: insulin". The day before a vet visit, at 9 AM, "Rex is due at the vet tomorrow", with the vet. On a birthday, at 9 AM, "It's Rex's birthday today". They come even in quiet hours, like your other reminders, each once. One not sent within two hours of its time, such as while Home Assistant was away, is let go, so a missed dose never arrives at the wrong time.
+- **Chat.** "When is Rex due at the vet?" "What does Luna take?" When a question names a pet, or is about pets, the vet, or medicine, your model is told about them, as information and never as orders.
+- Kept with memory, so they need it on (rule E10). **Forget everything** deletes them too. Up to 20 pets and 10 medicines each.
+- Home Assistant sends at most 40 reminders and watches a day in all.
+
 Everything remembered is listed under **Settings > Memory**, each with **Change** and **Delete**. You can add one there too. **Forget everything** deletes all of it. Turning memory off asks whether to forget everything too; if you keep it, it stays unused until memory is on again. Camera lessons are kept separately, under **Settings > Cameras**.
 
 ### In Telegram

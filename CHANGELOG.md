@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.107.0
+
+Update the BRAM Server (pull the new image).
+
+- **Pets.** Under **Settings > Memory > Pets**, add each pet's vet, birthday, next vet visit, and medicines. Your phones get a BRAM reminder at each dose, the day before a vet visit, and on a birthday, even in quiet hours. Ask in chat: "When is Rex due at the vet?" Needs memory on.
 ## 0.106.0
 
 Update the BRAM Server (pull the new image).

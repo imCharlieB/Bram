@@ -75,7 +75,8 @@ PRIVATE = [("GET", "status"), ("GET", "log"), ("GET", "settings"), ("POST", "set
            ("POST", "history-delete"),
            ("GET", "plan"), ("GET", "plan-picture"), ("POST", "plan"), ("POST", "plan-picture"),
            ("POST", "plan-remove"), ("GET", "diagnostics-key"), ("POST", "diagnostics-key"),
-           ("POST", "diagnostics-key-remove"),
+           ("POST", "diagnostics-key-remove"), ("GET", "pets"), ("POST", "pets"),
+           ("POST", "pet-remove"),
            ("GET", "picture"), ("GET", "chat"), ("POST", "chat"), ("POST", "chat-clear"),
            ("GET", "monitors"), ("POST", "monitors"), ("POST", "monitor-remove"),
            ("GET", "cameras"), ("POST", "cameras"), ("POST", "cameras-off"), ("POST", "camera"),
@@ -913,3 +914,21 @@ async def test_the_page_keeps_the_plan(page):
     assert "floor plan rooms saved" in str(page.audit.recent(10))
     await page.post("plan-remove", {})
     assert await (await page.get("/api/plan")).json() == {"picture": "", "rooms": {}}
+
+
+async def test_pets_page(page):
+    page.settings.create_login("Owner", PASSWORD)
+    await page.login()
+    rex = {"name": "Rex", "kind": "dog", "meds": [{"name": "pill", "times": ["08:00"]}]}
+    refused = await page.post("pets", {"pet": rex})
+    assert refused.status == 400 and "memory" in (await refused.json())["error"]  # E10
+    await page.post("memory-on", {"on": True, "confirm": PASSWORD})
+    view = await (await page.post("pets", {"pet": rex})).json()
+    (pet,) = view["pets"]
+    assert pet["about"] == "Rex (dog); pill every day at 8:00 AM"
+    assert (await page.post("pets", {"pet": {"name": ""}})).status == 400
+    view = await (await page.post("pet-remove", {"id": pet["id"]})).json()
+    assert view["pets"] == []
+    await page.post("pets", {"pet": rex})
+    await page.post("memory-forget-all", {"confirm": PASSWORD})  # forgetting takes pets too
+    assert (await (await page.get("/api/pets")).json())["pets"] == []

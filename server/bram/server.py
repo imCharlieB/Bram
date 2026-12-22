@@ -683,7 +683,7 @@ async def _asked(app: web.Application) -> None:
     """The owner's reminders and watches, checked every half minute. Never stops the server."""
     while True:
         await asyncio.sleep(30)
-        for part in (app[CONFIG].reminders, app[CONFIG].watches):
+        for part in (app[CONFIG].reminders, app[CONFIG].watches, app[CONFIG].pets):
             try:
                 await part.tick()
             except Exception as err:  # noqa: BLE001 - one bad one must not stop the rest
@@ -858,6 +858,7 @@ def make_app(pairing: Pairing, audit: Audit, settings: Settings | None = None,
             lambda *a: _tell_thought(app, *a), lambda: list(app[SOCKETS]))
         page.chat.thoughts = app[THINKER].recent
         page.reminders.send = lambda *a: _tell_asked(app, "reminder", *a)
+        page.pets.send = lambda *a: _tell_asked(app, "reminder", *a)
         page.watches.send = lambda *a: _tell_asked(app, "watch", *a)
         app.add_routes(page.routes())
     app.on_shutdown.append(_shutdown)

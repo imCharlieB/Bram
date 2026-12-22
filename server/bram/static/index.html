@@ -377,6 +377,30 @@
         <ul id="notes-list"></ul>
         <p class="message" id="notes-list-message" role="status"></p>
       </div>
+      <div class="card" id="pets-card" hidden>
+        <h2>Pets</h2>
+        <p class="note">Each pet's vet, birthday, and medicines. Your phones get a BRAM reminder at each dose, the day before a vet visit, and on a birthday, even in quiet hours. Chat knows them too: "When is Rex due at the vet?"</p>
+        <ul id="pets-list"></ul>
+        <button type="button" id="pet-new">Add a pet</button>
+        <form id="pet-form" hidden>
+          <div class="pet-fields">
+            <label>Name <input id="pet-name" maxlength="40" required></label>
+            <label>Kind <input id="pet-kind" maxlength="30" placeholder="Dog, cat..."></label>
+            <label>Birthday <input id="pet-birthday" type="date"></label>
+            <label>Next vet visit <input id="pet-vet-due" type="date"></label>
+            <label class="wide">Vet <input id="pet-vet" maxlength="120" placeholder="Name and phone number"></label>
+            <label class="wide">Notes <input id="pet-notes" maxlength="300" placeholder="Anything else, such as food or allergies"></label>
+          </div>
+          <h3>Medicines</h3>
+          <div id="pet-meds"></div>
+          <button type="button" id="pet-med-add" class="quiet small">Add a medicine</button>
+          <div class="row">
+            <button id="pet-save">Save</button>
+            <button type="button" id="pet-cancel" class="quiet">Cancel</button>
+          </div>
+        </form>
+        <p class="message" id="pets-message" role="status"></p>
+      </div>
     </section>
 
     <section id="at-floorplan" data-page="settings" hidden>
